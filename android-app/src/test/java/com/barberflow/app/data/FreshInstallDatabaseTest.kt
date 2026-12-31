@@ -117,7 +117,7 @@ class FreshInstallDatabaseTest {
         assertEquals(1_200L, createdRide.priceCents)
         assertEquals(1, createdRide.number)
         val readableBeforeClose = activeDb.openHelper.readableDatabase
-        assertEquals(1, readableBeforeClose.version)
+        assertEquals(2, readableBeforeClose.version)
         assertTrue("Esperava arquivo físico mototaxi-em-dia.db em ${expectedDbFile.absolutePath}", expectedDbFile.exists())
         assertEquals("mototaxi-em-dia.db", expectedDbFile.name)
         assertEquals("mototaxi-em-dia.db", File(requireNotNull(readableBeforeClose.path)).name)
@@ -127,7 +127,7 @@ class FreshInstallDatabaseTest {
         val reopened = openProductionDatabase()
         assertNotSame(activeDb, reopened)
         assertEquals("mototaxi-em-dia.db", reopened.openHelper.databaseName)
-        assertEquals(1, reopened.openHelper.readableDatabase.version)
+        assertEquals(2, reopened.openHelper.readableDatabase.version)
 
         val persistedRide = reopened.rides().ride(createdRide.id)
         assertNotNull(persistedRide)
@@ -142,7 +142,7 @@ class FreshInstallDatabaseTest {
         val db = openProductionDatabase()
         assertEquals("mototaxi-em-dia.db", db.openHelper.databaseName)
         val readable = db.openHelper.readableDatabase
-        assertEquals(1, readable.version)
+        assertEquals(2, readable.version)
         val dbFile = context.getDatabasePath("mototaxi-em-dia.db")
         assertTrue("Esperava arquivo físico mototaxi-em-dia.db em ${dbFile.absolutePath}", dbFile.exists())
         assertEquals("mototaxi-em-dia.db", File(requireNotNull(readable.path)).name)

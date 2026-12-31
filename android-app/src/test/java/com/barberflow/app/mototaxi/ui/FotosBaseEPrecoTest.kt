@@ -33,7 +33,7 @@ class FotosBaseEPrecoTest : ClientesHarness() {
     )
 
     private fun ride(number: Int, name: String, pickup: String, dropoff: String, cents: Long, minute: Int, what: String? = null) = Ride(
-        id = "r$number", number = number, groupKey = "g$number", passengerName = name, pickup = pickup, dropoff = dropoff, priceCents = cents,
+        id = "r$number", number = number, status = RideStatus.WAITING, groupKey = "g$number", passengerName = name, pickup = pickup, dropoff = dropoff, priceCents = cents,
         createdAt = ms(15, minute), kind = if (what == null) RideKind.PASSENGER else RideKind.PARCEL, parcelWhat = what.orEmpty(),
     )
 
