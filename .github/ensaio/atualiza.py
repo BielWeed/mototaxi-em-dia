@@ -103,10 +103,42 @@ def versao():
 
 
 def acesso():
-    """O Android guarda o acesso as notificacoes, e so com ele o robo le a mensagem."""
-    ligado = OUVINTE in sh('settings get secure enabled_notification_listeners')
-    vivo = sh('dumpsys notification').partition('Live notification listeners')[2][:1500]
-    return ligado, 'WhatsAppNotificationService' in vivo
+    """O Android guarda o acesso as notificacoes e mantem o ouvinte ligado; so assim o robo le a mensagem."""
+    ligado = APP in sh('settings get secure enabled_notification_listeners')
+    painel = [x.strip() for x in sh('dumpsys notification').splitlines() if 'WhatsAppNotificationService' in x and 'ManagedServiceInfo' in x]
+    print('ACESSO', ligado, painel[:3])
+    return ligado and bool(painel)
+
+
+def liga_robo():
+    for passo in ('Aceito', 'Ligar o robô agora', 'Permitir', 'Allow'):
+        for _ in range(4):
+            if passo in textos():
+                toca(passo)
+                time.sleep(2)
+                break
+            sh('input swipe 540 1600 540 900 300')
+            time.sleep(.8)
+
+
+def robo_ligado():
+    aba('Ajustes')
+    toca('Primeiros passos')
+    toca('Ligar o robô')
+    time.sleep(2)
+    vistos = textos()
+    for _ in range(3):
+        sh('input swipe 540 1600 540 900 300')
+        time.sleep(.8)
+        vistos += textos()
+    print('ROBO', list(dict.fromkeys(vistos)))
+    return any('Desligar o robô' in t or 'está respondendo' in t for t in vistos), vistos
+
+
+def base():
+    aba('Base')
+    time.sleep(1)
+    return textos()
 
 
 for c in ('settings put secure show_ime_with_hard_keyboard 0', 'settings put global window_animation_scale 0',
@@ -151,15 +183,22 @@ toca('Ativar')
 time.sleep(3)
 confere('versao antiga ativada', any('Ativado neste aparelho' in t for t in textos()))
 foto('1-antiga-ativada')
+if 'Próximo passo: ligar o robô' in textos():
+    toca('Próximo passo: ligar o robô')
+print('LIGAR', textos())
+liga_robo()
+foto('1b-antiga-robo')
+antigo, _ = robo_ligado()
+confere('robo ligado na antiga', antigo)
 aba('Base')
 toca('+ Chegou alguém')
-toca('Lucas')
+toca('Chegou')
 time.sleep(1)
-antes = textos()
+antes = base()
 print('BASE ANTES', antes)
-confere('Lucas livre na antiga', any('Lucas' in t for t in antes))
+confere('Lucas livre na antiga', 'LIVRES, NA ORDEM' in antes and any('Lucas' in t for t in antes))
 foto('2-antiga-base')
-confere('acesso as notificacoes na antiga', acesso() == (True, True))
+confere('acesso as notificacoes na antiga', acesso())
 guardado = sh(f'run-as {APP} sh -c "cd no_backup; md5sum *"')
 
 print('atualiza por cima', adb('install', '-r', 'nova.apk').decode()[-12:].strip(), versao())
@@ -189,16 +228,11 @@ confere('aviso some depois do preco', not any('Falta o preço' in t for t in tex
 foto('5-nova-base-com-preco')
 aba('Ajustes')
 foto('6-nova-ajustes')
-toca('Primeiros passos')
-passos = textos()
-print('PASSOS', passos)
-toca('Ligar o robô')
-time.sleep(1)
-robo = textos()
-print('ROBO', robo)
+novo, robo = robo_ligado()
 foto('7-nova-ligar-robo')
+confere('robo continua ligado', novo)
 confere('nao pede ativacao de novo', not any(t in ('Ativar o aparelho', 'Ativar') for t in robo) and len(robo) > 2)
-confere('acesso as notificacoes continua', acesso() == (True, True))
+confere('acesso as notificacoes continua', acesso())
 queda = sh('logcat -d -b crash')
 confere('nenhuma queda do aplicativo', f'Process: {APP}' not in queda)
 if falhas:
