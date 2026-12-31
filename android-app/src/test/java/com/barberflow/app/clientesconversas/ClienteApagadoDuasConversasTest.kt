@@ -77,14 +77,14 @@ class ClienteApagadoDuasConversasTest {
 
     private fun passo(chat: String) = runBlocking { db.dao().conversation(chat)?.step }
 
-    /** A próxima mensagem de cada uma: resposta, cadastro próprio e novo, nome (com o aviso) e idade perguntados de novo. */
+    /** A próxima mensagem de cada uma: resposta, cadastro próprio e novo, e o pedido de corrida anda. */
     private fun asDuasRecomecam() {
         for (chat in nomes.keys) {
             val antes = enviado.sent.count { it.first == chat }
             escreve(chat, "oi", agora)
             assertTrue("$chat sem resposta", enviado.sent.count { it.first == chat } > antes)
             assertFalse("$chat pausada", conversaDe(chat).paused)
-            assertEquals("ASK_NAME", passo(chat))
+            assertEquals("MENU", passo(chat))
         }
         val donos = nomes.keys.map { conversaDe(it).clientId!! }
         assertEquals("um cadastro para cada conversa", 2, donos.toSet().size)
@@ -92,11 +92,11 @@ class ClienteApagadoDuasConversasTest {
             assertNotEquals("c-diego", dono)
             val novo = runBlocking { db.dao().client(dono)!! }
             assertFalse(novo.nameConfirmed)
-            assertTrue("o aviso LGPD sai de novo", novo.lgpdNoticeShownAt != null)
+            assertNull("o aviso LGPD do apagado não é herdado", novo.lgpdNoticeShownAt)
         }
         for (chat in nomes.keys) {
-            escreve(chat, "Diego", agora + 1_000L)
-            assertEquals("ASK_AGE_18", passo(chat))
+            escreve(chat, "1", agora + 1_000L)
+            assertEquals("a conversa anda", "ASK_PICKUP", passo(chat))
         }
     }
 

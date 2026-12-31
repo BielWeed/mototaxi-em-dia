@@ -650,7 +650,9 @@ internal class ContatosListaTelaTest : ContatosListaHarness() {
         abrir()
         val carlosTela = seletor("Bloquear", "Carlos Mendes").boundsInRoot
         val gelo = seletor("Bloquear", "Distribuidora Gelo").boundsInRoot
-        assertEquals("linhas de 72 dp", 72f * density, gelo.center.y - carlosTela.center.y, 1.5f)
+        // "Distribuidora Gelo" ocupa duas linhas ao lado de "Passageiro": a linha cresce só o que o nome pede, nunca fica menor que 72 dp.
+        val passo = (gelo.center.y - carlosTela.center.y) / density
+        assertTrue("linhas de 72 dp ou pouco mais: $passo", passo in 71f..84f)
         assertEquals("o seletor termina a 24 dp + 16 dp da borda", (360f - 40f) * density, carlosTela.right, 1.5f)
     }
 

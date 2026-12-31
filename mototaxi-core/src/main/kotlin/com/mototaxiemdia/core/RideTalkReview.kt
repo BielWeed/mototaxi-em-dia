@@ -4,6 +4,12 @@ private val PRICE_PAIR_SPLIT = Regex("(?i)\\b(?:do|da|de)\\s+(.+?)\\s+(?:para|pr
 
 internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     val options = reviewOptions(state.draft, state.shownPriceCents)
+    // O "ok" logo depois de "não entendi" ou "não consigo ouvir áudio" pode ser só para esse aviso: o resumo volta. O número confirma.
+    if (state.misses > 0 && parseMenuNumber(text) == null && isClearYes(text)) {
+        val clean = state.copy(misses = 0)
+        val (reply, effects) = screenPromptFor(clean, ctx)
+        return TalkTurn(state = clean, reply = reply, effects = effects)
+    }
     // Checa opções da tela antes de comandos globais para que "Mandar para a atendente" grave QUOTE.
     matchOption(text, options, FirstOption.CLEAR_YES)?.let { action ->
         return executeReviewAction(state, action, ctx)

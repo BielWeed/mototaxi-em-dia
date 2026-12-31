@@ -1003,7 +1003,7 @@ class OperationalNotificationParserTest {
                 shortcut = "chat",
             ),
         )
-        assertEquals("5534900000000", unicodeTel.detectedPhone)
+        assertEquals("5534999990000", unicodeTel.detectedPhone)
 
         val unicodeName = requireBatch(
             notification(
@@ -1011,6 +1011,6 @@ class OperationalNotificationParserTest {
                 shortcut = "90873639526453@lid",
             ),
         )
-        assertEquals("5534900000000", unicodeName.detectedPhone)
+        assertEquals("5534999990000", unicodeName.detectedPhone)
     }
 }

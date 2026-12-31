@@ -20,31 +20,31 @@ class TelefonesVistosTest {
     @Test
     fun `the same phone written two ways is seen (H8), a different phone is not`() {
         val vistos = TelefonesVistos()
-        vistos.adicionar(num("015 34 90000-4567", "+5534900004567"))
+        vistos.adicionar(num("015 34 99000-4567", "+5534990004567"))
 
-        assertTrue(vistos.contem(num("(34) 90000-4567")))
-        assertTrue("só o número internacional bate", vistos.contem(num("telefone sem forma útil", "+5534900004567")))
-        assertTrue("sem o DDD, pelo final", vistos.contem(num("99123-4567")))
-        assertFalse(vistos.contem(num("(34) 90000-4568")))
+        assertTrue(vistos.contem(num("(34) 99000-4567")))
+        assertTrue("só o número internacional bate", vistos.contem(num("telefone sem forma útil", "+5534990004567")))
+        assertTrue("sem o DDD, pelo final", vistos.contem(num("99000-4567")))
+        assertFalse(vistos.contem(num("(34) 99000-4568")))
         assertFalse("um contato sem número que sirva nunca é 'visto'", vistos.contem(num("sem número")))
     }
 
     @Test
     fun `the phone is seen from any of its forms, in both directions of the optional area code`() {
         // Guardado COM o DDD: o outro, sem DDD, é o mesmo; guardado SEM o DDD: o outro, com DDD, também.
-        val comDdd = TelefonesVistos().apply { adicionar(num("(34) 90000-4567")) }
-        val semDdd = TelefonesVistos().apply { adicionar(num("99123-4567")) }
+        val comDdd = TelefonesVistos().apply { adicionar(num("(34) 99000-4567")) }
+        val semDdd = TelefonesVistos().apply { adicionar(num("99000-4567")) }
 
-        assertTrue(comDdd.contem(num("99123-4567")))
-        assertTrue(semDdd.contem(num("(34) 90000-4567")))
+        assertTrue(comDdd.contem(num("99000-4567")))
+        assertTrue(semDdd.contem(num("(34) 99000-4567")))
         // O 9º dígito de um celular de 8 dígitos e o +55 também não separam ninguém.
-        assertTrue(comDdd.contem(num("(34) 9123-4567")))
-        assertTrue(comDdd.contem(num("+55 34 90000-4567")))
+        assertTrue(comDdd.contem(num("(34) 9000-4567")))
+        assertTrue(comDdd.contem(num("+55 34 99000-4567")))
         // Código de operadora (0 + 2 dígitos) e 0055 já batem sozinhos; "+55 015 ..." ainda depende do normalizado (H8).
-        assertTrue(comDdd.contem(num("015 34 90000-4567")))
-        assertTrue(comDdd.contem(num("0055 34 90000-4567")))
-        assertFalse(comDdd.contem(num("+55 015 34 90000-4567")))
-        assertTrue(comDdd.contem(num("+55 015 34 90000-4567", "+5534900004567")))
+        assertTrue(comDdd.contem(num("015 34 99000-4567")))
+        assertTrue(comDdd.contem(num("0055 34 99000-4567")))
+        assertFalse(comDdd.contem(num("+55 015 34 99000-4567")))
+        assertTrue(comDdd.contem(num("+55 015 34 99000-4567", "+5534990004567")))
     }
 
     @Test
@@ -54,18 +54,18 @@ class TelefonesVistosTest {
         assertTrue(vistos.contem(num("+1 (415) 555-0101")))
         assertFalse("o final igual de um número do Brasil não é o mesmo telefone", vistos.contem(num("(34) 415-550101")))
         assertFalse(vistos.contem(num("+1 415 555 0102")))
-        val brasil = TelefonesVistos().apply { adicionar(num("(34) 90000-4567")) }
-        assertFalse(brasil.contem(num("+351 34 90000-4567")))
+        val brasil = TelefonesVistos().apply { adicionar(num("(34) 99000-4567")) }
+        assertFalse(brasil.contem(num("+351 34 99000-4567")))
     }
 
     @Test
     fun `an empty set sees nothing and adding a number with no usable form changes nothing`() {
         val vistos = TelefonesVistos()
-        assertFalse(vistos.contem(num("(34) 90000-4567")))
+        assertFalse(vistos.contem(num("(34) 99000-4567")))
         vistos.adicionar(num("sem número"))
-        vistos.adicionar(num("+55 90000-4567"))
-        assertFalse(vistos.contem(num("(34) 90000-4567")))
-        assertFalse(vistos.contem(num("99123-4567")))
+        vistos.adicionar(num("+55 99000-4567"))
+        assertFalse(vistos.contem(num("(34) 99000-4567")))
+        assertFalse(vistos.contem(num("99000-4567")))
     }
 
     @Test
@@ -115,7 +115,7 @@ class TelefonesVistosTest {
     @Test
     fun `it answers exactly what scanning the whole list with the phone comparison answers`() {
         val sorteio = Random(20261221L)
-        val assinantes = listOf("99123-4567", "90000-1177", "3232-1100", "9123-4567", "98877-6655", "3214-5566")
+        val assinantes = listOf("99000-4567", "90000-1177", "3232-1100", "9000-4567", "98877-6655", "3214-5566")
         val ddds = listOf("34", "11", "21", "55", "43")
 
         fun escrever(): NumeroContato {

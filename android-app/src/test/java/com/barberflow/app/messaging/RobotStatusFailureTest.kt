@@ -131,7 +131,7 @@ class RobotStatusFailureTest {
             assertFalse(status.storeRegistered)
             assertFalse(status.isActive)
         }
-        db.openHelper.writableDatabase.execSQL("DELETE FROM store_settings")
+        db.openHelper.writableDatabase.execSQL("DELETE FROM base_settings")
         assertFalse("sem a linha também não há cadastro", readRobotStatus(context, db).storeRegistered)
         db.base().saveSettings(BaseSettings(name = "base Teste").toEntity(nextRideNumber = 14))
         assertTrue(readRobotStatus(context, db).isActive)
@@ -139,8 +139,8 @@ class RobotStatusFailureTest {
 
     /** Falha ao LER o cadastro não é "loja sem cadastro" nem "respondendo": o estado fica desconhecido ("Conferindo…"). */
     @Test
-    fun `readRobotStatus fails instead of guessing when store_settings cannot be read`() {
-        db.openHelper.writableDatabase.execSQL("DROP TABLE store_settings")
+    fun `readRobotStatus fails instead of guessing when base_settings cannot be read`() {
+        db.openHelper.writableDatabase.execSQL("DROP TABLE base_settings")
 
         val lido = runCatching { runBlocking { readRobotStatus(context, db) } }
 

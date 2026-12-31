@@ -22,11 +22,22 @@ import com.barberflow.app.AppStartup
 import com.barberflow.app.BuildConfig
 import com.barberflow.app.MainActivity
 import com.barberflow.app.activation.ActivationRuntime
+import com.barberflow.app.data.AppDatabase
 import com.barberflow.app.messaging.MessagingSettings
 import com.barberflow.app.messaging.RobotWatchState
 import com.barberflow.app.messaging.RobotWatchdog
 import com.barberflow.app.messaging.notificationSettingsOpener
+import com.barberflow.app.mototaxi.data.DriverEntity
+import com.barberflow.app.mototaxi.data.toEntity
 import com.barberflow.app.ui.FreshSandboxRunner
+import com.mototaxiemdia.core.BaseSettings
+import java.io.IOException
+import java.security.KeyPairGenerator
+import java.security.spec.ECGenParameterSpec
+import java.time.Duration
+import java.util.Base64
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,16 +52,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import java.io.IOException
-import java.security.KeyPairGenerator
-import java.security.spec.ECGenParameterSpec
-import java.time.Duration
-import java.util.Base64
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Provas de ponta a ponta (L1, L2, L4 e M2) na casca real da adega ([MainActivity] + `PedidosScreen` + `UpdatePanel` + `ActivationPanel`).
  */
+private const val FAIXA_VERSAO_NOVA = "$UPDATE_BANNER_TITLE. Toque para ver"
+
 @RunWith(FreshSandboxRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h900dp")
 class UpdateAndActivationR7UiTest {
@@ -60,6 +67,13 @@ class UpdateAndActivationR7UiTest {
     private val originalRebinder = AppStartup.listenerRebinder
     private val originalNotificationSettingsOpener = notificationSettingsOpener
     private var controller: ActivityController<MainActivity>? = null
+
+    /** Nome e um motoqueiro no banco do app: a aba Base sai dos primeiros passos. */
+    private fun cadastrarBasePronta() = runBlocking {
+        val db = AppDatabase.open(context)
+        db.base().saveSettings(BaseSettings(name = "Base Teste").toEntity(nextRideNumber = 1))
+        db.rides().saveDrivers(listOf(DriverEntity("d-joao", "João", "", "AT_BASE", 1, 1L, archived = false)))
+    }
 
     private fun testConfig(): UpdateConfiguration {
         val keyPair = KeyPairGenerator.getInstance("EC")
@@ -122,6 +136,7 @@ class UpdateAndActivationR7UiTest {
         val updateV2 = sampleUpdate(BuildConfig.VERSION_CODE + 2, "0.4.0", clock + UpdateAutoChecker.INTERVAL_MS)
         val fetches = AtomicInteger(0)
 
+        cadastrarBasePronta()
         MessagingSettings(context).clearLocalData()
         UpdateRuntime.configProvider = { config }
         UpdateRuntime.clockMillis = { clock }
@@ -134,7 +149,7 @@ class UpdateAndActivationR7UiTest {
         controller = started
         val activity = started.get()
 
-        shows(activity, "PEDIDOS HOJE", UPDATE_BANNER_TITLE)
+        shows(activity, "+ Nova corrida", FAIXA_VERSAO_NOVA)
         awaitCondition(activity) {
             fetches.get() == 1 && shadowOf(alarmManager).scheduledAlarms.any {
                 shadowOf(it.operation).savedIntent.action == UpdateBackgroundCheck.ACTION_CHECK
@@ -160,7 +175,7 @@ class UpdateAndActivationR7UiTest {
         }
         assertEquals(2, fetches.get())
 
-        click(activity, UPDATE_BANNER_TITLE)
+        click(activity, FAIXA_VERSAO_NOVA)
         shows(activity, "Atualizações", "Versão do app", "Atualizar agora")
     }
 
@@ -334,13 +349,16 @@ class UpdateAndActivationR7UiTest {
     fun `unlicensed Pedidos banner and activation notification deep link both open Ativacao`() {
         Settings.Secure.putString(context.contentResolver, Settings.Secure.ANDROID_ID, "0123456789abcdef")
 
-        // 1) Banner M2 na tela Pedidos abre Ativação ao tocar em "Ativar".
+        // 1) A faixa do robô na Base leva a Instalação, e de lá a Ativação.
+        cadastrarBasePronta()
         val fromHome = Robolectric.buildActivity(MainActivity::class.java).setup()
         controller = fromHome
         val homeActivity = fromHome.get()
 
-        shows(homeActivity, "PEDIDOS HOJE", "Ative o aparelho para o robô responder", "Ativar")
-        click(homeActivity, "Ativar")
+        shows(homeActivity, "+ Nova corrida", "O robô não está respondendo. Toque para ver o que falta")
+        click(homeActivity, "O robô não está respondendo. Toque para ver o que falta")
+        shows(homeActivity, "Para o robô funcionar", "Ativação")
+        click(homeActivity, "Ativação")
         shows(homeActivity, "Código deste aparelho", "Código de ativação")
 
         // 2) Toque na notificação ATIVACAO com o app já aberto (onNewIntent) navega para Ativação e consome o extra.

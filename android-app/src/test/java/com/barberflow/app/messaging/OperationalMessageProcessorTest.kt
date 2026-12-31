@@ -199,10 +199,12 @@ class OperationalMessageProcessorTest {
         assertTrue(fake.sent.isEmpty())
 
         t += 1_000L
-        assertEquals(SendResult.Sent, proc().process(send("b2", "Oi agora")))
+        assertEquals(SendResult.Sent, proc().process(send("b2", "Oi")))
         assertNotNull(bindings.get(blockedChat)!!.clientId)
         assertEquals(1, fake.sent.size)
-        assertTrue(fake.sent.single().second.contains("nome", ignoreCase = true))
+        assertEquals("MENU", db.dao().conversation(blockedChat)?.step)
+        assertTrue(fake.sent.single().second.contains("Pedir uma moto"))
+        assertFalse("passageiro sem nome confirmado não é chamado pelo nome", fake.sent.single().second.contains("Contato"))
     }
 
     @Test fun `resume after correcting ahead clock unblocks operational quota and replies to next message`() = runBlocking {
@@ -669,14 +671,9 @@ class OperationalMessageProcessorTest {
             paused = false
             setListenerConnected(true)
         }
-        fun untilReview(customerName: String): List<String> = listOf(
-            // 18+, menu, categoria, produto, temperatura, quantidade (CART), fechar, bairro. Aqui o cliente chega com o
-            // nome conhecido: o 2º texto cai na pergunta de 18+ como resposta inválida, como sempre caiu.
-            "Oi, boa noite", customerName, "1", "1", "1", "1", "1", "1", "1", "1",
-            "Rua das Flores, 120, portão azul", "4", "100",
-        )
-        suspend fun advanceToReview(targetChat: String, label: String, customerName: String, prefix: String) {
-            untilReview(customerName).forEachIndexed { i, text ->
+        val untilReview = listOf("Oi, boa noite", "1", "Rua Goiás, 120, Centro", "Rodoviária")
+        suspend fun advanceToReview(targetChat: String, label: String, prefix: String) {
+            untilReview.forEachIndexed { i, text ->
                 val t = clock - 30_000L + i * 1_000L
                 val res = OperationalMessageProcessor(
                     db = db,
@@ -698,7 +695,7 @@ class OperationalMessageProcessorTest {
         }
         try {
             // Parte A: confirmação de corrida falha imediatamente com SendResult.Failed -> grava aviso 1 vez e cancela secundária.
-            advanceToReview(chat, "Ana", "Ana", "n5-a-setup")
+            advanceToReview(chat, "Ana", "n5-a-setup")
 
             val failingAdapter = object : MessagingAdapter {
                 override suspend fun send(conversationId: String, body: String) =
@@ -732,7 +729,7 @@ class OperationalMessageProcessorTest {
                         message = expectedWarningA,
                         recordedAt = clock,
                         clientId = clientIdA,
-                        orderId = orderA.id,
+                        orderId = orderA.groupKey,
                         conversationId = chat,
                         orderNumber = orderA.number,
                     ),
@@ -758,7 +755,7 @@ class OperationalMessageProcessorTest {
                         message = expectedWarningA,
                         recordedAt = clock,
                         clientId = clientIdA,
-                        orderId = orderA.id,
+                        orderId = orderA.groupKey,
                         conversationId = chat,
                         orderNumber = orderA.number,
                     ),
@@ -773,7 +770,7 @@ class OperationalMessageProcessorTest {
             bindings.observe(chatB, "Lucas", clock - 60_000L)
             assertTrue(bindings.link(chatB, "client-n5-b"))
             assertTrue(bindings.resume(chatB, 0))
-            advanceToReview(chatB, "Lucas", "Lucas", "n5-b-setup")
+            advanceToReview(chatB, "Lucas", "n5-b-setup")
 
             val unavailableAdapter = object : MessagingAdapter {
                 override suspend fun send(conversationId: String, body: String) =
@@ -816,7 +813,7 @@ class OperationalMessageProcessorTest {
                         message = expectedWarningB,
                         recordedAt = clock + 6_000L,
                         clientId = "client-n5-b",
-                        orderId = orderB.id,
+                        orderId = orderB.groupKey,
                         conversationId = chatB,
                         orderNumber = orderB.number,
                     ),
@@ -832,7 +829,7 @@ class OperationalMessageProcessorTest {
             bindings.observe(chatC, "Marcos", clock - 60_000L)
             assertTrue(bindings.link(chatC, "client-n5-c"))
             assertTrue(bindings.resume(chatC, 0))
-            advanceToReview(chatC, "Marcos", "Marcos", "n5-c-setup")
+            advanceToReview(chatC, "Marcos", "n5-c-setup")
 
             val throwingAdapter = object : MessagingAdapter {
                 override suspend fun send(conversationId: String, body: String): SendResult =
@@ -878,10 +875,7 @@ class OperationalMessageProcessorTest {
             setListenerConnected(true)
         }
         try {
-            val script = listOf(
-                "Oi, boa noite", "Ana", "1", "1", "1", "1", "1", "1", "1", "1",
-                "Rua das Flores, 120, portão azul", "4", "100",
-            )
+            val script = listOf("Oi, boa noite", "1", "Rua Goiás, 120, Centro", "Rodoviária")
             script.forEachIndexed { i, text ->
                 val t = clock - 30_000L + i * 1_000L
                 val res = OperationalMessageProcessor(
@@ -924,7 +918,7 @@ class OperationalMessageProcessorTest {
                         message = warning,
                         recordedAt = clock,
                         clientId = clientIdD5,
-                        orderId = orderD5.id,
+                        orderId = orderD5.groupKey,
                         conversationId = chat,
                         orderNumber = orderD5.number,
                     ),
@@ -954,7 +948,7 @@ class OperationalMessageProcessorTest {
         fun newBatch(vararg evs: OperationalEvent) =
             OperationalBatch(newChat, OperationalIdentitySource.SHORTCUT, "Contato Novo", evs.toList())
 
-        val e1 = OperationalEvent("chatty-name-1", "Oi", t, own = false)
+        val e1 = OperationalEvent("chatty-name-1", "Quero uma moto", t, own = false)
         assertEquals(SendResult.Sent, normalProc().process(newBatch(e1)))
         assertEquals("SENT", db.dao().outboxMessage("reply:chatty-name-1")?.state)
         assertEquals("ASK_NAME", db.dao().conversation(newChat)?.step)
@@ -971,18 +965,18 @@ class OperationalMessageProcessorTest {
         val e3 = OperationalEvent("chatty-name-3", "Tudo bem?", t, own = false)
         snapshotValid = true
         assertNull(deferDuringPacingProc().process(newBatch(e1, e2, e3)))
-        assertEquals("PENDING", db.dao().outboxMessage("reply:chatty-name-2")?.state)
-        assertNull(db.dao().outboxMessage("reply:chatty-name-3"))
+        assertEquals("CANCELLED", db.dao().outboxMessage("reply:chatty-name-2")?.state)
+        assertEquals("PENDING", db.dao().outboxMessage("reply:chatty-name-3")?.state)
         assertEquals(0, bindings.get(newChat)!!.invalidStreak)
         assertFalse(bindings.get(newChat)!!.paused)
 
         t += 500L
-        val e4 = OperationalEvent("chatty-name-4", "Quero pedir cerveja", t, own = false)
+        val e4 = OperationalEvent("chatty-name-4", "Quero pedir uma moto", t, own = false)
         snapshotValid = true
         assertNull(deferDuringPacingProc().process(newBatch(e1, e2, e3, e4)))
-        assertEquals("PENDING", db.dao().outboxMessage("reply:chatty-name-2")?.state)
-        assertNull(db.dao().outboxMessage("reply:chatty-name-4"))
-        assertEquals(0, bindings.get(newChat)!!.invalidStreak)
+        assertEquals("CANCELLED", db.dao().outboxMessage("reply:chatty-name-3")?.state)
+        assertEquals("PENDING", db.dao().outboxMessage("reply:chatty-name-4")?.state)
+        assertEquals(1, bindings.get(newChat)!!.invalidStreak)
         assertFalse(bindings.get(newChat)!!.paused)
 
         t += 500L
@@ -994,9 +988,10 @@ class OperationalMessageProcessorTest {
         val client = requireNotNull(db.dao().client(requireNotNull(binding.clientId)))
         assertTrue(client.nameConfirmed)
         assertEquals("Gabriel", client.name)
-        assertEquals("ASK_AGE_18", db.dao().conversation(newChat)?.step)
-        assertEquals("CANCELLED", db.dao().outboxMessage("reply:chatty-name-2")?.state)
-        assertTrue(fake.sent.last().second.contains("Prazer, *Gabriel*!"))
+        assertEquals("ASK_PICKUP", db.dao().conversation(newChat)?.step)
+        assertEquals("CANCELLED", db.dao().outboxMessage("reply:chatty-name-4")?.state)
+        assertEquals("SENT", db.dao().outboxMessage("reply:chatty-name-5")?.state)
+        assertTrue(fake.sent.last().second.contains("Gabriel, onde a moto te busca?"))
     }
 
     @Test fun `unavailable confirmation after dismissal between gate and send records warning`() = runBlocking {
@@ -1009,10 +1004,7 @@ class OperationalMessageProcessorTest {
             setListenerConnected(true)
         }
         try {
-            val setup = listOf(
-                "Oi, boa noite", "1", "1", "1", "1", "1", "1", "1", "1",
-                "Rua das Flores, 120, portão azul", "4", "100",
-            )
+            val setup = listOf("Oi, boa noite", "1", "Rua Goiás, 120, Centro", "Rodoviária")
             setup.forEachIndexed { i, text ->
                 val t = clock - 30_000L + i * 1_000L
                 val res = OperationalMessageProcessor(
@@ -1069,7 +1061,7 @@ class OperationalMessageProcessorTest {
                         message = expectedWarning,
                         recordedAt = clock,
                         clientId = clientIdB1,
-                        orderId = orderB1.id,
+                        orderId = orderB1.groupKey,
                         conversationId = chat,
                         orderNumber = orderB1.number,
                     ),
@@ -1113,7 +1105,7 @@ class OperationalMessageProcessorTest {
         assertFalse("eco de resposta marcada com Já conferi não pode pausar a conversa", bindings.get(chat)!!.paused)
         assertTrue(hasInboundEvent("b4-echo"))
         assertEquals(1, fake.sent.size)
-        assertEquals("MAIN_MENU", db.dao().conversation(chat)?.step)
+        assertEquals("ASK_PICKUP", db.dao().conversation(chat)?.step)
 
         // Controle: linha FAILED sem nenhuma tentativa de envio (attempts == 0) não conta como eco.
         assertNotEquals(
@@ -1199,6 +1191,7 @@ class OperationalMessageProcessorTest {
     }
 
     @Test fun `customer message 59 min after the owner stays silent and 61 min after auto-resumes with a fresh session`() = runBlocking {
+        seedBase(db)
         val settings = MessagingSettings(context).apply {
             setListenerConnected(false)
             clearLocalData()
@@ -1211,9 +1204,13 @@ class OperationalMessageProcessorTest {
             val minute = 60_000L
             fun proc() = OperationalMessageProcessor(db, fake, { true }, now = { t }, settings = settings)
 
-            // Começa uma conversa (sessão e menu) antes de o dono assumir.
+            // Começa uma conversa até o resumo (sessão com orderKey) antes de o dono assumir.
             assertEquals(SendResult.Sent, proc().process(batch(event("start-hi", "oi", time = t))))
+            t += 1_000L
+            assertEquals(SendResult.Sent, proc().process(batch(event("start-ride", RIDE_IN_ONE_MESSAGE, time = t))))
             val sessionBefore = requireNotNull(db.dao().conversation(chat))
+            assertEquals("REVIEW", sessionBefore.step)
+            assertTrue(sessionBefore.orderKey.isNotBlank())
             val repliesBefore = fake.sent.size
 
             // Dono fala à mão em t0.
@@ -1245,6 +1242,7 @@ class OperationalMessageProcessorTest {
             assertEquals(resumeGeneration(pausedAt), resumed.automationSince)
             assertEquals(repliesBefore + 1, fake.sent.size)
             val sessionAfter = requireNotNull(db.dao().conversation(chat))
+            assertEquals("MENU", sessionAfter.step)
             assertNotEquals("a sessão foi apagada e recomeçou", sessionBefore.orderKey, sessionAfter.orderKey)
         } finally {
             settings.setListenerConnected(false)
@@ -1789,7 +1787,7 @@ class OperationalMessageProcessorTest {
         assertEquals("PENDING", pending.state)
         assertEquals(0, pending.attempts)
         assertEquals(editTs, bindings.get(chat)?.lastProcessedAt)
-        assertEquals("ASK_AGE_18", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertTrue(fake.sent.isEmpty())
 
         val edited = event("edit-wait-replaced", "oii", time = editTs)
@@ -1798,7 +1796,7 @@ class OperationalMessageProcessorTest {
         assertEquals(SendResult.Sent, rescueProc.process(editedBatch))
         assertEquals("reply:edit-wait-orig", rescueProc.lastCarriedOutboxId)
         assertEquals(1, fake.sent.size)
-        assertTrue(fake.sent.single().second.contains("1️⃣ ✅ *Sim, tenho 18 anos ou mais*"))
+        assertTrue(fake.sent.single().second.contains("Pedir uma moto"))
         assertEquals("SENT", db.dao().outboxMessage("reply:edit-wait-orig")?.state)
         assertNull(db.dao().outboxMessage("reply:edit-wait-replaced"))
         assertTrue(hasInboundEvent("edit-wait-replaced"))
@@ -1811,7 +1809,7 @@ class OperationalMessageProcessorTest {
         // ao reprocessar (ex.: reconexão do ouvinte), a pergunta do nome com 0 tentativas ainda é entregue.
         val newChat = "wa:" + "e".repeat(64)
         val askTs = clock - 3_000L
-        val firstAsk = OperationalEvent("edit-ask-orig", "Oi", askTs, own = false)
+        val firstAsk = OperationalEvent("edit-ask-orig", "Quero uma moto", askTs, own = false)
         fun newBatch(vararg evs: OperationalEvent) =
             OperationalBatch(newChat, OperationalIdentitySource.SHORTCUT, "Visitante", evs.toList())
         var askSnapshotValid = true
@@ -1828,7 +1826,7 @@ class OperationalMessageProcessorTest {
         assertEquals("PENDING", db.dao().outboxMessage("reply:edit-ask-orig")?.state)
         assertEquals(0, db.dao().outboxMessage("reply:edit-ask-orig")?.attempts)
 
-        val editedAsk = OperationalEvent("edit-ask-replaced", "Oi, boa tarde", askTs, own = false)
+        val editedAsk = OperationalEvent("edit-ask-replaced", "Quero uma moto agora", askTs, own = false)
         val editedAskBatch = newBatch(editedAsk)
         askSnapshotValid = true
         assertNull(askDeferredProc.process(editedAskBatch))
@@ -1841,7 +1839,7 @@ class OperationalMessageProcessorTest {
         assertEquals("reply:edit-ask-orig", sentAskProc.lastCarriedOutboxId)
         assertEquals("SENT", db.dao().outboxMessage("reply:edit-ask-orig")?.state)
         assertEquals(2, fake.sent.size)
-        assertTrue(fake.sent.last().second.contains("como posso te chamar?", ignoreCase = true))
+        assertTrue(fake.sent.last().second.contains("Qual é o seu nome?"))
 
         // Depois que a pergunta do nome saiu, o nome enviado pelo cliente é confirmado normalmente.
         val nameEvent = OperationalEvent("edit-ask-name", "Lucas", clock, own = false)
@@ -1855,8 +1853,7 @@ class OperationalMessageProcessorTest {
     @Test fun `edited message during pacing rescues pending review via Unavailable retry without confirming order`() = runBlocking {
         seedBase(db)
         val setup = listOf(
-            "Oi, boa noite", "1", "1", "1", "1", "1", "1", "1", "1",
-            "Rua das Flores, 120, portão azul",
+            "Oi, boa noite", "2", "um documento", "Rua Goiás, 120, Centro", "Rodoviária", "Paulo",
         )
         setup.forEachIndexed { i, text ->
             val t = clock - 30_000L + i * 1_000L
@@ -1869,10 +1866,10 @@ class OperationalMessageProcessorTest {
             ).process(batch(event("edit-rev-setup-$i", text, time = t)))
             assertEquals("Passo $i ($text) deve responder", SendResult.Sent, res)
         }
-        assertEquals("PAYMENT", db.dao().conversation(chat)?.step)
+        assertEquals("PARCEL_PAYER", db.dao().conversation(chat)?.step)
         val repliesBefore = fake.sent.size
 
-        // Em PAYMENT, cliente escolhe "2" (Cartão na maquininha -> REVIEW), mas a resposta fica adiada no ReplyPacing (0 tentativas).
+        // Em PARCEL_PAYER, cliente escolhe "2" (Quem recebe -> REVIEW), mas a resposta fica adiada no ReplyPacing (0 tentativas).
         val editTs = clock - 5L
         var nowMs = clock
         var snapshotValid = true
@@ -1938,7 +1935,7 @@ class OperationalMessageProcessorTest {
         assertTrue(db.rides().all().isEmpty())
         assertEquals("REVIEW", db.dao().conversation(chat)?.step)
         assertEquals(repliesBefore + 1, fake.sent.size)
-        assertTrue(fake.sent.last().second.contains("*Pagamento:* Cartão na maquininha"))
+        assertTrue(fake.sent.last().second.contains("pago por quem recebe"))
     }
 
     @Test fun `label block still silences customer after small backward clock correction when message is newer than lastProcessedAt`() = runBlocking {

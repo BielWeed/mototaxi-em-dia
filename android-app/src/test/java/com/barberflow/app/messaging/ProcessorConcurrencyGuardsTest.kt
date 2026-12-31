@@ -225,7 +225,7 @@ class ProcessorConcurrencyGuardsTest {
                     val jobs = chats.mapIndexed { i, chat ->
                         async(Dispatchers.IO) {
                             firstWaveGate.await()
-                            sendSingle(chat, "Contato Novo $i", "c5-hi-$i", "Oi", phone = null)
+                            sendSingle(chat, "Contato Novo $i", "c5-hi-$i", "Quero uma moto", phone = null)
                         }
                     }
                     firstWaveGate.complete(Unit)
@@ -293,8 +293,8 @@ class ProcessorConcurrencyGuardsTest {
 
                 val sameTs = nextTimestamp()
                 val ev1 = OperationalEvent("t44-ts-1", "Oi, boa noite", sameTs, own = false)
-                val ev2 = OperationalEvent("t44-ts-2", "Lucas", sameTs, own = false)
-                val ev3 = OperationalEvent("t44-ts-3", "1", sameTs, own = false)
+                val ev2 = OperationalEvent("t44-ts-2", "1", sameTs, own = false)
+                val ev3 = OperationalEvent("t44-ts-3", "Lucas", sameTs, own = false)
 
                 fun proc() = processor(at = sameTs)
                 fun batchOf(vararg events: OperationalEvent) = OperationalBatch(
@@ -314,7 +314,7 @@ class ProcessorConcurrencyGuardsTest {
                 assertEquals(2, adapter.repliesFor(chat).size)
                 assertEquals(SendResult.Sent, proc().process(batchOf(ev1, ev2, ev3)))
                 assertEquals(3, adapter.repliesFor(chat).size)
-                assertNotEquals("o roteiro avançou além do nome", TalkStep.ASK_NAME, step(chat))
+                assertEquals("o roteiro avançou além do nome", TalkStep.ASK_PICKUP, step(chat))
 
                 // Repetir o lote inteiro não reprocessa nada.
                 assertNull(proc().process(batchOf(ev1, ev2, ev3)))
@@ -444,15 +444,17 @@ class ProcessorConcurrencyGuardsTest {
                             SendResult.Sent,
                             processor(database = db2, target = adapter2, settings = settings, at = t2b).process(batch2),
                         )
-                        // "e1" no banco 2 é uma resposta comum (a pergunta do nome); "e2" chega antes de ela sair e é
-                        // consumido em silêncio. Nada da confirmação do banco 1 vazou para cá.
-                        assertEquals("SENT", db2.dao().outboxMessage("reply:e1")?.state)
-                        // A pergunta do nome leva a chave "askname:" (cliente + pedido): é o que a faz valer como "a pergunta saiu".
-                        val askKey = db2.dao().outboxMessage("reply:e1")!!.deduplicationKey
-                        assertTrue(askKey, askKey.startsWith("askname:") && askKey.endsWith(":e1"))
-                        assertNull(db2.dao().outboxMessage("reply:e2"))
+                        // "e1" no banco 2 é uma resposta comum (o menu), superada por "e2" no mesmo lote; nada da
+                        // confirmação pendente do banco 1 vazou para cá.
+                        val e1Row = requireNotNull(db2.dao().outboxMessage("reply:e1"))
+                        assertEquals("CANCELLED", e1Row.state)
+                        assertEquals("reply:e1", e1Row.deduplicationKey)
+                        val e2Row = requireNotNull(db2.dao().outboxMessage("reply:e2"))
+                        assertEquals("SENT", e2Row.state)
+                        assertEquals("reply:e2", e2Row.deduplicationKey)
                         assertEquals(1, adapter2.repliesFor(sharedChat).size)
                         assertTrue(db2.dao().pendingConfirmations(sharedChat).isEmpty())
+                        assertEquals("PENDING", db.dao().outboxMessage("reply:e1")?.state)
                     } finally {
                         db2.close()
                     }

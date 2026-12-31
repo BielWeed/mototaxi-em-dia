@@ -21,8 +21,7 @@ class OutboxPartnerRetryTest : OwnerNoticeHarness() {
     private var expected: ConversationBinding? = null
 
     private val handoffBody =
-        "💬 Pode deixar! Já avisei a *base do Zé*. Logo alguém te responde por aqui. " +
-            "Se quiser voltar ao atendimento automático, é só mandar o número 0."
+        "💬 *Pronto, chamei a atendente.*\nEla continua com você por aqui."
 
     @Before
     fun setupRetryTests() {

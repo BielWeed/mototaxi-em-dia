@@ -32,7 +32,7 @@ class ShellScreensTest : ShellHarness() {
             InstallItem.FUNCIONAMENTO to "Como está o robô",
             InstallItem.ATUALIZACOES to "Versão do app",
             InstallItem.COPIA to "Fazer cópia agora",
-            InstallItem.AJUDA to "Primeiros passos da base",
+            InstallItem.AJUDA to "Abrir Ajustes",
         )
         assertEquals("todo item precisa de um teste", InstallItem.entries.toSet(), marker.keys)
         for ((item, text) in marker) {
@@ -77,6 +77,7 @@ class ShellScreensTest : ShellHarness() {
     }
 
     @Test fun `each tab opens its own screen with the bottom bar`() {
+        cadastrarBasePronta()
         val expected = mapOf(
             MainTab.BASE to "LIVRES, NA ORDEM",
             MainTab.CORRIDAS to "HOJE, POR MOTOQUEIRO",

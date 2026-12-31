@@ -228,13 +228,11 @@ class ReconhecerNaPrimeiraMensagemTest {
         // O nome pendente some; o apelido fica.
         assertEquals(OrigemCliente.Contatos(null, "Gu do gelo"), decodeOrigem(db.dao().client("gustavo")!!.source))
         assertEquals(1, fake.sent.size)
-        // Na Adega o contato trazido NÃO pula nenhuma pergunta do robô de pedidos: nome (com o aviso LGPD) e depois a idade.
-        assertTrue("pergunta o nome: ${fake.sent[0].second}", fake.sent[0].second.contains("como posso te chamar?"))
-        assertTrue("e mostra o aviso LGPD", fake.sent[0].second.contains("Usamos seu nome e endereço só para entregar seus pedidos"))
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        // O contato trazido segue por confirmar: a saudação não usa o nome da agenda, e o robô o pergunta na corrida.
+        assertTrue("saudação sem nome: ${fake.sent[0].second}", fake.sent[0].second.contains("Bom dia! Aqui é a"))
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         val clienteLigado = db.dao().client("gustavo")!!
         assertFalse(clienteLigado.nameConfirmed)
-        assertNotNull("o robô registrou o aviso LGPD ao mostrá-lo", clienteLigado.lgpdNoticeShownAt)
         assertEquals(1, fonte.chamadas)
         assertFalse("a agenda é lida FORA da transação do Room", fonte.lidaDentroDeTransacao)
     }
@@ -260,16 +258,9 @@ class ReconhecerNaPrimeiraMensagemTest {
             OrigemCliente.Contatos(nomeNoWhatsApp = null, apelido = "Gu do gelo", chaveHash = chave),
             decodeOrigem(depois.source),
         )
-        // Nome confirmado pula a pergunta do nome: o aviso de privacidade sai na da idade e só por isso fica anotado (0.4.22).
         val resposta = fake.sent.single().second
-        assertTrue("pergunta a idade: $resposta", resposta.contains("você tem *18 anos ou mais*"))
-        assertTrue("com o aviso: $resposta", resposta.contains("Usamos seu nome e endereço só para entregar seus pedidos"))
-        assertNotNull("o aviso mostrado fica anotado", depois.lgpdNoticeShownAt)
-        assertEquals(
-            "só a origem e o aviso mostrado mudam no passageiro",
-            antes.copy(source = depois.source, lgpdNoticeShownAt = depois.lgpdNoticeShownAt),
-            depois,
-        )
+        assertTrue("chama pelo nome confirmado: $resposta", resposta.contains("Gustavo Reis"))
+        assertEquals("só a origem muda no passageiro", antes.copy(source = depois.source), depois)
     }
 
     @Test fun `linking keeps the saved address and the age and lgpd marks of the client`() = runBlocking {
@@ -321,7 +312,7 @@ class ReconhecerNaPrimeiraMensagemTest {
         val novo = db.dao().client(b.clientId!!)!!
         assertEquals("whatsapp", novo.source)
         assertFalse(novo.nameConfirmed)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertEquals(OrigemCliente.Contatos("Maria"), decodeOrigem(db.dao().client("maria")!!.source))
         assertEquals(2, clientCount())
     }
@@ -601,11 +592,11 @@ class ReconhecerNaPrimeiraMensagemTest {
         assertEquals("contatos", db.dao().client("gustavo")!!.source)
         assertTrue("robô calado enquanto a pausa vale", fake.sent.isEmpty())
 
-        // Passada a hora da pausa, o robô volta e pergunta o nome (com o aviso LGPD), como para qualquer cliente novo.
+        // Passada a hora da pausa, o robô volta e atende, como para qualquer cliente novo.
         val depois = clock + 2 * 3_600_000L
         processor(depois).process(batch(chat, "Gustavo Reis", "e2", "oi", time = depois))
         assertEquals(1, fake.sent.size)
-        assertTrue(fake.sent[0].second, fake.sent[0].second.contains("como posso te chamar?"))
+        assertTrue(fake.sent[0].second, fake.sent[0].second.contains("Do que você precisa?"))
         assertEquals("gustavo", bindings.get(chat)!!.clientId)
         assertEquals(1, clientCount())
     }
@@ -704,8 +695,8 @@ class ReconhecerNaPrimeiraMensagemTest {
         assertEquals("gustavo", bindings.get(chat)!!.clientId)
         assertEquals(1, clientCount())
         assertEquals("contatos", db.dao().client("gustavo")!!.source)
-        // Na Adega quem vem dos contatos segue por confirmar: o robô ainda pergunta o nome, com o aviso.
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        // Quem vem dos contatos segue por confirmar: o robô ainda pergunta o nome na corrida.
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
     }
 
     @Test fun `duplicate contacts with the same name still refuse when any contact has two numbers`() = runBlocking {
@@ -1440,7 +1431,7 @@ class ReconhecerNaPrimeiraMensagemTest {
         assertFalse(atendida.paused)
         assertEquals("Maria", atendida.displayLabel)
         assertNotEquals("não liga ao passageiro errado", "maria-errada", atendida.clientId)
-        assertEquals("ASK_NAME", db.dao().conversation(chat3)?.step)
+        assertEquals("MENU", db.dao().conversation(chat3)?.step)
         assertNotNull("marcador da outra Maria segue intacto", bindings.get(mOutra2))
         assertEquals(1, fake.sent.size)
         assertEquals(2, fonte.chamadas)

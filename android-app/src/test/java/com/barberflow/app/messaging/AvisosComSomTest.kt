@@ -175,8 +175,8 @@ class AvisosComSomTest {
             mapOf(
                 "BatteryReminder.kt" to (1 to 0), // sem som
                 "BlindWindowNotice.kt" to (2 to 1),
-                "OwnerNotices.kt" to (2 to 1),
                 "PaidReminder.kt" to (1 to 1),
+                "RideAlerts.kt" to (2 to 1),
                 "RoboLigadoService.kt" to (1 to 0), // aviso fixo, sem som
                 "RobotAlerts.kt" to (2 to 2),
                 "StoreRequestAlerts.kt" to (2 to 1),

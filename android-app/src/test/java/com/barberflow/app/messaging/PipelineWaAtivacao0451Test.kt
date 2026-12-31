@@ -235,7 +235,7 @@ class PipelineWaAtivacao0451Test {
 
     @Test(timeout = 30_000)
     fun `matchesOutboundEcho recognizes truncated robot echoes and rejects owner speech`() = runBlocking {
-        val sent = "Linha inicial do cardápio da base com bastante detalhe para testar o corte automático do WhatsApp no Android 16 sem pausar a conversa do passageiro."
+        val sent = "A linha inicial da mensagem da base com bastante detalhe para testar o corte automático do WhatsApp no Android 16 sem pausar a conversa do passageiro."
         assertTrue(OperationalMessageProcessor.matchesOutboundEcho("Curto exato", "Curto exato"))
         assertFalse(OperationalMessageProcessor.matchesOutboundEcho("", sent))
         assertFalse(OperationalMessageProcessor.matchesOutboundEcho("Oi", ""))

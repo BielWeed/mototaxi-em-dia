@@ -89,7 +89,7 @@ fun AppShell(
         bottomBar = {
             if (showTabs && destination is Destination.Tab) {
                 // Teto pela largura da tela: com a letra do celular grande, "Passageiros" não pode partir dentro da aba.
-                val teto = (LocalConfiguration.current.screenWidthDp / 22f).dp
+                val teto = (LocalConfiguration.current.screenWidthDp / 28.5f).dp
                 val tamanhoDoRotulo = with(LocalDensity.current) { minOf(12.sp.toDp(), teto).toSp() }
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,

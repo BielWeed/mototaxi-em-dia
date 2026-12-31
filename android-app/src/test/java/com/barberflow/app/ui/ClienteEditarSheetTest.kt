@@ -369,15 +369,16 @@ class ClienteEditarSheetTest : ClientesSheetHarness() {
     }
 
     @Test
-    fun `apagar dados cancels RideAlerts for open and closed orders of the client and leaves other clients intact`() {
+    fun `apagar dados cancels RideAlerts of every ride of the client and leaves other clients intact`() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
         shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val bandeja = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
-        val brunoAberto = pedidoDe(bruno.id, "09:00", "2026-12-20", status = "WAITING")
+        // Com corrida aberta o app não apaga: aqui as duas já acabaram e os avisos ficaram no alto do celular.
+        val brunoCancelada = pedidoDe(bruno.id, "09:00", "2026-12-20", status = "CANCELLED")
         val brunoFechado = pedidoDe(bruno.id, "10:00", "2026-12-03", status = "DONE")
         val gustavoAberto = pedidoDe(gustavo.id, "09:05", "2026-12-20", status = "WAITING")
-        semear(listOf(bruno, gustavo), pedidos = listOf(brunoAberto, brunoFechado, gustavoAberto))
-        for (pedido in listOf(brunoAberto, brunoFechado, gustavoAberto)) {
+        semear(listOf(bruno, gustavo), pedidos = listOf(brunoCancelada, brunoFechado, gustavoAberto))
+        for (pedido in listOf(brunoCancelada, brunoFechado, gustavoAberto)) {
             val nome = if (pedido.passengerId == bruno.id) bruno.name else gustavo.name
             assertTrue(RideAlerts(app).raise(RideNotice(RideNoticeKind.NEW, pedido.groupKey, "Corrida ${pedido.number}", "$nome · Centro")))
             assertTrue(RideAlerts(app).raise(RideNotice(RideNoticeKind.CANCELLED, pedido.groupKey, "Corrida ${pedido.number} cancelada", "$nome · Centro")))
@@ -389,8 +390,8 @@ class ClienteEditarSheetTest : ClientesSheetHarness() {
         esperar("os dados foram apagados") { clienteNoBanco(bruno.id)?.anonymizedAt != null }
         esperar("a folha fechou") { !aberta }
 
-        assertNull(bandeja.getNotification("nova:${brunoAberto.groupKey}", RideAlerts.NOTIFICATION_ID))
-        assertNull(bandeja.getNotification("cancelada:${brunoAberto.groupKey}", RideAlerts.NOTIFICATION_ID))
+        assertNull(bandeja.getNotification("nova:${brunoCancelada.groupKey}", RideAlerts.NOTIFICATION_ID))
+        assertNull(bandeja.getNotification("cancelada:${brunoCancelada.groupKey}", RideAlerts.NOTIFICATION_ID))
         assertNull(bandeja.getNotification("nova:${brunoFechado.groupKey}", RideAlerts.NOTIFICATION_ID))
         assertNull(bandeja.getNotification("cancelada:${brunoFechado.groupKey}", RideAlerts.NOTIFICATION_ID))
         assertNotNull(bandeja.getNotification("nova:${gustavoAberto.groupKey}", RideAlerts.NOTIFICATION_ID))

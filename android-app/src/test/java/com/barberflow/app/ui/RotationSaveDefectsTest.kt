@@ -37,6 +37,7 @@ import com.mototaxiemdia.core.RideKind
 import com.mototaxiemdia.core.RideStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -141,6 +142,17 @@ class RotationSaveDefectsTest : ShellHarness() {
             value = runBlocking { read() }
         }
         return value
+    }
+
+    /** Prazo de relógio de parede, executando só o que a tela já tem na fila: o relógio virtual não anda. */
+    private fun esperaSemAndarRelogio(pronto: suspend () -> Boolean): Boolean {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+        while (System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (runBlocking { withTimeoutOrNull(1_000) { pronto() } } == true) return true
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(15))
+        }
+        return false
     }
 
     private fun awaitCondition(maxVirtualMs: Long = 3_000L, predicate: () -> Boolean): Boolean {
@@ -561,8 +573,12 @@ class RotationSaveDefectsTest : ShellHarness() {
                 assertTrue("esperava a exclusão entrar em execução", apagando.await(10, TimeUnit.SECONDS))
                 rotated = recreateActivity()
             } finally {
-                soltar.countDown()
+                // Celular lento: a exclusão ainda demora depois do giro, com a tela nova já viva.
+                Thread { Thread.sleep(1_500); soltar.countDown() }.start()
             }
+            // A exclusão leva tempo de verdade. O relógio da tela só anda depois dela: andando antes, o limite de awaitCondition
+            // acabaria e a tela não redesenharia mais, mesmo com o resultado pronto.
+            assertTrue("a exclusão precisa terminar depois do giro", esperaSemAndarRelogio { db.dao().settingsValue()?.timezone == "America/Manaus" })
 
             assertTrue(
                 "o resultado da exclusão precisa aparecer na tela recriada; tem: ${texts(rotated)}",

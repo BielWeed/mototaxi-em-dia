@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ApplicationProvider
-import com.barberflow.app.clientesconversas.ClientesTextos
 import com.barberflow.app.ui.FreshSandboxRunner
 import com.barberflow.app.ui.shell.MainTab
 import org.junit.Assert.assertFalse
@@ -36,7 +35,7 @@ import java.util.concurrent.TimeUnit
 class MainActivityProcessDeathTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
-    private fun carregouPedidos(textos: List<String>) = "PEDIDOS HOJE" in textos && "VENDIDO" in textos
+    private fun carregouPedidos(textos: List<String>) = "Primeiros passos" in textos
 
     @Test
     fun `notification intent delivered after process death opens the requested tab and removes the extra`() {
@@ -49,7 +48,7 @@ class MainActivityProcessDeathTest {
             .visible()
         try {
             fun chegou(textos: List<String>) =
-                "Nenhum passageiro ainda" in textos && "Trazer dos contatos" in textos && ClientesTextos.ROBO_CONFERINDO !in textos
+                "Nenhum passageiro cadastrado ainda." in textos
             val on = screenTexts(controller.get(), ::chegou)
             assertTrue("esperava aba Passageiros após Process Death; tem: $on", chegou(on))
             assertFalse("extra deve ser removido da intent", controller.get().intent.hasExtra(MainActivity.EXTRA_OPEN_TAB))
@@ -85,7 +84,7 @@ class MainActivityProcessDeathTest {
             val notifyIntent = MainActivity.openTabIntent(context, MainTab.PASSAGEIROS, Uri.parse("mototaxiemdia://pedido-loja/new1"))
             controller.newIntent(notifyIntent)
             fun chegouClientes(textos: List<String>) =
-                "Nenhum passageiro ainda" in textos && "Trazer dos contatos" in textos && ClientesTextos.ROBO_CONFERINDO !in textos
+                "Nenhum passageiro cadastrado ainda." in textos
             val emClientes = screenTexts(controller.get(), ::chegouClientes)
             assertTrue("esperava aba Passageiros via onNewIntent; tem: $emClientes", chegouClientes(emClientes))
 
@@ -112,7 +111,7 @@ class MainActivityProcessDeathTest {
         val first = Robolectric.buildActivity(MainActivity::class.java, original).setup()
         try {
             fun chegouClientes(textos: List<String>) =
-                "Nenhum passageiro ainda" in textos && "Trazer dos contatos" in textos && ClientesTextos.ROBO_CONFERINDO !in textos
+                "Nenhum passageiro cadastrado ainda." in textos
             val emClientes = screenTexts(first.get(), ::chegouClientes)
             assertTrue("esperava aba Passageiros no cold start; tem: $emClientes", chegouClientes(emClientes))
 

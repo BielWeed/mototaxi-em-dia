@@ -141,6 +141,7 @@ import com.barberflow.app.conversas.formatAskedAgo
 import com.barberflow.app.conversas.waitingForStore
 import com.barberflow.app.data.AppDatabase
 import com.barberflow.app.data.ClientEntity
+import com.barberflow.app.data.MessagingBindingEntity
 import com.barberflow.app.data.OutboxEntity
 import com.barberflow.app.messaging.CLIENT_LINKED_ELSEWHERE_MESSAGE
 import com.barberflow.app.messaging.ConversationBindings
@@ -153,6 +154,7 @@ import com.barberflow.app.messaging.ligarRobo
 import com.barberflow.app.messaging.recordUnsentConfirmationWarning
 import com.barberflow.app.messaging.rememberRobotStatus
 import com.barberflow.app.distinctSafeDatabaseFlow
+import com.barberflow.app.mototaxi.talk.isDriver
 import com.barberflow.app.ui.DicaDaBusca
 import com.barberflow.app.ui.FeedbackNotice
 import com.barberflow.app.ui.LocalFeedbackBottomReserve
@@ -282,6 +284,17 @@ internal fun ClientesScreen(
         abrirComVoce = abrirComVoce, onComVoceAtendido = onComVoceAtendido, onTentarDeNovo = onTentarDeNovo,
         onVoltar = onVoltar, soSemCadastro = soSemCadastro, pessoaInicial = pessoaInicial,
     )
+}
+
+/** As conversas dos motoqueiros da base. `null` enquanto a lista deles não foi lida. */
+@Composable
+internal fun rememberConversasDaEquipe(db: AppDatabase, conversas: List<MessagingBindingEntity>): Set<String>? {
+    val motoqueiros by remember(db) { distinctSafeDatabaseFlow({ db.rides().driversFlow() }) }.collectAsState(initial = null)
+    return remember(motoqueiros, conversas) {
+        motoqueiros?.let { drivers ->
+            if (drivers.isEmpty()) emptySet() else conversas.filter { isDriver(drivers, it.detectedPhone, it.displayLabel) }.mapTo(HashSet()) { it.conversationId }
+        }
+    }
 }
 
 /**
@@ -434,7 +447,11 @@ internal fun ClientesTela(
     val carregando = !(data.clientsLoaded && data.messagingBindingsLoaded && (data.conversationsLoaded || data.conversationsFailed))
     val conversasLidas = data.conversationsLoaded && !data.conversationsFailed
     // 02d: se a leitura das conversas falhou, o cartão de erro fica no alto e a lista continua, sem afirmar nada que venha delas.
-    val indiceClientes = remember(data.clients, data.messagingBindings, data.conversations, data.zone, data.conversationsFailed, conversasLidas) {
+    val equipeLida = rememberConversasDaEquipe(db, data.messagingBindings)
+    val daEquipe = equipeLida.orEmpty()
+    // Cada lista é lida à parte: sem os cadastros ou sem os motoqueiros, um deles pareceria sem cadastro por um instante.
+    val semCadastroCarregando = carregando || equipeLida == null
+    val indiceClientes = remember(data.clients, data.messagingBindings, data.conversations, data.zone, data.conversationsFailed, conversasLidas, daEquipe) {
         prepararIndiceClientes(
             clients = data.clients,
             bindings = data.messagingBindings,
@@ -442,6 +459,7 @@ internal fun ClientesTela(
             zone = data.zone,
             erro = data.conversationsFailed,
             conversasLidas = conversasLidas,
+            daEquipe = daEquipe,
         )
     }
     SideEffect { indiceClientesRef[0] = indiceClientes }
@@ -571,11 +589,11 @@ internal fun ClientesTela(
         )
         val abrirPessoa: (ClienteLinhaModelo) -> Unit = { linha -> if (!isBusyNow()) detalheChave = linha.chave }
         if (paginaAberta) PessoasSemCadastroPagina(
-            linhas = modelo.queEscreveram,
+            linhas = if (semCadastroCarregando) emptyList() else modelo.queEscreveram,
             // Sem as conversas lidas ainda não se sabe quem pediu atendimento: a frase não pode dizer que o robô responde todas.
             // Se a leitura falhou, cada pessoa já vem "não conferida" e a página usa a frase neutra.
             robo = if (roboAgora == RoboAgora.RESPONDE && !data.conversationsLoaded && !data.conversationsFailed) RoboAgora.CONFERINDO else roboAgora,
-            carregando = carregando,
+            carregando = semCadastroCarregando,
             ocupado = hostOrExecBusy,
             onVoltar = {
                 // O segundo toque no voltar não pode cair no "Devolver ao robô" da lista.

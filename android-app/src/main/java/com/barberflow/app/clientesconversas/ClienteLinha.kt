@@ -257,10 +257,12 @@ private fun Avatar(linha: ClienteLinhaModelo) {
         contentAlignment = Alignment.Center,
     ) {
         if (linha.iniciais != null) {
+            // A bolinha tem tamanho fixo: com a letra do celular grande, as iniciais param de crescer antes de sair dela.
+            val letra = with(LocalDensity.current) { minOf(14.sp.toDp(), 17.dp).toSp() }
             Box(Modifier.clearAndSetSemantics {}) {
                 Text(
                     text = linha.iniciais,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = letra, lineHeight = letra * 1.3f, letterSpacing = 0.sp, fontWeight = FontWeight.Bold),
                     color = tom,
                     maxLines = 1,
                     softWrap = false,

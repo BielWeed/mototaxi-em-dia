@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.barberflow.app.ui.AoLadoOuEmbaixo
 import com.barberflow.app.ui.RapidTapGuard
+import com.barberflow.app.update.UPDATE_BANNER_TITLE
 import com.mototaxiemdia.core.Driver
 import com.mototaxiemdia.core.DriverState
 import com.mototaxiemdia.core.Ride
@@ -66,10 +67,15 @@ data class BaseUi(
     val zoneId: String,
     val ocupado: Set<String> = emptySet(),
     val desfazer: String? = null,
+    /** O robô responde, mas o celular não vai avisar de alguma coisa: a frase diz de quê. */
+    val avisosDesligados: String? = null,
+    val versaoNova: Boolean = false,
 )
 
 data class BaseToques(
     val onRobo: () -> Unit = {},
+    val onLigarAvisos: () -> Unit = {},
+    val onVersaoNova: () -> Unit = {},
     val onNovaCorrida: () -> Unit = {},
     val onAbrirCorrida: (String) -> Unit = {},
     val onWhatsMotoqueiro: (rideId: String, driverId: String) -> Unit = { _, _ -> },
@@ -163,6 +169,16 @@ fun BaseTela(
             }
             item(key = "robo") {
                 FaixaDoRobo(robo = ui.robo, onClick = toques.onRobo)
+            }
+            if (ui.avisosDesligados != null) {
+                item(key = "avisos_desligados") {
+                    FaixaDoRobo(RoboFaixa("${ui.avisosDesligados.trimEnd('.')}. Toque para ligar", ligado = false), onClick = toques.onLigarAvisos)
+                }
+            }
+            if (ui.versaoNova) {
+                item(key = "versao_nova") {
+                    FaixaDoRobo(RoboFaixa("$UPDATE_BANNER_TITLE. Toque para ver", ligado = true), onClick = toques.onVersaoNova)
+                }
             }
             if (ui.esperandoResposta > 0) {
                 item(key = "esperando_resposta") {

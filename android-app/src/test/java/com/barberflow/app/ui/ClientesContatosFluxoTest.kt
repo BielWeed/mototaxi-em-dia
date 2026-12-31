@@ -131,7 +131,7 @@ class ClientesContatosFluxoTest : ClientesTelaHarness() {
 
         clicar("Agora não")
         naoMostra(ContatosTextos.TRAZER_TITULO, "Continuar")
-        mostra("Passageiros", "Trazer dos contatos")
+        mostra("Quem o robô não atende", "Trazer dos contatos")
         assertEquals(0, agenda.leituras.get())
         assertNull(shadowOf(activity).lastRequestedPermission)
     }
@@ -182,7 +182,7 @@ class ClientesContatosFluxoTest : ClientesTelaHarness() {
         naoMostra("Ver passageiros", ContatosTextos.DESFAZER_IMPORTACAO)
         dados = lerDados() // o aplicativo relê o banco sozinho depois de gravar
         esperar("a lista mostra o passageiro novo") { texts().contains("Carlos Mendes") }
-        mostra("Passageiros", "Trazer dos contatos")
+        mostra("Quem o robô não atende", "Trazer dos contatos")
     }
 
     @Test
@@ -249,7 +249,7 @@ class ClientesContatosFluxoTest : ClientesTelaHarness() {
         settle()
 
         naoMostra("Ver passageiros", ContatosTextos.DESFAZER_IMPORTACAO)
-        mostra("Passageiros")
+        mostra("Quem o robô não atende")
         assertNotNull("o que foi gravado continua", clientesDoBanco().singleOrNull { it.name == "Carlos Mendes" })
     }
 
@@ -295,7 +295,7 @@ class ClientesContatosFluxoTest : ClientesTelaHarness() {
         settle()
 
         naoMostra("Ver passageiros", ContatosTextos.DESFAZER_IMPORTACAO, "Contatos do celular", "Salvar escolhas")
-        mostra("Passageiros")
+        mostra("Quem o robô não atende")
         assertEquals("o que foi gravado FICA gravado", 1, clientesDoBanco().count { it.name == "Carlos Mendes" })
         assertNull("sem recibo: o Desfazer não sobrevive à saída", fluxoDaTela().recibo)
 
@@ -316,7 +316,7 @@ class ClientesContatosFluxoTest : ClientesTelaHarness() {
         esperar("o resultado fechou") { !texts().contains("Ver passageiros") }
 
         naoMostra(ContatosTextos.DESFAZER_IMPORTACAO, "Contatos do celular")
-        mostra("Passageiros")
+        mostra("Quem o robô não atende")
         assertNull(fluxoDaTela().recibo)
     }
 
@@ -336,7 +336,7 @@ class ClientesContatosFluxoTest : ClientesTelaHarness() {
 
         assertTrue("nada foi gravado: as escolhas eram do banco de antes", clientesDoBanco().none { it.name == "Carlos Mendes" })
         naoMostra("Ver passageiros", ContatosTextos.SALVAR_FALHOU_TITULO, "Contatos do celular", "Salvar escolhas")
-        mostra("Passageiros")
+        mostra("Quem o robô não atende")
     }
 
     @Test

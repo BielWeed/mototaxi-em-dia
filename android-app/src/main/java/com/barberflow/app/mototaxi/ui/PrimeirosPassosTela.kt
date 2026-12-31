@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,8 +34,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.barberflow.app.ui.estiloSemPartirPalavra
 import com.barberflow.app.ui.safeBottomBarPadding
 import com.barberflow.app.ui.shell.SubHeader
 
@@ -191,12 +195,14 @@ private fun StepRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                text = step.title(),
-                fontSize = 16.sp,
-                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
-                color = MotoCores.Texto,
-            )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val estilo = LocalTextStyle.current.copy(
+                    fontSize = 16.sp,
+                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
+                    color = MotoCores.Texto,
+                )
+                Text(text = step.title(), style = estiloSemPartirPalavra(step.title(), estilo, constraints.maxWidth, rememberTextMeasurer()))
+            }
             Text(
                 text = if (done) "Feito" else step.hint(),
                 fontSize = 13.sp,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -104,7 +105,7 @@ fun SubHeader(
         modifier.fillMaxWidth().padding(start = 12.dp, end = ScreenMargin, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = { if (backEnabled) onBack() }, enabled = backEnabled) {
+        IconButton(onClick = { if (backEnabled) onBack() }, modifier = Modifier.size(48.dp), enabled = backEnabled) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
         }
         // Reduz o título só quando a maior palavra não cabe ao lado da ação, para não partir "Instalação" em 2x.

@@ -177,7 +177,7 @@ class ReconhecerAposDevolverTest {
         assertEquals("um cadastro só", 1, clientCount())
         assertEquals("contatos", db.dao().client("gustavo")!!.source)
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertEquals(1, fonte.chamadas)
         assertFalse("agenda lida fora da transação", fonte.lidaDentroDeTransacao)
     }
@@ -205,7 +205,7 @@ class ReconhecerAposDevolverTest {
         assertEquals("um cadastro só", 1, clientCount())
         assertEquals("contatos", db.dao().client("gustavo")!!.source)
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
     }
 
     // ---- 2. Igual com bloqueio antes de escrever ---------------------------------------------------------------------
@@ -284,7 +284,7 @@ class ReconhecerAposDevolverTest {
             processor(tDepois).process(batch(chat, "Gustavo Reis", texto("m2", "Quero pedir", tDepois))),
         )
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertEquals(1, clientCount())
     }
 
@@ -312,7 +312,7 @@ class ReconhecerAposDevolverTest {
         assertEquals("gustavo", bindings.get(chat)!!.clientId)
         assertEquals(1, clientCount())
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
     }
 
     // ---- 4. Depois de Devolver: separar, bloquear+desbloquear, bloquear+desfazer, religar+separar, remover cliente --
@@ -338,7 +338,7 @@ class ReconhecerAposDevolverTest {
         val afterProcess = requireNotNull(bindings.get(chat))
         assertNotEquals(contactId, afterProcess.clientId)
         assertFalse(afterProcess.blocked)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertNotNull("marcador continua intacto", bindings.get(markerId))
         assertEquals(OrigemCliente.Contatos(label), decodeOrigem(db.dao().client(contactId)!!.source))
     }
@@ -529,7 +529,7 @@ class ReconhecerAposDevolverTest {
         assertFalse(linkedText.paused)
         assertEquals(1, clientCount())
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
 
         // Caso B: primeira mensagem em mídia após 1 hora.
         val telefone2 = "34 90000-3344"
@@ -587,7 +587,7 @@ class ReconhecerAposDevolverTest {
         assertEquals("um cadastro só", 1, clientCount())
         assertEquals("contatos", db.dao().client("gustavo")!!.source)
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertEquals(2, fonte.chamadas)
         assertFalse("agenda lida fora da transação", fonte.lidaDentroDeTransacao)
     }
@@ -663,7 +663,7 @@ class ReconhecerAposDevolverTest {
         assertEquals("gustavo", bindings.get(chat)!!.clientId)
         assertEquals(1, clientCount())
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
     }
 
     // ---- 8. Duas Marias na agenda, depois de Devolver: não liga -----------------------------------------------------
@@ -691,7 +691,7 @@ class ReconhecerAposDevolverTest {
         val created = requireNotNull(db.dao().client(requireNotNull(binding.clientId)))
         assertEquals("whatsapp", created.source)
         assertFalse(created.nameConfirmed)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertEquals(OrigemCliente.Contatos("Maria"), decodeOrigem(db.dao().client("maria")!!.source))
         assertEquals(2, clientCount())
     }
@@ -733,7 +733,7 @@ class ReconhecerAposDevolverTest {
         assertEquals("gustavo", bindings.get(chat)!!.clientId)
         assertEquals(1, clientCount())
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
     }
 
     // ---- 10. Falha no meio da transação do Devolver não deixa marca nem linha pela metade ---------------------------
@@ -802,7 +802,7 @@ class ReconhecerAposDevolverTest {
         val proprio = requireNotNull(db.dao().client(requireNotNull(nova.clientId)))
         assertEquals("whatsapp", proprio.source)
         assertFalse(proprio.nameConfirmed)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertEquals("nasce cadastro próprio", 2, clientCount())
         assertEquals("nem lê a agenda para conversa separada", 0, fonte.chamadas)
     }
@@ -895,7 +895,7 @@ class ReconhecerAposDevolverTest {
         assertFalse(reconhecida.paused)
         assertEquals("um cadastro só", 1, clientCount())
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
     }
 
     @Test fun `conversation never separated that is pruned after 7 days is still recognized`() = runBlocking {
@@ -920,7 +920,7 @@ class ReconhecerAposDevolverTest {
         assertEquals("um cadastro só", 1, clientCount())
         assertEquals("contatos", db.dao().client("gustavo")!!.source)
         assertEquals(1, fake.sent.size)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
     }
 
     // ---- Adega: o que o robô oferece depois de separar --------------------------------------------------------------
@@ -942,9 +942,9 @@ class ReconhecerAposDevolverTest {
         assertNotEquals("diego", cadastro.id)
         assertFalse(cadastro.nameConfirmed)
         assertNull("o endereço salvo não passa", cadastro.savedAddress)
-        assertTrue("o aviso LGPD é mostrado de novo, agora (não herdado)", requireNotNull(cadastro.lgpdNoticeShownAt) > clock)
+        assertNull("o aviso LGPD do outro não é herdado", cadastro.lgpdNoticeShownAt)
         assertEquals("nenhum pedido do outro", 0, db.clientesDao().orderRowCount(cadastro.id))
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
     }
 
     @Test fun `after separating and 7 quiet days the robot offers no address, order or age of the old client`() = runBlocking {
@@ -1015,7 +1015,7 @@ class ReconhecerAposDevolverTest {
         val criado = requireNotNull(db.dao().client(requireNotNull(b.clientId)))
         assertEquals("whatsapp", criado.source)
         assertFalse(criado.nameConfirmed)
-        assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
+        assertEquals("MENU", db.dao().conversation(chat)?.step)
         assertEquals(2, clientCount())
         assertEquals(OrigemCliente.Contatos("Maria"), decodeOrigem(db.dao().client("maria-errada")!!.source))
         assertEquals(1, fake.sent.size)

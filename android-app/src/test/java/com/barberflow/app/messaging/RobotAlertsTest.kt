@@ -509,7 +509,7 @@ class RobotAlertsTest {
 
         blockChannel(RideAlerts.CHANNEL_ID)
         assertEquals(
-            RobotAlertsState.ChannelsOff(listOf("Pedidos da base")),
+            RobotAlertsState.ChannelsOff(listOf("Corridas")),
             RobotAlerts.alertsState(context),
         )
         assertFalse(RobotAlerts.areAlertsEnabled(context))
@@ -519,7 +519,7 @@ class RobotAlertsTest {
         blockChannel(StoreRequestAlerts.CHANNEL_ID)
         blockChannel(RideAlerts.CHANNEL_ID)
         assertEquals(
-            RobotAlertsState.ChannelsOff(listOf("Passageiro pediu a base", "Pedidos da base")),
+            RobotAlertsState.ChannelsOff(listOf("Passageiro pediu a base", "Corridas")),
             RobotAlerts.alertsState(context),
         )
         assertFalse(RobotAlerts.areAlertsEnabled(context))
@@ -527,7 +527,7 @@ class RobotAlertsTest {
         blockChannel(BlindWindowNotice.CHANNEL_ID)
         assertEquals(
             RobotAlertsState.ChannelsOff(
-                listOf("Passageiro pediu a base", "Passageiros sem resposta", "Pedidos da base"),
+                listOf("Passageiro pediu a base", "Passageiros sem resposta", "Corridas"),
             ),
             RobotAlerts.alertsState(context),
         )

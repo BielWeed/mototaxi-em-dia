@@ -26,9 +26,9 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 
 /**
- * Depois de "Remover cliente" (tela Clientes), a PRÓXIMA mensagem da pessoa tem de cair no caminho de sempre: o robô de pedidos
- * cria um cliente provisório, pergunta o nome (com o aviso LGPD) e ninguém fica com os pedidos de outro. Roda o robô de verdade.
- * E quem tem pedido, de qualquer estado, nem chega a ser removido.
+ * Depois de "Remover cliente" (tela Clientes), a PRÓXIMA mensagem da pessoa tem de cair no caminho de sempre: o robô
+ * cria um passageiro provisório, volta a perguntar o nome no pedido e ninguém fica com as corridas de outro. Roda o robô
+ * de verdade. E quem tem corrida, de qualquer estado, nem chega a ser removido.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -78,7 +78,7 @@ class ClientesRemoverFluxoTest {
         assertNull("a sessão do passageiro removido sai junto", db.dao().conversation(chat))
 
         t = clock + 12 * 60_000L
-        send("new-1", "Oi")
+        send("new-1", "Quero uma moto")
 
         val novo = requireNotNull(db.dao().client(requireNotNull(bindings.get(chat)?.clientId)))
         assertNotEquals(antigo, novo.id)
@@ -86,8 +86,8 @@ class ClientesRemoverFluxoTest {
         assertEquals("whatsapp", novo.source)
         assertEquals("ASK_NAME", db.dao().conversation(chat)?.step)
         assertEquals(enviadasAntes + 1, fake.sent.size)
-        assertTrue(fake.sent.last().second.contains("como posso te chamar?"))
-        assertTrue("e o aviso LGPD vai junto", fake.sent.last().second.contains("Usamos seu nome e endereço"))
+        assertTrue(fake.sent.last().second.contains("Qual é o seu nome?"))
+        assertFalse("passageiro sem nome confirmado não é chamado pelo nome", fake.sent.last().second.contains("João"))
         assertNotNull(db.dao().client(novo.id))
     }
 
@@ -106,7 +106,7 @@ class ClientesRemoverFluxoTest {
         send("keep-1", "oi")
         assertEquals("client", bindings.get(chat)?.clientId)
         assertEquals(1, fake.sent.size)
-        assertFalse("não pergunta o nome de novo", fake.sent.last().second.contains("como posso te chamar?"))
+        assertFalse("não pergunta o nome de novo", fake.sent.last().second.contains("Qual é o seu nome?"))
         assertNotEquals("ASK_NAME", db.dao().conversation(chat)?.step)
         assertEquals(1, db.dao().clients().first().count { it.id == "client" })
     }

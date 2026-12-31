@@ -91,7 +91,7 @@ class ContatosBloqueioPorNomeNovoTest {
         assertTrue("NENHUMA resposta sai", enviado.sent.isEmpty())
         assertTrue(db.dao().outboxMessages().isEmpty())
         assertEquals("o cadastro fica como estava", antes, db.dao().client("c-robo"))
-        assertEquals("NEW", db.rides().ride("p-1")?.status)
+        assertEquals("WAITING", db.rides().ride("p-1")?.status)
         assertEquals(1, db.clientesDao().orderRowCount("c-robo"))
     }
 

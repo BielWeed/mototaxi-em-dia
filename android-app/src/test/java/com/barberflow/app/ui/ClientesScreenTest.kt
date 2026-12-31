@@ -52,7 +52,7 @@ class ClientesScreenTest : ClientesTelaHarness() {
         semearElenco()
         abrirTela()
         mostra(
-            "4 CADASTRADOS", "Passageiros", "Instalação", "Robô ligado · atendendo 2 agora", "Buscar por nome ou telefone",
+            "Quem o robô não atende", "Robô ligado · atendendo 2 agora", "Buscar por nome ou telefone",
             "Pessoas sem cadastro", "3 escreveram no WhatsApp", "Trazer dos contatos",
             "André Souza", "(34) 90000-2020", "Corrida 28 nov", "Bruno Lima", "Com você · volta 09:58", "Corrida 3 dez",
             "Renato Dias", "Rodrigo Alves", "Bloqueado", "Novo passageiro",
@@ -66,7 +66,7 @@ class ClientesScreenTest : ClientesTelaHarness() {
         assertTrue("nada fala em não é passageiro", texts().none { it.contains("não é passageiro") || it.contains("Ver todos") })
 
         val ordem = listOf(
-            topo("4 CADASTRADOS"), topo("Robô ligado · atendendo 2 agora"), topo("Buscar por nome ou telefone"),
+            topo("Quem o robô não atende"), topo("Robô ligado · atendendo 2 agora"), topo("Buscar por nome ou telefone"),
             topoDaDescricao("Todos"), topo("Pessoas sem cadastro"), topo("Trazer dos contatos"),
             topo("André Souza"), topo("Bruno Lima"), topo("Renato Dias"), topo("Rodrigo Alves"),
         )
@@ -201,7 +201,7 @@ class ClientesScreenTest : ClientesTelaHarness() {
     fun `empty catalog shows nenhum cliente ainda without the new client button and cadastrar a mao opens the form`() {
         abrirTela()
         mostra(
-            "NENHUM CADASTRADO", "Robô ligado", "Nenhum passageiro ainda", "Trazer dos contatos", "Cadastrar à mão",
+            "Robô ligado", "Nenhum passageiro ainda", "Trazer dos contatos", "Cadastrar à mão",
         )
         // Sem cliente e sem bloqueado os filtros somem; sem lista não há o que buscar; o botão flutuante dá lugar ao do meio.
         naoMostra("Novo passageiro", "Buscar por nome ou telefone")
@@ -249,15 +249,13 @@ class ClientesScreenTest : ClientesTelaHarness() {
     // ---- Robô geral e Instalação -------------------------------------------------------------------------------------------
 
     @Test
-    fun `resolver and the installation pill go where the card and the header say`() {
+    fun `resolver goes where the card says`() {
         semearElenco()
         robo = robotLigado().copy(licensed = false)
         abrirTela()
         mostra("Falta ativar este aparelho na Instalação.", "Resolver")
         clicar("Resolver")
         assertEquals(listOf<Destination>(Destination.InstalacaoItem(InstallItem.ATIVACAO)), destinos.toList())
-        clicar("Instalação")
-        assertEquals(Destination.Instalacao, destinos.last())
     }
 
     @Test

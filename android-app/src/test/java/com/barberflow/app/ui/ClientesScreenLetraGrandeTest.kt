@@ -81,7 +81,7 @@ class ClientesScreenLetraGrandeTest : ClientesTelaHarness() {
             novoCliente.bottom <= primeiroCard.top + 0.5f,
         )
         clicarFiltro("Com você")
-        mostra("Instalação")
+        mostra("Quem o robô não atende")
         confereToque("com você 2x")
         val buscaComVoce = campoDeBusca().boundsInRoot
         val novoComVoce = clickableWithText(ClientesTextos.BOTAO_NOVO_CLIENTE).boundsInRoot

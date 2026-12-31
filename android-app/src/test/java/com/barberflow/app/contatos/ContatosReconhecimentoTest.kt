@@ -852,7 +852,7 @@ class ContatosReconhecimentoTest {
         val chatSemNono = conversa("wa:ana", "Ana", "c-ana", detectedPhone = "553491000001")
 
         val resultado = reconhecer(
-            contato("k-ana", "Ana", "(34) 90002-0001"),
+            contato("k-ana", "Ana", "(34) 99100-0001"),
             clientes = listOf(freguesa),
             conversas = listOf(chatSemNono),
         ).single()
@@ -864,7 +864,7 @@ class ContatosReconhecimentoTest {
     @Test
     fun `contact without area code and same final digits still matches detectedPhone by name`() {
         val freguesa = cliente("c-ana", "Ana", "", source = "whatsapp", confirmado = true)
-        val chat = conversa("wa:ana", "Ana", "c-ana", detectedPhone = "5534900020001")
+        val chat = conversa("wa:ana", "Ana", "c-ana", detectedPhone = "5534991000001")
 
         val resultado = reconhecer(
             contato("k-ana-sem-ddd", "Ana", "99100-0001"),

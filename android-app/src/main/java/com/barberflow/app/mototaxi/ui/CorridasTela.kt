@@ -21,6 +21,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -492,7 +494,11 @@ private fun HistoryRideRow(
                 color = MotoCores.Cinza,
             )
         }
+        // "01:30" não parte no meio: sem lugar para a hora inteira, a situação desce para a linha de baixo.
+        val medidor = rememberTextMeasurer()
+        val larguraDaHora = medidor.measure(hora(ride.createdAt, zoneId), LocalTextStyle.current.copy(fontSize = 13.sp)).size.width + 2
         AoLadoOuEmbaixo(
+            larguraMinima = larguraDaHora,
             principal = {
                 Text(
                     text = metaParts,

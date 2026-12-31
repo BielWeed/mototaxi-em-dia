@@ -427,6 +427,23 @@ class RideTalkTest {
     }
 
     @Test
+    fun `ok depois de nao entendi ou de audio mostra o resumo de novo e o numero confirma`() {
+        val review = TalkState(step = TalkStep.REVIEW, draft = completeDraft(), shownPriceCents = 1000L, orderKey = "k-1")
+        for (other in listOf(TalkInput("xyz123"), TalkInput("", InputKind.AUDIO))) {
+            val missed = talk.handle(review, other, ctx())
+            assertEquals(TalkStep.REVIEW, missed.state.step)
+
+            val again = talk.handle(missed.state, TalkInput("ok"), ctx())
+            assertEquals(TalkStep.REVIEW, again.state.step)
+            assertTrue(again.effects.isEmpty())
+            assertTrue(again.reply, "onfira a corrida" in again.reply.orEmpty())
+            assertTrue(talk.handle(again.state, TalkInput("ok"), ctx()).effects.any { it is TalkEffect.CreateRides })
+
+            assertTrue(talk.handle(missed.state, TalkInput("1"), ctx()).effects.any { it is TalkEffect.CreateRides })
+        }
+    }
+
+    @Test
     fun `terceira vez seguida sem entender passa para atendente e HANDOFF fica calado`() {
         val baseCtx = ctx()
         val t1 = talk.handle(TalkState(step = TalkStep.MENU), TalkInput("xyz123"), baseCtx)

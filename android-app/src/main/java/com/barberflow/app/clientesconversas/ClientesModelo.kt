@@ -454,6 +454,8 @@ internal fun prepararIndiceClientes(
     zone: ZoneId,
     erro: Boolean = false,
     conversasLidas: Boolean = !erro,
+    // Conversas de quem trabalha na base: o robô não responde, então não são "pessoas sem cadastro". Em Com você e Bloqueados continuam.
+    daEquipe: Set<String> = emptySet(),
 ): IndiceClientes {
     // O cliente apagado pela LGPD sai da lista e das contas (como `visibleClients` na tela de sempre).
     val clientePorId = visibleClients(clients).associateBy { it.id }
@@ -550,7 +552,7 @@ internal fun prepararIndiceClientes(
         todasEstaticas += estatica
         if (estatica.bloqueado) {
             indiceBloqueado += idx
-        } else {
+        } else if (b.conversationId !in daEquipe) {
             indiceSemCadastroAtivo += idx
         }
     }

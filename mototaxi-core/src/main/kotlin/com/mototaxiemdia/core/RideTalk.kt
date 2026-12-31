@@ -28,8 +28,10 @@ class RideTalk {
 
         // Com a última tela não entregue, número ou "sim" não pode confirmar, cancelar nem escolher nada.
         if (!ctx.screenDelivered && current.step != TalkStep.START && isBlockedWhenUndelivered(text, current, ctx)) {
-            val (reply, effects) = screenPromptFor(current, ctx)
-            return TalkTurn(state = current, reply = reply, effects = effects)
+            // A tela volta limpa: o próximo "sim" já responde a ela, e não ao "não entendi" que ficou para trás.
+            val shown = if (current.step in CONFIRM_STEPS) current.copy(misses = 0) else current
+            val (reply, effects) = screenPromptFor(shown, ctx)
+            return TalkTurn(state = shown, reply = reply, effects = effects)
         }
 
         // "Para voltar ao atendimento automático, mande 0": é a volta, e não uma opção que não existe.

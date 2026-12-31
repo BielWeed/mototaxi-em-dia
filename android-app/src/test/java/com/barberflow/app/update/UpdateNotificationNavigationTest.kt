@@ -125,7 +125,7 @@ class UpdateNotificationNavigationTest {
         controller = started
         val activity = started.get()
 
-        shows(activity, "PEDIDOS HOJE") // tela inicial da adega (Pedidos)
+        shows(activity, "Primeiros passos") // tela inicial de uma base nova
 
         started.newIntent(MainActivity.openUpdatesIntent(context))
         settle(activity)

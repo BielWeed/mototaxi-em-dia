@@ -16,6 +16,7 @@ import com.barberflow.app.messaging.DismissedConfirmationWarning
 import com.barberflow.app.messaging.MessagingSettings
 import com.barberflow.app.mototaxi.data.ANONYMIZED_CLIENT_NAME
 import com.barberflow.app.mototaxi.data.ANONYMIZED_CONVERSATION_LABEL
+import com.barberflow.app.mototaxi.data.DriverEntity
 import com.barberflow.app.mototaxi.data.PlaceEntity
 import com.barberflow.app.mototaxi.data.RideEntity
 import com.barberflow.app.mototaxi.data.erasePassenger
@@ -595,5 +596,27 @@ class PassageirosAbaTest : ShellHarness() {
         settle()
         activity.shows("TODOS, DO MAIS RECENTE", "2 escreveram no WhatsApp")
         assertFalse(activity.isFinishing)
+    }
+
+    @Test
+    fun `a driver of the base is never a person without registration`() {
+        semearSemCadastro()
+        runBlocking {
+            db.rides().saveDrivers(
+                listOf(
+                    DriverEntity("d-paulo", "Paulo", "34900000077", "AWAY", null, now, archived = false),
+                    DriverEntity("d-marta", "Marta", "", "AWAY", null, now, archived = false),
+                ),
+            )
+            db.passengers().setDetectedPhone("wa:" + "a".repeat(64), "5534900000077")
+            // Salva na agenda, chega sem número: "Marta Moto" é a motoqueira; "Marta Doces" continua sendo outra pessoa.
+            db.dao().saveMessagingBinding(MessagingBindingEntity("wa:" + "d".repeat(64), "Marta Moto", null, paused = false, lastSeenAt = now))
+        }
+        val activity = launch(AppNavigationState().navigate(Destination.Tab(MainTab.PASSAGEIROS)))
+        activity.shows("Pessoas sem cadastro", "1 escreveu no WhatsApp")
+        activity.click("Pessoas sem cadastro")
+        settle()
+        activity.shows("Marta Doces")
+        activity.doesNotShow("Paulo Entregas", "Marta Moto")
     }
 }

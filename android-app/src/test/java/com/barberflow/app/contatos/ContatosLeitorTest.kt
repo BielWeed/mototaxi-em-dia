@@ -351,11 +351,11 @@ class ContatosLeitorTest {
             linha(1, "k-a", "André Souza", "90000-2020"),
             linha(1, "k-a", "André Souza", "(34) 90000-2020"),
             linha(2, "k-b", "Carlos Mendes", "(34) 90000-4455"),
-            linha(2, "k-b", "Carlos Mendes", "99321-4455"),
+            linha(2, "k-b", "Carlos Mendes", "90000-4455"),
             // DDD diferente é outro número, mesmo com o resto igual.
             linha(3, "k-c", "Paulo Freitas", "(34) 90000-1122"),
             linha(3, "k-c", "Paulo Freitas", "(31) 90000-1122"),
-            linha(3, "k-c", "Paulo Freitas", "99876-1122"),
+            linha(3, "k-c", "Paulo Freitas", "90000-1122"),
         )
 
         val contatos = lidos().contatos.associateBy { it.chave }
@@ -368,9 +368,9 @@ class ContatosLeitorTest {
 
     @Test
     fun `mesmoTelefoneSemDuvidaDeDdd compares area codes when both have one and refuses doubt`() {
-        val semDddNormalizado34 = NumeroContato("99000-1111", "+5534900061111", Phone.TYPE_MOBILE, null)
-        val comDdd11 = NumeroContato("(11) 90000-1111", null, Phone.TYPE_MOBILE, null)
-        val comDdd34 = NumeroContato("(34) 90006-1111", null, Phone.TYPE_MOBILE, null)
+        val semDddNormalizado34 = NumeroContato("99000-1111", "+5534990001111", Phone.TYPE_MOBILE, null)
+        val comDdd11 = NumeroContato("(11) 99000-1111", null, Phone.TYPE_MOBILE, null)
+        val comDdd34 = NumeroContato("(34) 99000-1111", null, Phone.TYPE_MOBILE, null)
         val semDdd = NumeroContato("99000-1111", null, Phone.TYPE_MOBILE, null)
         val semDddSemNove = NumeroContato("9000-1111", null, Phone.TYPE_MOBILE, null)
 

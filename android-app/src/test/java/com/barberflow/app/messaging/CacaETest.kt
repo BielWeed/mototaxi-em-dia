@@ -123,8 +123,8 @@ class CacaETest : OwnerNoticeHarness() {
         val deleted = event("e2-m3-gone", "🚫 Mensagem apagada", time = ts3, mediaKind = MediaKind.DELETED)
         proc().process(batch(chat, m1, m2, deleted))
         val all = sent().joinToString(" || ")
-        assertTrue("a confirmação do pedido tem que sair: $all", all.contains("Pedido"))
-        assertTrue("o aviso da base tem que sair: $all", all.contains("Já avisei a *base do Zé*"))
+        assertTrue("a confirmação da corrida tem que sair: $all", all.contains("Corrida 14 anotada"))
+        assertTrue("o aviso da atendente tem que sair: $all", all.contains("Pronto, chamei a atendente"))
         assertTrue(db.dao().pendingOutboxForConversation(chat).isEmpty())
         assertEquals(1, allRides().size)
     }

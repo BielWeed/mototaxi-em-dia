@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * `OutboxSend` DENTRO de `db.withTransaction`) -> ação de resposta REAL da notificação do WhatsApp (PendingIntent + RemoteInput).
  *
  * `StoreWaitingRepliesTest` passa por uma porta `gated` que já chama `deliverOperationalReply`; ela não prova que a
- * mensagem sai pela notificação. Este teste prova, com o adaptador de produção e o motor da adega de verdade.
+ * mensagem sai pela notificação. Este teste prova, com o adaptador de produção e o motor do mototáxi de verdade.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], shadows = [OperationalPendingIntentShadow::class])
@@ -108,8 +108,7 @@ class StoreRequestFullSendPathTest : OwnerNoticeHarness() {
         val outbox = db.dao().outboxMessages().single { it.conversationId == batch.identityHash }
         assertTrue("linha do aviso do pedido (handoff:)", HumanWaiting.isNotice(outbox.deduplicationKey))
         assertEquals("SENT", outbox.state)
-        val approved = "💬 Pode deixar! Já avisei a *base do Zé*. Logo alguém te responde por aqui. " +
-            "Se quiser voltar ao atendimento automático, é só mandar o número 0."
+        val approved = "💬 *Pronto, chamei a atendente.*\nEla continua com você por aqui."
         assertEquals("a resposta que o WhatsApp recebeu pelo RemoteInput é exatamente o aviso aprovado", listOf(approved), repliesSent())
         assertEquals(approved, outbox.body)
     }

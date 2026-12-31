@@ -275,6 +275,24 @@ class PessoasSemCadastroTest : ClientesTelaHarness() {
     }
 
     @Test
+    fun `a real client never shows on the page while the clients are still being read`() {
+        semear(listOf(andre), listOf(conversaAndre, ana))
+        abrirTela()
+        abrirSemCadastro()
+        // Ao girar, as conversas podem chegar antes dos cadastros: a do André fica sem dono por um instante.
+        dados = lerDados().copy(clients = emptyList(), clientsLoaded = false)
+        girar()
+        assertNull(nodeWithDescriptionOrNull("Bloquear André Souza"))
+        naoMostra("André Souza", "Ninguém sem cadastro")
+        mostra("Carregando…")
+        dados = lerDados()
+        repeat(2) { settle() }
+        assertNull(nodeWithDescriptionOrNull("Bloquear André Souza"))
+        assertNotNull(nodeWithDescriptionOrNull("Bloquear Ana Paula"))
+        naoMostra("Carregando…")
+    }
+
+    @Test
     fun `the person who becomes a client with the question open takes the question away`() {
         semear(listOf(andre), listOf(conversaAndre, ana))
         abrirTela()

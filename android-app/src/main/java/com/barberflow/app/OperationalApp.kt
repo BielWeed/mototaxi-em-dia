@@ -764,7 +764,8 @@ internal fun OperationalApp(
         busy = busy, execute = execute, navigate = navigate,
         openClientesComVoce = { go(nav.openClientesComVoce()) },
         onSubtela = { subtela = it },
-        tabRequest = openTabRequest,
+        // Só a aba que o aviso pediu fecha o que estava por cima; as outras guardam o que a pessoa fazia.
+        tabRequest = if (openTab != null && nav.destination == Destination.Tab(openTab)) openTabRequest else 0,
     )
     val copia = CopiaActions(
         restoreUri = restoreUriText?.let { android.net.Uri.parse(it) },

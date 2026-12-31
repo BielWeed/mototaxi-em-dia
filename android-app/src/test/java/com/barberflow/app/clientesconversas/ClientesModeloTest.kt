@@ -82,7 +82,7 @@ class ClientesModeloTest {
         cliente("João Paulo", "(34) 90000-4567", ultimoPedido = at("09:30", "2026-12-20")),
         cliente("Mãe", "(34) 90001-0009"),
     )
-    private val enchimento = (1..34).map { cliente("Passageiro %02d".format(it), "(34) 98000-00%02d".format(it)) }
+    private val enchimento = (1..34).map { cliente("Pessoa %02d".format(it), "(34) 98000-00%02d".format(it)) }
     private val elencoClientes = nomeados + enchimento
 
     private val andre = conversa("a1", "André Souza", cid("André Souza"), at("09:00"))

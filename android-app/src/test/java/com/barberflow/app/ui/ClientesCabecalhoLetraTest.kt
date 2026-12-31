@@ -1,12 +1,14 @@
 package com.barberflow.app.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Item 1: o cabeçalho da tela Clientes com a letra grande; a pílula Instalação desce quando não cabe ao lado. */
+/** O cabeçalho de "Quem o robô não atende" com a letra grande: título inteiro, com a seta de voltar ao lado sem encostar. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(FreshSandboxRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
@@ -35,13 +37,13 @@ class ClientesCabecalhoLetraTest : ClientesTelaHarness() {
     private fun confere(escala: Float) {
         semearElenco()
         abrirTela(escala = escala)
-        for (texto in listOf("4 CADASTRADOS", "Passageiros", "Instalação")) confereInteiro(textoSolto(texto), "cabeçalho ${escala}x")
-        val pilula = clickableWithText("Instalação")
-        val titulo = textoSolto("Passageiros").boundsInRoot
-        val caixa = pilula.boundsInRoot
-        assertTrue("a pílula tem ${pilula.heightDp()}dp", pilula.heightDp() >= 47.5f)
-        assertTrue("a pílula sai da tela: $caixa", caixa.right <= roots().first().boundsInRoot.right)
-        assertTrue("a pílula cobre o título: $caixa x $titulo", !caixa.overlaps(titulo))
-        if (escala == 1f) assertTrue("em letra normal a pílula fica ao lado: $caixa x $titulo", caixa.left > titulo.right && caixa.top < titulo.bottom)
+        val titulo = textoSolto("Quem o robô não atende")
+        confereInteiro(titulo, "cabeçalho ${escala}x")
+        val volta = roots().flatMap { it.walk() }.first { no ->
+            no.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == "Voltar" }
+        }
+        val seta = volta.boundsInRoot
+        assertTrue("a seta sai da tela: $seta", seta.left >= 0f && seta.right <= roots().first().boundsInRoot.right)
+        assertTrue("a seta cobre o título: $seta x ${titulo.boundsInRoot}", !seta.overlaps(titulo.boundsInRoot))
     }
 }

@@ -53,6 +53,8 @@ fun telefoneBonito(digits: String): String {
     val trimmed = digits.trim()
     val raw = trimmed.filter { it.isDigit() }
     if (raw.isEmpty()) return trimmed
+    // Número de outro país: partido como se fosse daqui, mostraria um DDD que não existe.
+    if (trimmed.startsWith("+") and !raw.startsWith("55")) return trimmed
     val local = if (raw.startsWith("55") && (raw.length == 12 || raw.length == 13)) raw.drop(2) else raw
     return when (local.length) {
         11 -> "(${local.substring(0, 2)}) ${local.substring(2, 7)}-${local.substring(7)}"

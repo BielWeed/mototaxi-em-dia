@@ -274,7 +274,7 @@ class SecurityAndCacheHardeningTest {
         assertFalse(blindPrefs.contains("entries"))
 
         // Legado em texto claro continua legível e migra na próxima escrita.
-        val legacyJson = """[{"id":"wa:old","name":"Cliente Legado"}]"""
+        val legacyJson = """[{"id":"wa:old","name":"Passageiro Legado"}]"""
         assertTrue(
             blindPrefs.edit()
                 .putLong("window_from", 1_800_000_000_000L)

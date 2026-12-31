@@ -32,6 +32,7 @@ import com.barberflow.app.data.AppDatabase
 import com.barberflow.app.messaging.RobotStatus
 import com.barberflow.app.messaging.desligarRobo
 import com.barberflow.app.messaging.ligarRobo
+import com.barberflow.app.messaging.rememberEnableAlerts
 import com.barberflow.app.messaging.rememberRobotStatus
 import com.barberflow.app.mototaxi.data.PassengerRow
 import com.barberflow.app.mototaxi.data.toDriver
@@ -39,10 +40,13 @@ import com.barberflow.app.mototaxi.data.toRide
 import com.barberflow.app.screens.AppData
 import com.barberflow.app.screens.ClientesScreen
 import com.barberflow.app.screens.ScreenHost
+import com.barberflow.app.screens.rememberConversasDaEquipe
 import com.barberflow.app.ui.FeedbackNotice
 import com.barberflow.app.ui.finishDespiteRotation
 import com.barberflow.app.ui.shell.Destination
+import com.barberflow.app.ui.shell.InstallItem
 import com.barberflow.app.ui.shell.MainTab
+import com.barberflow.app.update.rememberAvailableUpdate
 import com.mototaxiemdia.core.DayHours
 import kotlinx.coroutines.flow.map
 
@@ -76,14 +80,16 @@ internal fun BaseAba(db: AppDatabase, data: AppData, host: ScreenHost) {
     val context = LocalContext.current.applicationContext
     val robot by rememberRobotStatus(db)
     val passos = passosFeitos(moto, robot)
+    val ligarAvisos = rememberEnableAlerts()
+    val versaoNova by rememberAvailableUpdate()
     AbaMoto(moto, mostraDesfazerSozinha = true, outraTela = { rota, pilha -> telaDeAjuste(rota, moto, robot, pilha) }) { pilha ->
         when {
             !moto.lido -> Box(Modifier.fillMaxSize().background(MotoCores.Fundo))
             // Sem nome o robô não responde, e sem motoqueiro não há quem mandar: a base começa por aqui.
             Passo.NOME !in passos || Passo.MOTOQUEIROS !in passos -> PrimeirosPassosTela(passos) { abrirPasso(it, moto, pilha) }
             else -> BaseTela(
-                ui = baseUi(moto, robot, esperandoResposta(data, moto.agora).size),
-                toques = toquesDaBase(moto, pilha) {
+                ui = baseUi(moto, robot, esperandoResposta(data, moto.agora).size, versaoNova = versaoNova != null),
+                toques = toquesDaBase(moto, pilha, ligarAvisos) {
                     when {
                         robot?.isActive == true -> host.navigate(Destination.Tab(MainTab.AJUSTES))
                         robot?.soFaltaLigar == true -> alternarRobo(moto, context, ligar = true)
@@ -95,10 +101,12 @@ internal fun BaseAba(db: AppDatabase, data: AppData, host: ScreenHost) {
     }
 }
 
-private fun toquesDaBase(moto: Moto, pilha: Pilha, onRobo: () -> Unit): BaseToques {
+private fun toquesDaBase(moto: Moto, pilha: Pilha, onLigarAvisos: () -> Unit, onRobo: () -> Unit): BaseToques {
     val acoes = moto.acoes
     return BaseToques(
         onRobo = onRobo,
+        onLigarAvisos = onLigarAvisos,
+        onVersaoNova = { moto.host.navigate(Destination.InstalacaoItem(InstallItem.ATUALIZACOES)) },
         onNovaCorrida = { pilha.abrir(rotaNovaCorrida()) },
         onAbrirCorrida = { pilha.abrir(rotaCorrida(it)) },
         onWhatsMotoqueiro = acoes::messageDriver,
@@ -205,16 +213,15 @@ internal fun PassageirosAba(
     val pessoas = remember(db, context) { PassageiroAcoes(db, context) }
     val rows by remember(db) { db.passengers().passengers() }.collectAsState(initial = emptyList())
     var busca by rememberSaveable { mutableStateOf("") }
-    // Quem está esperando aparece no alto da lista, e a busca o esconderia.
-    LaunchedEffect(esperandoPedido) {
-        if (esperandoPedido) {
-            busca = ""
-            onEsperandoAtendido()
-        }
-    }
     val esperando = remember(data.messagingBindings, data.conversations, data.clients, moto.agora) { esperandoResposta(data, moto.agora) }
     AbaMoto(
         moto,
+        raizPedida = esperandoPedido,
+        // Quem está esperando aparece no alto da lista, e a busca o esconderia.
+        onRaiz = {
+            busca = ""
+            onEsperandoAtendido()
+        },
         outraTela = { rota, pilha ->
             when (rota.substringBefore(':')) {
                 "passageiro" -> {
@@ -237,7 +244,7 @@ internal fun PassageirosAba(
         val lista = remember(rows, busca, bloqueados) {
             procurar(rows, busca).map { LinhaPassageiro(it.id, it.name, it.rides, it.lastAt, roboDesligado = it.id in bloqueados) }
         }
-        val semCadastro = pessoasSemCadastro(data, moto.agora, busca)
+        val semCadastro = pessoasSemCadastro(db, data, moto.agora, busca)
         PassageirosTela(
             ui = PassageirosUi(
                 busca = busca,
@@ -262,12 +269,13 @@ internal fun PassageirosAba(
 
 /** Quem escreveu e não é passageiro, pela mesma conta da página que o cartão abre: os dois nunca discordam. */
 @Composable
-private fun pessoasSemCadastro(data: AppData, agora: Long, busca: String): List<ClienteLinhaModelo> {
+private fun pessoasSemCadastro(db: AppDatabase, data: AppData, agora: Long, busca: String): List<ClienteLinhaModelo> {
     val lidas = data.conversationsLoaded && !data.conversationsFailed
     // Antes de ler os passageiros, a conversa de cada um deles pareceria de alguém sem cadastro.
-    val pronto = data.clientsLoaded && data.messagingBindingsLoaded
-    val indice = remember(pronto, data.clients, data.messagingBindings, data.conversations, data.zone, lidas, data.conversationsFailed) {
-        if (!pronto) null else prepararIndiceClientes(data.clients, data.messagingBindings, data.conversations, data.zone, data.conversationsFailed, lidas)
+    val equipe = rememberConversasDaEquipe(db, data.messagingBindings)
+    val pronto = data.clientsLoaded && data.messagingBindingsLoaded && equipe != null
+    val indice = remember(pronto, data.clients, data.messagingBindings, data.conversations, data.zone, lidas, data.conversationsFailed, equipe) {
+        if (!pronto) null else prepararIndiceClientes(data.clients, data.messagingBindings, data.conversations, data.zone, data.conversationsFailed, lidas, equipe.orEmpty())
     }
     val base = remember(indice, agora) { indice?.paraInstante(agora) }
     return remember(base, busca) { base?.montar(FiltroClientes.TODOS, busca)?.queEscreveram.orEmpty() }

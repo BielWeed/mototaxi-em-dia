@@ -21,6 +21,7 @@ import com.barberflow.app.messaging.InboundTurn
 import com.barberflow.app.messaging.InboundTurnResult
 import com.barberflow.app.messaging.ManualNotifyEcho
 import com.barberflow.app.messaging.MediaKind
+import com.barberflow.app.mototaxi.data.DriverEntity
 import com.barberflow.app.mototaxi.data.EraseOutcome
 import com.barberflow.app.mototaxi.data.RideRequest
 import com.barberflow.app.mototaxi.data.RideStore
@@ -54,8 +55,19 @@ internal const val REPLY_ID_PREFIX = "reply:"
 /** Separa, na chave da confirmação, o grupo de corridas que ela confirma. */
 internal const val CONFIRMATION_RIDE_MARKER = "|o:"
 
+/** Marca, na chave, a tela de confirmação que voltou porque a resposta da pessoa parecia mais velha que ela. */
+private const val SHOWN_AGAIN_PREFIX = "again:"
+
 /** Passos em que um número ou um "sim" gravam, cancelam ou apagam: só valem para a tela que a pessoa tem na frente. */
 private val COMMITTING = setOf(TalkStep.REVIEW, TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM)
+
+/** A conversa é de um motoqueiro da base? O robô se cala com ele, e a tela não o mostra como "pessoa sem cadastro". */
+internal fun isDriver(drivers: List<DriverEntity>, phone: String?, label: String): Boolean {
+    val known = phone?.ifBlank { null }?.let { "+" + it.trimStart('+') }
+    if (known != null) return drivers.any { it.phone.isNotBlank() && phonesMatchForComparison(it.phone, known) }
+    val name = normalizeSearchText(label)
+    return drivers.any { driver -> normalizeSearchText(driver.name).let { it.isNotEmpty() && name in DRIVER_LABELS.map { word -> "$it $word" } } }
+}
 
 private val DRIVER_LABELS = listOf("moto", "motoqueiro", "mototaxi", "moto taxi", "mototaxista")
 
@@ -80,11 +92,8 @@ internal class RideInboundEngine : InboundConversationEngine {
 
     /** Motoqueiro combina com a base, não pede corrida. Salvo na agenda, ele chega sem número: aí vale "João Moto", nunca só "João". */
     override suspend fun isStaff(db: AppDatabase, conversationId: String, phone: String?, label: String): Boolean {
-        val known = (phone?.ifBlank { null } ?: db.dao().messagingBinding(conversationId)?.detectedPhone)?.let { "+" + it.trimStart('+') }
-        val drivers = db.rides().drivers()
-        if (known != null) return drivers.any { it.phone.isNotBlank() && phonesMatchForComparison(it.phone, known) }
-        val name = normalizeSearchText(label)
-        return drivers.any { driver -> normalizeSearchText(driver.name).let { it.isNotEmpty() && name in DRIVER_LABELS.map { word -> "$it $word" } } }
+        val known = phone?.ifBlank { null } ?: db.dao().messagingBinding(conversationId)?.detectedPhone
+        return isDriver(db.rides().drivers(), known, label)
     }
 
     /** O segundo "1" (ou "sim") do resumo não pode virar uma escolha na tela seguinte. Em qualquer outro passo ele pode ser de verdade. */
@@ -161,6 +170,10 @@ class RideCoordinator(
         if (pending != null && stored != null && turn.mediaKind == MediaKind.TEXT) {
             // Tela de escolha que ainda não saiu: o que a pessoa mandou não responde a ela. A mesma linha sai agora.
             if (screen == Screen.QUEUED && stored.state.step !in OPEN_QUESTIONS && !isCommand(turn, settings.zoneId)) {
+                // O "sim" já foi dado uma vez, e a tela que sai agora responde a ele: o próximo vale.
+                if (stored.state.step in COMMITTING && stored.state.misses > 0 && isAnswer(turn)) {
+                    sessions.save(turn.conversationId, turn.clientId, stored.copy(state = stored.state.copy(misses = 0)), turn.now)
+                }
                 return@withTransaction silent.copy(outboxId = stored.screenOutboxId)
             }
             // "Rua Goiás, 120" e logo "portão azul": complemento do endereço, e não o destino que ainda nem foi perguntado.
@@ -239,6 +252,7 @@ class RideCoordinator(
                 // Só esta chave passa pela trava de quem está com a atendente.
                 asked -> HumanWaiting.handoffKey(turn.conversationId, turn.now, turn.eventId)
                 confirmedGroup != null -> "$CONFIRMATION_DEDUP_PREFIX${turn.eventId}$CONFIRMATION_RIDE_MARKER$confirmedGroup"
+                !delivered && state.step in COMMITTING && next.state.step == state.step && isAnswer(turn) -> "$SHOWN_AGAIN_PREFIX$id"
                 else -> id
             }
             check(dao.enqueue(OutboxEntity(id = id, conversationId = turn.conversationId, body = text, deduplicationKey = key)) != -1L) {
@@ -299,8 +313,13 @@ class RideCoordinator(
         val last = db.dao().outboxForConversation(turn.conversationId, HISTORY).firstOrNull { it.mayHaveArrived() || it.state == ManualNotifyEcho.STATE }
             ?: return false
         if (last.id != stored?.screenOutboxId || last.nextAttemptAt == OUTBOX_LEFT_BEHIND) return false
-        return last.state != "SENT" || last.nextAttemptAt <= 0L || turn.sentAt >= last.nextAttemptAt
+        if (last.state != "SENT" || last.nextAttemptAt <= 0L || turn.sentAt >= last.nextAttemptAt) return true
+        // Com o relógio da base adiantado, toda resposta parece mais velha que a tela. Depois de a tela voltar uma vez, o número vale.
+        return last.deduplicationKey.startsWith(SHOWN_AGAIN_PREFIX) && parseMenuNumber(turn.body) != null
     }
+
+    private fun isAnswer(turn: InboundTurn): Boolean =
+        turn.mediaKind == MediaKind.TEXT && (parseMenuNumber(turn.body) != null || isClearYes(turn.body))
 
     private fun isCommand(turn: InboundTurn, zoneId: String): Boolean =
         RideUnderstanding.read(turn.body, emptyList(), turn.now, zoneId).intent != null

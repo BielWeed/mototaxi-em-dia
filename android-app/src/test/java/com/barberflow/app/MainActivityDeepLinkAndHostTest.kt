@@ -20,6 +20,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -27,16 +28,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.barberflow.app.clientesconversas.ClientesTextos
 import com.barberflow.app.data.AppDatabase
 import com.barberflow.app.data.BotSettingsEntity
 import com.barberflow.app.data.ClientEntity
+import com.barberflow.app.data.ConversationSessionEntity
+import com.barberflow.app.data.MessagingBindingEntity
+import com.barberflow.app.mototaxi.data.DriverEntity
+import com.barberflow.app.mototaxi.data.toEntity
 import com.barberflow.app.ui.FeedbackKind
 import com.barberflow.app.ui.FreshSandboxRunner
 import com.barberflow.app.ui.shell.Destination
 import com.barberflow.app.ui.shell.InstallItem
 import com.barberflow.app.ui.shell.MainTab
 import com.barberflow.app.ui.theme.BarberTheme
+import com.mototaxiemdia.core.BaseSettings
+import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
@@ -55,8 +62,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
-import java.time.Duration
-import java.util.concurrent.atomic.AtomicInteger
 
 class DeepLinkHostTestActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -125,7 +130,7 @@ class MainActivityDeepLinkAndHostTest {
                 openTab = openTab,
             )
         }
-        activity.shows("PEDIDOS HOJE")
+        activity.shows("Primeiros passos")
 
         val execState = executionStateOf(activity)
         execState.onBusyChange(true)
@@ -141,7 +146,7 @@ class MainActivityDeepLinkAndHostTest {
         Snapshot.sendApplyNotifications()
         settle()
 
-        activity.shows("PEDIDOS HOJE")
+        activity.shows("Primeiros passos")
         activity.doesNotShow("Versão do app")
 
         execState.onBusyChange(false)
@@ -149,7 +154,7 @@ class MainActivityDeepLinkAndHostTest {
         settle()
 
         activity.shows("Atualizações", "Versão do app")
-        activity.doesNotShow("PEDIDOS HOJE")
+        activity.doesNotShow("Primeiros passos")
     }
 
     @Test(timeout = 30_000)
@@ -167,7 +172,7 @@ class MainActivityDeepLinkAndHostTest {
                 openTab = openTab,
             )
         }
-        activity.shows("PEDIDOS HOJE")
+        activity.shows("Primeiros passos")
 
         val execState = executionStateOf(activity)
         execState.onBusyChange(true)
@@ -183,15 +188,15 @@ class MainActivityDeepLinkAndHostTest {
         Snapshot.sendApplyNotifications()
         settle()
 
-        activity.shows("PEDIDOS HOJE")
-        activity.doesNotShow("Versão do app", ClientesTextos.VAZIO_TODOS_TITULO)
+        activity.shows("Primeiros passos")
+        activity.doesNotShow("Versão do app", "Nenhum passageiro cadastrado ainda.")
 
         execState.onBusyChange(false)
         Snapshot.sendApplyNotifications()
         settle()
 
-        activity.shows(ClientesTextos.VAZIO_TODOS_TITULO, ClientesTextos.LINK_TRAZER_DOS_CONTATOS)
-        activity.doesNotShow("Versão do app", "PEDIDOS HOJE")
+        activity.shows("Nenhum passageiro cadastrado ainda.")
+        activity.doesNotShow("Versão do app", "Primeiros passos")
     }
 
     @Test(timeout = 30_000)
@@ -205,7 +210,7 @@ class MainActivityDeepLinkAndHostTest {
                 openUpdatesRequest = openUpdatesRequest,
             )
         }
-        activity.shows("PEDIDOS HOJE")
+        activity.shows("Primeiros passos")
 
         val execState = executionStateOf(activity)
         execState.onBusyChange(true)
@@ -232,20 +237,20 @@ class MainActivityDeepLinkAndHostTest {
         val started = Robolectric.buildActivity(MainActivity::class.java).setup()
         controller = started
         val activity = started.get()
-        activity.shows("PEDIDOS HOJE")
+        activity.shows("Primeiros passos")
 
         // Mesmo quadro (sem recomposição intermediária): Tab(PEDIDOS) seguido de Updates -> Updates vence.
         started.newIntent(MainActivity.openTabIntent(context, MainTab.BASE))
         started.newIntent(MainActivity.openUpdatesIntent(context))
         settle()
         activity.shows("Atualizações", "Versão do app")
-        activity.doesNotShow("PEDIDOS HOJE")
+        activity.doesNotShow("Primeiros passos")
 
         // Inverso no mesmo quadro: Updates seguido de Tab(CLIENTES) -> Clientes vence.
         started.newIntent(MainActivity.openUpdatesIntent(context))
         started.newIntent(MainActivity.openTabIntent(context, MainTab.PASSAGEIROS))
         settle()
-        activity.shows(ClientesTextos.VAZIO_TODOS_TITULO, ClientesTextos.LINK_TRAZER_DOS_CONTATOS)
+        activity.shows("Nenhum passageiro cadastrado ainda.")
         activity.doesNotShow("Versão do app")
 
         // Após salvar e restaurar o estado, a sequência monotônica continua crescendo sem colisão.
@@ -256,13 +261,13 @@ class MainActivityDeepLinkAndHostTest {
         val recreatedController = Robolectric.buildActivity(MainActivity::class.java).setup(savedState)
         controller = recreatedController
         val recreated = recreatedController.get()
-        recreated.shows(ClientesTextos.VAZIO_TODOS_TITULO, ClientesTextos.LINK_TRAZER_DOS_CONTATOS)
+        recreated.shows("Nenhum passageiro cadastrado ainda.")
 
         recreatedController.newIntent(MainActivity.openTabIntent(context, MainTab.BASE))
         recreatedController.newIntent(MainActivity.openActivationIntent(context))
         settle()
         recreated.shows("Ativação", "Código deste aparelho")
-        recreated.doesNotShow("PEDIDOS HOJE")
+        recreated.doesNotShow("Primeiros passos")
     }
 
     @Test(timeout = 30_000)
@@ -418,8 +423,8 @@ class MainActivityDeepLinkAndHostTest {
         controller = recreatedController
         val activity = recreatedController.get()
 
-        activity.shows("PEDIDOS HOJE")
-        activity.doesNotShow(ClientesTextos.VAZIO_TODOS_TITULO)
+        activity.shows("Primeiros passos")
+        activity.doesNotShow("Nenhum passageiro cadastrado ainda.")
         assertFalse(activity.intent.hasExtra(MainActivity.EXTRA_OPEN_TAB))
         assertNull(activity.intent.getStringExtra(MainActivity.EXTRA_DELIVERY_NONCE))
 
@@ -516,10 +521,12 @@ class MainActivityDeepLinkAndHostTest {
         val activity = launchHost {
             OperationalApp(
                 db = db,
-                initialState = com.barberflow.app.ui.shell.AppNavigationState().navigate(Destination.Tab(MainTab.PASSAGEIROS)),
+                initialState = com.barberflow.app.ui.shell.AppNavigationState().navigate(Destination.Tab(MainTab.AJUSTES)),
                 dataFlows = flows,
             )
         }
+        // A lista que lê estes fluxos mora em Ajustes; a aba Passageiros lê o banco direto.
+        activity.click("Quem o robô não atende")
         activity.shows("Maria Silva")
 
         assertTrue(clientsFlow.tryEmit(listOf(maria.copy())))
@@ -529,6 +536,48 @@ class MainActivityDeepLinkAndHostTest {
         assertTrue(clientsFlow.tryEmit(listOf(maria, joao)))
         settle()
         activity.shows("Maria Silva", "João Souza")
+    }
+
+    /** Cada aba guarda o que a pessoa fazia; só o aviso tocado (ou "esperando você responder") fecha o que estava por cima. */
+    @Test(timeout = 30_000)
+    fun `an alert that asks for a tab closes what was open over it, even when that tab was in the background`() {
+        val db = openInMemoryDb()
+        val agora = System.currentTimeMillis()
+        runBlocking {
+            db.base().saveSettings(BaseSettings(name = "Base Teste").toEntity(nextRideNumber = 1))
+            db.rides().saveDrivers(listOf(DriverEntity("d-joao", "João", "", "AT_BASE", 1, agora, archived = false)))
+            db.dao().saveMessagingBinding(MessagingBindingEntity("wa:vera", "Vera", null, paused = false, lastSeenAt = agora))
+            db.dao().saveMessagingBinding(
+                MessagingBindingEntity("wa:nilo", "Nilo", null, paused = false, lastSeenAt = agora, attentionReason = "HUMAN", attentionAt = agora),
+            )
+            db.dao().saveConversation(ConversationSessionEntity("wa:nilo", "c-nilo", "HANDOFF", agora, "k"))
+        }
+        var openTabRequest by mutableIntStateOf(0)
+        var openTab by mutableStateOf<MainTab?>(null)
+        fun aviso(aba: MainTab) {
+            openTab = aba
+            openTabRequest += 1
+            Snapshot.sendApplyNotifications()
+            settle()
+        }
+        val activity = launchHost { OperationalApp(db = db, openTabRequest = openTabRequest, openTab = openTab) }
+        val novaCorrida = "Para quem ligou ou veio até o ponto."
+        activity.shows("+ Nova corrida")
+        activity.click("+ Nova corrida")
+        activity.shows(novaCorrida)
+
+        aviso(MainTab.PASSAGEIROS)
+        activity.shows("Procurar nome ou telefone", "Pessoas sem cadastro")
+        activity.click("Pessoas sem cadastro")
+        activity.shows("Vera")
+        activity.doesNotShow("Procurar nome ou telefone")
+
+        aviso(MainTab.BASE)
+        activity.shows("1 pessoa esperando você responder")
+        activity.doesNotShow(novaCorrida)
+
+        activity.click("1 pessoa esperando você responder")
+        activity.shows("Procurar nome ou telefone", "Nilo")
     }
 
     private fun parcelSize(bundle: Bundle): Int {
@@ -592,6 +641,15 @@ class MainActivityDeepLinkAndHostTest {
     private fun texts(activity: ComponentActivity): List<String> =
         roots(activity).flatMap { it.walk().toList() }
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { text -> text.text } }
+
+    private fun ComponentActivity.click(texto: String) {
+        val botao = roots(this).flatMap { it.walk().toList() }.firstOrNull { no ->
+            no.config.contains(SemanticsActions.OnClick) &&
+                no.walk().any { filho -> filho.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == texto } }
+        } ?: error("nenhum botão '$texto' na tela; tem: ${texts(this)}")
+        check(botao.config[SemanticsActions.OnClick].action!!.invoke()) { "o botão '$texto' recusou o toque" }
+        settle()
+    }
 
     private fun ComponentActivity.shows(vararg expected: String) {
         var on = texts(this)

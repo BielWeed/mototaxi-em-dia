@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.barberflow.app.data.AppDatabase
+import com.barberflow.app.instalacao.ALERTS_OFF_TEXT
+import com.barberflow.app.instalacao.blockedAlertsText
+import com.barberflow.app.messaging.BlindWindowNotice
+import com.barberflow.app.messaging.RobotAlertsState
 import com.barberflow.app.messaging.RobotStatus
 import com.barberflow.app.mototaxi.data.RideStore
 import com.barberflow.app.screens.ScreenHost
@@ -33,9 +38,9 @@ import com.mototaxiemdia.core.DriverState
 import com.mototaxiemdia.core.Place
 import com.mototaxiemdia.core.QueueRules
 import com.mototaxiemdia.core.RideStatus
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 
 private const val CLOCK_TICK_MS = 15_000L
 private const val UNDO_VISIBLE_MS = 10_000L
@@ -118,11 +123,26 @@ internal fun rememberMoto(db: AppDatabase, host: ScreenHost): Moto {
 internal fun AbaMoto(
     moto: Moto,
     mostraDesfazerSozinha: Boolean = false,
+    // Pedido para mostrar a raiz da aba (o cartão de quem espera): fecha o que estava por cima e avisa que atendeu.
+    raizPedida: Boolean = false,
+    onRaiz: () -> Unit = {},
     outraTela: @Composable (rota: String, pilha: Pilha) -> Boolean = { _, _ -> false },
     aba: @Composable (Pilha) -> Unit,
 ) {
-    val state = rememberSaveable(moto.host.tabRequest) { mutableStateOf(emptyList<String>()) }
+    val state = rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // O aviso tocado com a aba guardada: ela volta com a pilha antiga, e só o número do pedido já atendido conta a diferença.
+    var pedidoVisto by rememberSaveable { mutableIntStateOf(moto.host.tabRequest) }
+    if (moto.host.tabRequest > pedidoVisto) {
+        pedidoVisto = moto.host.tabRequest
+        state.value = emptyList()
+    }
     val pilha = remember(state) { Pilha(state) }
+    LaunchedEffect(raizPedida) {
+        if (raizPedida) {
+            pilha.fechar()
+            onRaiz()
+        }
+    }
     val topo = pilha.topo
     val onSubtela = moto.host.onSubtela
     DisposableEffect(topo != null) {
@@ -160,7 +180,20 @@ internal fun faixaDoRobo(robot: RobotStatus?): RoboFaixa = when {
 /** Tudo pronto, só a chave está desligada: um toque resolve. */
 internal val RobotStatus.soFaltaLigar: Boolean get() = paused && copy(paused = false).isActive
 
-internal fun baseUi(moto: Moto, robot: RobotStatus?, esperandoResposta: Int): BaseUi {
+/**
+ * O que o celular não vai avisar, com a mesma frase do Funcionamento. "Passageiros sem resposta" fica de fora: a pessoa pode ter
+ * desligado esse de propósito, e a Base não insiste.
+ */
+internal fun avisosDesligados(robot: RobotStatus?): String? {
+    if (robot?.isActive != true) return null
+    return when (val avisos = robot.effectiveAlertsState) {
+        RobotAlertsState.Enabled -> null
+        RobotAlertsState.StopAlertsOff -> ALERTS_OFF_TEXT
+        is RobotAlertsState.ChannelsOff -> avisos.channelNames.filter { it != BlindWindowNotice.CHANNEL_NAME }.ifEmpty { null }?.let(::blockedAlertsText)
+    }
+}
+
+internal fun baseUi(moto: Moto, robot: RobotStatus?, esperandoResposta: Int, versaoNova: Boolean = false): BaseUi {
     val retrato = moto.retrato ?: BaseSnapshot(emptyList(), emptyList())
     val rides = retrato.rides
     val precisando = rides.filter { it.status == RideStatus.WAITING || it.status == RideStatus.QUOTE }
@@ -180,6 +213,8 @@ internal fun baseUi(moto: Moto, robot: RobotStatus?, esperandoResposta: Int): Ba
         zoneId = moto.zoneId,
         ocupado = moto.acoes.busy,
         desfazer = moto.acoes.undoStep?.message,
+        avisosDesligados = avisosDesligados(robot),
+        versaoNova = versaoNova,
     )
 }
 

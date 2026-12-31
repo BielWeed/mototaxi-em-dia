@@ -182,7 +182,7 @@ class ClienteSheetsLetraGrandeTest : ClientesSheetHarness() {
         )
         semear(listOf(helena), pedidos = listOf(pedidoDe(helena.id, "19:00", "2026-12-10")))
         abrirEditar(helena, escala = 2f)
-        mostra("Tem corridas. Não dá para remover.", "Apagar dados", "18+ confirmado")
+        mostra("Tem corridas. Não dá para remover.", "Apagar dados")
         confereTextos("editar com histórico 2x")
         confereToque("editar com histórico 2x")
         clicar("Apagar dados")

@@ -156,7 +156,7 @@ class RobotAlertNavigationTest {
         val warmPedidos = Robolectric.buildActivity(MainActivity::class.java).setup()
         controller = warmPedidos
         val pedidosActivity = warmPedidos.get()
-        shows(pedidosActivity, "PEDIDOS HOJE")
+        shows(pedidosActivity, "Primeiros passos")
 
         warmPedidos.newIntent(tapDisconnected)
         settle(pedidosActivity)
@@ -178,8 +178,7 @@ class RobotAlertNavigationTest {
         ).setup()
         controller = warmClientes
         val clientesActivity = warmClientes.get()
-        // Banco sem clientes: a tela Clientes não tem busca, mostra o estado vazio.
-        shows(clientesActivity, "Nenhum passageiro ainda")
+        shows(clientesActivity, "Nenhum passageiro cadastrado ainda.")
 
         warmClientes.newIntent(tapPermission)
         settle(clientesActivity)

@@ -1,7 +1,5 @@
 package com.barberflow.app.ui
 
-import com.mototaxiemdia.core.BaseSettings
-import com.barberflow.app.mototaxi.data.toEntity
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
@@ -27,12 +25,18 @@ import androidx.test.core.app.ApplicationProvider
 import com.barberflow.app.OperationalApp
 import com.barberflow.app.data.AppDatabase
 import com.barberflow.app.data.ClientEntity
-import kotlinx.coroutines.runBlocking
+import com.barberflow.app.mototaxi.data.DriverEntity
+import com.barberflow.app.mototaxi.data.toEntity
 import com.barberflow.app.ui.shell.AppNavigationState
 import com.barberflow.app.ui.shell.Destination
 import com.barberflow.app.ui.shell.InstallItem
 import com.barberflow.app.ui.shell.MainTab
 import com.barberflow.app.ui.theme.BarberTheme
+import com.mototaxiemdia.core.BaseSettings
+import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,11 +48,8 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
-import org.robolectric.shadows.ShadowDialog
 import org.robolectric.annotation.Config
-import java.time.Duration
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import org.robolectric.shadows.ShadowDialog
 
 /** Activity de teste: sobe o app inteiro no estado pedido, como a MainActivity faz com o banco real. */
 class ShellTestActivity : ComponentActivity() {
@@ -127,6 +128,12 @@ abstract class ShellHarness {
     /** Loja com nome em Ajustes: sem ele o robô fica calado para todos, e as telas dizem isso. */
     protected fun cadastrarLoja(nome: String = "base Teste") =
         runBlocking { db.base().saveSettings(BaseSettings(name = nome).toEntity(nextRideNumber = 14)) }
+
+    /** Nome e um motoqueiro: a aba Base sai dos primeiros passos e mostra a base trabalhando. */
+    protected fun cadastrarBasePronta() {
+        cadastrarLoja()
+        runBlocking { db.rides().saveDrivers(listOf(DriverEntity("d-joao", "João", "", "AT_BASE", 1, 1L, archived = false))) }
+    }
 
     /** `null` = abre como o app abre de verdade (na aba Pedidos). */
     protected fun launch(state: AppNavigationState?): ShellTestActivity {
