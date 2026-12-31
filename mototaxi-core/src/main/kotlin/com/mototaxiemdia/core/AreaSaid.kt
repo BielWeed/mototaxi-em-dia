@@ -149,7 +149,7 @@ internal fun confirmArea(address: String, name: String): String {
     return address.substring(0, at) + "Bairro " + address.substring(at)
 }
 
-private val OUTSIDE_PHRASE = Regex(
+internal val OUTSIDE_PHRASE = Regex(
     "\\b(?:outra cidade|outro municipio|cidade vizinha|fora da cidade|zona rural|viagem|viajar|povoado|assentamento|distrito de|" +
         "(?:br|mg|go|sp|rj|es|ba|df|ms|mt|pr|sc|rs|lmg|amg) ?\\d{3})\\b",
 )

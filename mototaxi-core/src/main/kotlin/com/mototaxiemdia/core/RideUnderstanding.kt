@@ -247,9 +247,10 @@ private val BEFORE_ORIGIN = setOf(
     "quanto", "custa", "fica", "cobra", "cobram", "preco", "valor", "taxa", "favor", "oi", "ola", "dia", "tarde", "noite",
 )
 
-private val PERSON_INTRO = setOf("a", "o", "sou", "eh", "dona", "seu", "sra", "sr")
-private val GOING_VERBS = setOf("ir", "vou", "vai", "indo", "viajar", "viagem", "viajando")
-private val OUTSIDE_WORDS = setOf("cidade", "distrito", "viagem", "viajar", "viajando", "rodovia", "br", "mg", "km")
+/** "Sou a mariana", "aqui é a mariana", "leva a mariana", "dona aparecida" são gente. "Me leva a mariana" e "corrida a santos" são viagem. */
+private val PERSON_BEFORE = Regex("(?:\\b(?:sou|eh|dona|seu|sra|sr)|\\b(?:sou|eh?|aqui)\\s+[ao]|(?<!\\bme\\s)\\b(?:leva|levar|busca|buscar|pega|pegar)\\s+[ao])$")
+private val ASKING_WORDS = BEFORE_ORIGIN + setOf("leva", "levar", "busca", "manda")
+private val OUTSIDE_WORDS = setOf("cidade", "distrito", "viajando", "rodovia", "br", "mg", "km")
 private val DEST_WORD = Regex("\\b(?:para|pra|pro|ate)\\b|\\b(?:ir|vou|indo|leva|levar)\\s+(?:no|na|em|ao)\\b")
 private val NO_WORD = Regex("\\b(?:nao|nem|n)\\b")
 
@@ -370,7 +371,10 @@ object RideUnderstanding {
         // "Rua Bahia 45, em casa": a pessoa escreveu o endereço. Usar o da última vez mandaria a moto ao lugar errado.
         val wroteStreet = saidHome && streetCount(placeText) > streetCount(atHome.second?.text.orEmpty())
         // "De casa em uberlândia", "minha casa na roça": não é a casa de sempre, e o lugar dito não pode sumir.
-        val homeIsOutside = atHome.first?.text?.let { said -> namesCity(said) || splitWords(said).any(::isRuralPlace) } == true
+        val homeIsOutside = atHome.first?.text?.let { said ->
+            // Bairro com nome de cidade ("aqui em casa no bairro planalto") continua sendo a casa de sempre.
+            splitWords(said).any(::isRuralPlace) || (atHome.first?.place == null && splitWords(said).first() != "bairro" && namesCity(said))
+        } == true
         val pickupIsHome = saidHome && !wroteStreet && !homeIsOutside
         val (rawPickup, rawDropoff) = if (wroteStreet) extractPlaces(placeText, places, pickupIsHome = false) else atHome
         val pickup = if (pickupIsHome) null else rawPickup
@@ -673,8 +677,9 @@ object RideUnderstanding {
                 val rawTo = norm.slice(dRange.first, dRange.last + 1)
                 // Evita falsos "de" dentro de "preciso de uma moto pro hospital" ou "rua das flores".
                 if (looksLikeCommandBeforeOrigin(plain, m.range.first, rawFrom)) continue
-                // "em fazenda do joao preciso de uma moto ... pra boa vista": o "do joao" é da fazenda, que não pode sumir.
-                if (splitWords(plain.substring(0, m.range.first)).any(::isRuralPlace)) continue
+                // "em fazenda do joao preciso...", "vou viajar uberlandia do centro pra rodoviaria": a roça e a cidade não podem sumir.
+                val before = plain.substring(0, m.range.first)
+                if (if (regex === EXPLICIT_ORIGIN_DEST_STRONG) hidesOutside(before, places) else splitWords(before).any(::isRuralPlace)) continue
                 val p = parsePlaceCandidate(rawFrom, places)
                 if (regex === EXPLICIT_ORIGIN_DEST_SOFT && !isOrigin(plain.substring(0, pRange.first), rawFrom, p)) continue
                 val d = parsePlaceCandidate(rawTo, places)
@@ -729,9 +734,15 @@ object RideUnderstanding {
         if (said.isEmpty()) return true
         if ((1..minOf(4, said.size)).any { Municipios.perto((said.takeLast(it) + words.last() + from3).joinToString(" "), null) }) return false
         // "uberlândia perto da rodoviária no centro", "uberlândia saindo do hospital no centro": o que veio antes é parte do destino.
-        if (startsWithPlaceName(said.last()) || said.any(::isRuralPlace) || said.takeLast(2).any { it in REFERENCES } || namesCity(before)) return false
+        if (startsWithPlaceName(said.last()) || said.any(::isRuralPlace) || endsInReference(said) || namesCity(before)) return false
         val clear = from?.place != null || from3.firstOrNull() in STREET_TYPES || areaSaidIn(rawFrom, "") != null
         return clear || said.last() in BEFORE_ORIGIN
+    }
+
+    /** "Em frente a prefeitura do hospital no centro": sem um novo pedido depois da referência, ela é o destino. */
+    private fun endsInReference(said: List<String>): Boolean {
+        val at = said.indexOfLast { it in REFERENCES }
+        return at >= 0 && said.drop(at + 1).none(ASKING_WORDS::contains)
     }
 
     /** Cidade em qualquer ponto do trecho. "Sou a mariana" e "leva a aparecida" são gente; "vou pra mariana" é viagem. */
@@ -740,7 +751,7 @@ object RideUnderstanding {
         return words.indices.any { start ->
             (1..minOf(5, words.size - start)).any { size ->
                 val name = words.subList(start, start + size)
-                val isPerson = name.all(PERSON_NAMES::contains) && words.getOrNull(start - 1) in PERSON_INTRO && words.none(GOING_VERBS::contains)
+                val isPerson = name.all(PERSON_NAMES::contains) && PERSON_BEFORE.containsMatchIn(words.take(start).joinToString(" "))
                 !isPerson && (name.singleOrNull() in CITY_NICKNAMES || (name.none(BEFORE_ORIGIN::contains) && Municipios.pertoComErro(name.joinToString(" "), null)))
             }
         }
@@ -748,10 +759,13 @@ object RideUnderstanding {
 
     /** Trecho que um atalho jogaria fora: com cidade, roça ou viagem, o atalho não vale e a conversa pergunta. */
     private fun hidesOutside(discarded: String, places: List<Place>): Boolean {
-        if (splitWords(discarded).any { isRuralPlace(it) || it in OUTSIDE_WORDS }) return true
+        val words = splitWords(discarded)
+        if (words.any { isRuralPlace(it) || it in OUTSIDE_WORDS } || OUTSIDE_PHRASE.containsMatchIn(words.joinToString(" "))) return true
+        // "Santa Rita de Minas" é cidade mesmo com "Santa Rita" cadastrada.
+        if ((3..5).any { size -> words.windowed(size).any { Municipios.perto(it.joinToString(" "), null) } }) return true
         // Lugar cadastrado pela base não é cidade de fora, mesmo com nome parecido.
         val listed = places.filterNot { it.archived }.map { splitWords(it.name).joinToString(" ") }.filter { it.isNotEmpty() }.sortedByDescending { it.length }
-        return namesCity(listed.fold(" " + splitWords(discarded).joinToString(" ") + " ") { rest, name -> rest.replace(" $name ", " , ") })
+        return namesCity(listed.fold(" " + words.joinToString(" ") + " ") { rest, name -> rest.replace(" $name ", " , ") })
     }
 
     private fun leavingFrom(norm: NormalizedText, places: List<Place>): Pair<FoundPlace?, FoundPlace?>? {

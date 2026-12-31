@@ -480,6 +480,33 @@ class NormalPriceTest {
     }
 
     @Test
+    fun `busca nova dita na hora do destino nao some`() {
+        fun answer(text: String) = listOf("to no centro, quero uma moto", text).fold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), ctx()).state }
+        for (text in listOf(
+            "vou pra boa vista saindo da fazenda do joao", "vou pra boa vista, to na roca", "vou pra boa vista saindo do hospital de uberlandia",
+            "vou pra boa vista saindo da rua b 10 em uberlandia", "me busca na roca e me leva na boa vista",
+        )) assertNull("'$text' ${answer(text)}", answer(text).shownPriceCents)
+        val moved = answer("vou pra boa vista saindo da santa rita")
+        assertEquals("$moved", "Santa Rita" to "Boa Vista", moved.draft.pickup to moved.draft.dropoff)
+        val same = answer("vou pra boa vista")
+        assertEquals("$same", "Centro" to "Boa Vista", same.draft.pickup to same.draft.dropoff)
+        assertEquals(1500L, same.shownPriceCents)
+    }
+
+    @Test
+    fun `referencia povoado e cidade com nome de gente nao somem`() {
+        for (text in listOf(
+            "quero ir em frente a prefeitura da rodoviaria no centro", "me leva em frente a rodoviaria do centro na boa vista", "quero ir proximo ao trevo novo da rodoviaria no centro",
+            "me leva a mariana da rodoviaria no centro", "corrida a santos do centro na boa vista", "moto a vitoria do centro na boa vista",
+            "vou viajar uberlandia do centro pra rodoviaria", "quero ir p uberlandia da rodoviaria pro centro",
+        )) assertNull("'$text'", first(text).shownPriceCents)
+        for (stop in listOf("saindo do centro passando no povoado", "saindo agora do povoado celso bueno", "saindo do centro passando em outro municipio", "saindo agora de santa rita de minas", "saindo agora da go 139")) {
+            assertNull(stop, priceAfter("quero ir na boa vista $stop", "centro"))
+        }
+        for (text in listOf("sou a mariana, quero ir do centro na boa vista", "aqui é a mariana, vou do centro na boa vista")) assertEquals("'$text'", 1500L, first(text).shownPriceCents)
+    }
+
+    @Test
     fun `moto na roca guarda a roca e fica com a atendente`() {
         for (place in listOf("roca", "fazenda do joao", "sitio")) {
             val state = first("quero uma moto na $place pra boa vista")

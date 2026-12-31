@@ -400,9 +400,14 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext):
         RideUnderstanding.address(addressCandidate, active)
     }
     if (!isValidOpenText(dropoffFound.text, placeNames)) return notUnderstood(state, ctx)
+    // "Vou pra boa vista saindo da vila nova": a busca dita agora vale mais que a de antes e não pode sumir.
+    val newPickup = u.pickup?.takeIf { dropoffFound === u.dropoff }
 
     val newDraft = applyExtras(
         state.draft.copy(
+            pickup = newPickup?.text ?: state.draft.pickup,
+            pickupPlaceId = if (newPickup != null) newPickup.place?.id.orEmpty() else state.draft.pickupPlaceId,
+            pickupFromLast = state.draft.pickupFromLast && newPickup == null,
             dropoff = dropoffFound.text,
             dropoffPlaceId = dropoffFound.place?.id.orEmpty(),
             roundTrip = state.draft.roundTrip || isRoundTrip,
