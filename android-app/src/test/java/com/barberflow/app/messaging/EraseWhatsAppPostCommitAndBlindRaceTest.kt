@@ -907,8 +907,8 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
         assertNotNull(db.dao().client("cli-ana")?.anonymizedAt)
         assertEquals(
             listOf(
-                DismissedConfirmationWarning(warningAna, clock - 2_000L),
-                DismissedConfirmationWarning(warningBia, clock - 3_000L, "cli-bia", "ord-bia-shared", chatSharedOrder, 1),
+                DismissedConfirmationWarning(warningAna, clock - 5_000L),
+                DismissedConfirmationWarning(warningBia, clock - 6_000L, "cli-bia", "ord-bia-shared", chatSharedOrder, 1),
             ),
             ms.dismissedConfirmationWarnings,
         )
@@ -1001,7 +1001,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
         assertNull(db.dao().client("cli-ana")?.anonymizedAt)
         assertEquals(
             listOf(
-                DismissedConfirmationWarning(warningAna, clock - 2_000L, "cli-ana", "ord-ana-rb", chatAnaExclusive, 7),
+                DismissedConfirmationWarning(warningAna, clock - 5_000L, "cli-ana", "ord-ana-rb", chatAnaExclusive, 7),
             ),
             ms.dismissedConfirmationWarnings,
         )
