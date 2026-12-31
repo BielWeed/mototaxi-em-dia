@@ -372,6 +372,13 @@ private fun writtenArea(text: String, u: Understanding, hasWhen: Boolean, ctx: T
 
 private val AREA_ANSWER_START = Regex("^\\s*(?:(?:é|e|eh|fica|aqui)\\s+)?(?:(?:no|na|o|a)\\s+)?(?=\\S)", RegexOption.IGNORE_CASE)
 
+/** A pessoa conta onde está ou de onde sai. */
+private val SAYS_WHERE_NOW = Regex("\\b(?:saindo|saio|sair|partindo|to|estou|busca|buscar|pega|pegar|retira|retirar)\\b|\\b(?:motos?|mototaxi) (?:na|no|em)\\b")
+
+/** "To no centro" não apaga a "Rua C 30, Centro" que já foi dita. */
+private fun isInside(said: String, address: String): Boolean =
+    " ${splitWords(address).joinToString(" ")} ".contains(" ${splitWords(said).joinToString(" ")} ")
+
 internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
 
@@ -400,8 +407,10 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext):
         RideUnderstanding.address(addressCandidate, active)
     }
     if (!isValidOpenText(dropoffFound.text, placeNames)) return notUnderstood(state, ctx)
-    // "Vou pra boa vista saindo da vila nova": a busca dita agora vale mais que a de antes e não pode sumir.
-    val newPickup = u.pickup?.takeIf { dropoffFound === u.dropoff }
+    // "Vou pra boa vista saindo da vila nova" troca a busca; "sorveteria do centro na boa vista" é só o nome do destino.
+    val newPickup = u.pickup?.takeIf {
+        dropoffFound === u.dropoff && SAYS_WHERE_NOW.containsMatchIn(splitWords(text).joinToString(" ")) && !isInside(it.text, state.draft.pickup)
+    }
 
     val newDraft = applyExtras(
         state.draft.copy(

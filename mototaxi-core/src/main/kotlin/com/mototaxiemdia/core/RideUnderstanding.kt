@@ -248,8 +248,10 @@ private val BEFORE_ORIGIN = setOf(
 )
 
 /** "Sou a mariana", "aqui é a mariana", "leva a mariana", "dona aparecida" são gente. "Me leva a mariana" e "corrida a santos" são viagem. */
-private val PERSON_BEFORE = Regex("(?:\\b(?:sou|eh|dona|seu|sra|sr)|\\b(?:sou|eh?|aqui)\\s+[ao]|(?<!\\bme\\s)\\b(?:leva|levar|busca|buscar|pega|pegar)\\s+[ao])$")
-private val ASKING_WORDS = BEFORE_ORIGIN + setOf("leva", "levar", "busca", "manda")
+private val PERSON_BEFORE = Regex("(?:\\b(?:sou|eh|dona|seu|sra|sr|nome e|me chamo)|\\b(?:sou|eh?|aqui)\\s+[ao]|(?<!\\bme\\s)\\b(?:leva|levar|busca|buscar|pega|pegar)\\s+[ao])$")
+/** "Vou viajar, me leva do centro pra rodoviaria": a viagem é depois, a corrida é daqui. */
+private val VIAJAR_E_PEDIR = Regex("\\bvou\\s+viajar(?:\\s+(?:hoje|agora|amanha))?\\s*,?\\s*(?:e\\s+)?(?=me\\b)")
+private val ASKING_WORDS = setOf("quero", "queria", "preciso", "moto", "motos", "mototaxi", "leva", "levar", "busca", "manda")
 private val OUTSIDE_WORDS = setOf("cidade", "distrito", "viajando", "rodovia", "br", "mg", "km")
 private val DEST_WORD = Regex("\\b(?:para|pra|pro|ate)\\b|\\b(?:ir|vou|indo|leva|levar)\\s+(?:no|na|em|ao)\\b")
 private val NO_WORD = Regex("\\b(?:nao|nem|n)\\b")
@@ -678,7 +680,7 @@ object RideUnderstanding {
                 // Evita falsos "de" dentro de "preciso de uma moto pro hospital" ou "rua das flores".
                 if (looksLikeCommandBeforeOrigin(plain, m.range.first, rawFrom)) continue
                 // "em fazenda do joao preciso...", "vou viajar uberlandia do centro pra rodoviaria": a roça e a cidade não podem sumir.
-                val before = plain.substring(0, m.range.first)
+                val before = VIAJAR_E_PEDIR.replace(plain.substring(0, m.range.first), "")
                 if (if (regex === EXPLICIT_ORIGIN_DEST_STRONG) hidesOutside(before, places) else splitWords(before).any(::isRuralPlace)) continue
                 val p = parsePlaceCandidate(rawFrom, places)
                 if (regex === EXPLICIT_ORIGIN_DEST_SOFT && !isOrigin(plain.substring(0, pRange.first), rawFrom, p)) continue

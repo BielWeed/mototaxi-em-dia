@@ -494,9 +494,32 @@ class NormalPriceTest {
     }
 
     @Test
+    fun `nome do destino nao apaga o endereco de busca`() {
+        fun answer(pickup: String, text: String) = listOf("quero uma moto", pickup, text).fold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), ctx()).state }
+        for (text in listOf(
+            "vou na sorveteria do centro na boa vista", "laboratorio do hospital no centro", "de volta pra boa vista", "predio do hospital no centro", "feira da rodoviaria no centro",
+            "pizzaria do centro na boa vista", "condominio da vila nova na boa vista", "de novo pra rodoviaria", "de preferencia pra rodoviaria", "vou pra boa vista, to na santa rita",
+        )) {
+            val state = answer("rua c 30, santa rita", text)
+            assertEquals("'$text' $state", "Rua C, 30, Santa Rita", state.draft.pickup)
+            assertTrue("'$text' $state", state.draft.dropoff.isNotBlank())
+        }
+        for (text in listOf("vou pra boa vista saindo do centro", "me busca no centro e me leva na boa vista")) {
+            assertEquals("'$text'", "Centro" to "Boa Vista", answer("rua c 30, santa rita", text).draft.let { it.pickup to it.dropoff })
+        }
+    }
+
+    @Test
+    fun `apresentacao e viagem depois da corrida nao atrapalham`() {
+        for (text in listOf("meu nome é mariana quero ir do centro pra boa vista", "vou viajar, me leva do centro pra rodoviaria")) assertTrue("'$text'", first(text).shownPriceCents != null)
+        assertNull(first("vou viajar pra vitoria, me leva do centro pra rodoviaria").shownPriceCents)
+    }
+
+    @Test
     fun `referencia povoado e cidade com nome de gente nao somem`() {
         for (text in listOf(
             "quero ir em frente a prefeitura da rodoviaria no centro", "me leva em frente a rodoviaria do centro na boa vista", "quero ir proximo ao trevo novo da rodoviaria no centro",
+            "preciso ir em frente a prefeitura agora da rodoviaria no centro", "quero ir em frente a prefeitura e volto da rodoviaria no centro",
             "me leva a mariana da rodoviaria no centro", "corrida a santos do centro na boa vista", "moto a vitoria do centro na boa vista",
             "vou viajar uberlandia do centro pra rodoviaria", "quero ir p uberlandia da rodoviaria pro centro",
         )) assertNull("'$text'", first(text).shownPriceCents)
