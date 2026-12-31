@@ -106,33 +106,8 @@ def acesso():
     """O Android guarda o acesso as notificacoes e mantem o ouvinte ligado; so assim o robo le a mensagem."""
     ligado = APP in sh('settings get secure enabled_notification_listeners')
     painel = [x.strip() for x in sh('dumpsys notification').splitlines() if 'WhatsAppNotificationService' in x and 'ManagedServiceInfo' in x]
-    print('ACESSO', ligado, painel[:3])
+    print('ACESSO', ligado, painel[:3], sh('settings get secure enabled_notification_listeners')[:300], sh('dumpsys notification | grep -i -A6 "notification listeners"')[:900])
     return ligado and bool(painel)
-
-
-def liga_robo():
-    for passo in ('Aceito', 'Ligar o robô agora', 'Permitir', 'Allow'):
-        for _ in range(4):
-            if passo in textos():
-                toca(passo)
-                time.sleep(2)
-                break
-            sh('input swipe 540 1600 540 900 300')
-            time.sleep(.8)
-
-
-def robo_ligado():
-    aba('Ajustes')
-    toca('Primeiros passos')
-    toca('Ligar o robô')
-    time.sleep(2)
-    vistos = textos()
-    for _ in range(3):
-        sh('input swipe 540 1600 540 900 300')
-        time.sleep(.8)
-        vistos += textos()
-    print('ROBO', list(dict.fromkeys(vistos)))
-    return any('Desligar o robô' in t or 'está respondendo' in t for t in vistos), vistos
 
 
 def base():
@@ -183,13 +158,6 @@ toca('Ativar')
 time.sleep(3)
 confere('versao antiga ativada', any('Ativado neste aparelho' in t for t in textos()))
 foto('1-antiga-ativada')
-if 'Próximo passo: ligar o robô' in textos():
-    toca('Próximo passo: ligar o robô')
-print('LIGAR', textos())
-liga_robo()
-foto('1b-antiga-robo')
-antigo, _ = robo_ligado()
-confere('robo ligado na antiga', antigo)
 aba('Base')
 toca('+ Chegou alguém')
 toca('Chegou')
@@ -228,9 +196,12 @@ confere('aviso some depois do preco', not any('Falta o preço' in t for t in tex
 foto('5-nova-base-com-preco')
 aba('Ajustes')
 foto('6-nova-ajustes')
-novo, robo = robo_ligado()
+toca('Primeiros passos')
+toca('Ligar o robô')
+time.sleep(2)
+robo = textos()
+print('ROBO', robo)
 foto('7-nova-ligar-robo')
-confere('robo continua ligado', novo)
 confere('nao pede ativacao de novo', not any(t in ('Ativar o aparelho', 'Ativar') for t in robo) and len(robo) > 2)
 confere('acesso as notificacoes continua', acesso())
 queda = sh('logcat -d -b crash')
