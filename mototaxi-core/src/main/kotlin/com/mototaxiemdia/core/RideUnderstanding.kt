@@ -695,10 +695,15 @@ object RideUnderstanding {
         val said = words.dropLast(1)
         if (said.isEmpty()) return true
         if ((1..minOf(4, said.size)).any { Municipios.perto((said.takeLast(it) + words.last() + from3).joinToString(" "), null) }) return false
-        if (startsWithPlaceName(said.last()) || isRuralPlace(said.last())) return false
+        // "uberlândia perto da rodoviária no centro", "uberlândia saindo do hospital no centro": o que veio antes é parte do destino.
+        if (startsWithPlaceName(said.last()) || said.any { isRuralPlace(it) || it in REFERENCES } || namesCity(said)) return false
         val clear = from?.place != null || from3.firstOrNull() in STREET_TYPES || areaSaidIn(rawFrom, "") != null
         return clear || said.last() in BEFORE_ORIGIN
     }
+
+    private fun namesCity(words: List<String>): Boolean = (1..minOf(5, words.size)).any { size ->
+        words.windowed(size).any { it.none(BEFORE_ORIGIN::contains) && Municipios.pertoComErro(it.joinToString(" "), null) }
+    } || words.any { it in CITY_NICKNAMES }
 
     private fun looksLikeCommandBeforeOrigin(plain: String, matchStart: Int, rawFrom: String): Boolean {
         val fromWords = splitWords(rawFrom)

@@ -107,7 +107,7 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
             pickupFromLast = false,
         )
         // Endereço guardado antes de o bairro ser anotado: pergunta uma vez, e da próxima já vem completo.
-        return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx, checkPickupArea = true)
+        return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx, checkPickupArea = true, checkDropoffArea = dropoffUnasked(state))
     }
 
     handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
@@ -284,15 +284,19 @@ private val HERE_FILL = setOf("aqui", "fica", "em", "na", "no", "de")
 private fun handlePlaceHere(state: TalkState, text: String, asked: String, doubt: DoubtfulArea, ctx: TalkContext, isPickup: Boolean): TalkTurn {
     val active = activePlaces(ctx.places)
     val words = splitWords(text)
-    val plain = words.joinToString(" ")
+    val plain = words.joinToString(" ").removeSuffix(" mesmo").removeSuffix(" sim")
     val number = parseMenuNumber(text)
     val here = splitWords(hereLabel(ctx.settings.city)).joinToString(" ")
     // "na zona rural de Monte Carmelo", "é em Uberlândia": não é o preço daqui.
     val outside = isSurelyOutside(text, active, ctx.settings.city) ||
         (cityAddedLater(text, active, ctx.settings.city) != null && ("em" in words || plain == doubt.name))
-    val yes = !outside && (number == 1 || saysYesPolitely(text) || NOT_A_CITY.containsMatchIn(plain) ||
+    // "sim, no centro" repete o bairro que o endereço já tem.
+    val rest = words.filterNot { it in DOUBT_YES || it in DOUBT_YES_FILL || it in HERE_FILL }.joinToString(" ")
+    val placeId = if (isPickup) state.draft.pickupPlaceId else state.draft.dropoffPlaceId
+    val samePlace = placeId.isNotBlank() && (words.firstOrNull() == "sim" || "aqui" in words) && active.any { it.id == placeId && splitWords(it.name).joinToString(" ") == rest }
+    val yes = !outside && (samePlace || number == 1 || saysYesPolitely(text) || NOT_A_CITY.containsMatchIn(plain) ||
         (words.any { it in DOUBT_YES || it == "aqui" } && words.all { it in DOUBT_YES || it in DOUBT_YES_FILL || it == "aqui" || it == "fica" }) ||
-        (plain.endsWith(here) && words.dropLast(splitWords(here).size).all { it in DOUBT_YES || it in DOUBT_YES_FILL || it in HERE_FILL }))
+        (plain.endsWith(here) && splitWords(plain.removeSuffix(here)).all { it in DOUBT_YES || it in DOUBT_YES_FILL || it in HERE_FILL }))
     val no = !yes && (number == 2 || OTHER_CITY_ANSWER.containsMatchIn(plain) || outside || words.firstOrNull() in DOUBT_NO)
     fun moved(address: String, placeId: String? = null) = state.draft.let { d ->
         if (isPickup) d.copy(pickup = address, pickupPlaceId = placeId ?: d.pickupPlaceId) else d.copy(dropoff = address, dropoffPlaceId = placeId ?: d.dropoffPlaceId)

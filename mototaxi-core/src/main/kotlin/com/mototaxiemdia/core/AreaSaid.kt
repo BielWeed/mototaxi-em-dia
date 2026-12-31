@@ -12,7 +12,7 @@ private val CONNECTORS = setOf("de", "da", "do", "das", "dos", "e", "a", "o", "a
 private val STREETS = setOf("rua", "r", "av", "avenida", "travessa", "tv", "alameda", "praca", "beco", "viela", "largo")
 private val NUMBER_LABELS = setOf("n", "no", "numero", "num", "nro")
 private val UNIT_LABELS = setOf("casa", "cs", "ap", "apt", "apto", "apartamento", "bloco", "bl", "sala", "sl", "lote", "lt", "quadra", "qd", "andar")
-private val REFERENCES = setOf("perto", "proximo", "proxima", "atras", "frente", "lado", "sentido", "referencia", "ref", "depois", "antes", "esquina")
+internal val REFERENCES = setOf("perto", "proximo", "proxima", "atras", "frente", "lado", "sentido", "referencia", "ref", "depois", "antes", "esquina")
 
 /** Recado ou "não sei" no meio da conversa: nunca é bairro, e não se escreve no endereço. */
 private val CHAT_WORDS = setOf(
@@ -160,7 +160,7 @@ private val CITY_LANDMARKS = setOf(
 )
 /** Estes dizem a cidade até sem o "de" ("centro uberlândia"); "clínica santa luzia" é só o nome da clínica. */
 private val CITY_LANDMARKS_ALONE = setOf("rodoviaria", "centro", "aeroporto", "cidade")
-private val CITY_NICKNAMES = setOf("udi", "udia", "bh", "beaga", "patos")
+internal val CITY_NICKNAMES = setOf("udi", "udia", "bh", "beaga", "patos")
 private val GOING_WORDS = CONNECTORS + setOf("para", "pra", "pro", "ate", "la", "ir", "vou", "ao", "aqui")
 private val INSIDE_CITY_WORDS = setOf("no", "na", "em", "centro", "rodoviaria")
 private val PERSON_TITLES = setOf(
@@ -175,8 +175,10 @@ private val PERSON_NAMES = setOf(
     "barros", "freitas", "pinheiro", "pinto", "moura", "borges", "miranda", "guimaraes", "andrade", "macedo", "duarte", "viana", "braga", "nogueira", "peixoto",
     "penna", "pena", "pessoa", "fonseca", "azevedo", "cunha", "castro", "neves", "bernardes", "lacerda", "figueiredo", "queiroz", "coutinho", "furtado", "chaves",
     "mariana", "cristina", "vitoria", "aparecida", "santana", "marilia", "luzia", "ana", "maria", "jose", "joao", "pedro", "paulo", "antonio", "carlos",
-    "vargas", "kubitschek", "prudente", "nabuco", "assis", "central", "luz",
+    "vargas", "kubitschek", "prudente", "nabuco", "assis", "bilac", "central", "luz",
 )
+/** "Rua Visconde de Ouro Preto", "Rua Nossa Senhora de Fátima": a cidade é parte do título. */
+private val STREET_TITLES = setOf("visconde", "barao", "conde", "marques", "duque", "senhora")
 private val SAINTS = setOf("santa", "santo", "sao", "nossa", "bom", "dom")
 
 private fun isCity(words: List<String>, city: String, typos: Boolean = false): Boolean {
@@ -260,7 +262,7 @@ private class CityReader(private val listed: Set<List<String>>, private val city
         val partOfStreet = name.all { it in PERSON_NAMES } || before == "nova"
         return when {
             before == "em" || before == "cidade" -> CityHint.Sure
-            before in PERSON_TITLES || (before in CONNECTORS && before != "de") || ((hasNumber || before == "de") && partOfStreet) -> CityHint.None
+            before in PERSON_TITLES || (before == "de" && words.getOrNull(start - 2) in STREET_TITLES) || (before in CONNECTORS && before != "de") || ((hasNumber || before == "de") && partOfStreet) -> CityHint.None
             else -> CityHint.Maybe(words.drop(start).joinToString(" "), partOfName = true)
         }
     }

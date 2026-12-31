@@ -422,6 +422,33 @@ class NormalPriceTest {
     }
 
     @Test
+    fun `cidade ou roca antes do ponto de referencia nao some`() {
+        val list = places + Place("h", "Hospital", 1000)
+        for (first in listOf(
+            "quero ir em uberlandia perto da rodoviaria no centro", "vou pra araguari em frente do hospital no centro", "quero ir em uberlandia saindo do hospital no centro",
+            "quero ir numa chacara perto da boa vista no centro", "quero ir em uberlandea perto da rodoviaria no centro", "quero ir pra patos perto do hospital no centro",
+        )) {
+            val state = listOf(first, "boa vista", "2").runningFold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), ctx(list = list)).state }
+            assertTrue("'$first' $state", state.none { it.shownPriceCents != null })
+        }
+        for (far in listOf("uberlandia perto da rodoviaria no centro", "patrocinio, em frente da rodoviaria no centro", "sitio perto da boa vista no centro")) {
+            assertNull("'$far'", ride(far, list = list).shownPriceCents)
+        }
+    }
+
+    @Test
+    fun `mesmo lugar de antes tambem confere o destino`() {
+        val back = ctx().copy(passenger = Passenger("p-ana", "Ana", lastPickup = "Boa Vista", lastPickupPlaceId = "boa-vista"))
+        for ((first, price) in listOf("quero ir na farmacia central no centro" to 1500L, "quero ir no posto ipiranga, centro" to 1500L, "quero ir no centro" to 1500L)) {
+            var state = listOf(first, "1").fold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), back).state }
+            if (state.step == TalkStep.ASK_DROPOFF_AREA) state = talk.handle(state, TalkInput("sim, no centro"), back).state
+            assertEquals("'$first' $state", price, state.shownPriceCents)
+        }
+        val street = listOf("quero ir na rua goias 45", "1").fold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), back).state }
+        assertEquals("$street", TalkStep.ASK_DROPOFF_AREA, street.step)
+    }
+
+    @Test
     fun `perto ou fora da cidade nao e um sim`() {
         for (answer in listOf(
             "fica perto de monte carmelo", "perto de monte carmelo", "fica fora de monte carmelo", "na zona rural de monte carmelo", "na roça em monte carmelo",
