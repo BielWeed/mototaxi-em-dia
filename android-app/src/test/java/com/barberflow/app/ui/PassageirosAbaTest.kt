@@ -49,6 +49,19 @@ class PassageirosAbaTest : ShellHarness() {
 
     private var now: Long = 0L
 
+    private fun ShellTestActivity.clickByContentDescription(description: String) {
+        val node = roots(this).asReversed().flatMap { it.walk().toList() }.firstOrNull { node ->
+            node.config.contains(SemanticsActions.OnClick) &&
+                node.walk().any { child ->
+                    child.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                        .any { desc -> desc == description || desc.startsWith("$description, ") }
+                }
+        } ?: error("nenhum botão com descrição '$description' na tela; textos: ${texts(this)}")
+        val ret = node.config[SemanticsActions.OnClick].action!!.invoke()
+        check(ret) { "o botão '$description' recusou o toque" }
+        settle()
+    }
+
     @Before
     fun seedBaseForPassengers() {
         now = System.currentTimeMillis()
@@ -520,5 +533,67 @@ class PassageirosAbaTest : ShellHarness() {
         } finally {
             prefs.edit().clear().commit()
         }
+    }
+
+    private fun semearSemCadastro() = runBlocking {
+        db.dao().saveClient(ClientEntity(id = "cli-bruno", name = "Bruno Lima", phone = "", nameConfirmed = true))
+        // Veio dos contatos do celular: é passageiro, mesmo sem ter dito o nome ao robô.
+        db.dao().saveClient(ClientEntity(id = "cli-celia", name = "Célia Contato", phone = "34900000012", source = "contatos", nameConfirmed = false))
+        db.dao().saveClient(ClientEntity(id = "cli-novo", name = "Cliente", phone = "", source = "whatsapp", nameConfirmed = false))
+        db.dao().saveMessagingBinding(MessagingBindingEntity("wa:" + "a".repeat(64), "Paulo Entregas", "cli-novo", paused = false, lastSeenAt = now - 60_000L))
+        db.dao().saveMessagingBinding(MessagingBindingEntity("wa:" + "b".repeat(64), "Marta Doces", null, paused = false, lastSeenAt = now - 7_200_000L))
+        db.dao().saveMessagingBinding(MessagingBindingEntity("wa:" + "c".repeat(64), "Bruno Zap", "cli-bruno", paused = false, lastSeenAt = now))
+    }
+
+    @Test
+    fun `who only wrote stays in a card and page of their own and blocking there comes back to the approved list`() {
+        semearSemCadastro()
+        val activity = launch(AppNavigationState().navigate(Destination.Tab(MainTab.PASSAGEIROS)))
+        activity.shows("Pessoas sem cadastro", "2 escreveram no WhatsApp", "Bruno Lima", "Célia Contato")
+        activity.doesNotShow("Paulo Entregas", "Marta Doces")
+
+        activity.click("Pessoas sem cadastro")
+        settle()
+        activity.shows("Paulo Entregas", "Marta Doces")
+        activity.doesNotShow("Bruno Lima", "Célia Contato", "Novo passageiro", "Quem o robô não atende")
+        activity.clickByContentDescription("Bloquear Marta Doces")
+        activity.shows("Bloquear Marta Doces?")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        activity.click("Bloquear")
+        awaitDb({ db.dao().messagingBinding("wa:" + "b".repeat(64)) }) { it?.blocked == true }
+        settle()
+        activity.shows("Marta Doces bloqueado.", "Desfazer", "Paulo Entregas")
+        assertEquals("só ela foi bloqueada", false, runBlocking { db.dao().messagingBinding("wa:" + "a".repeat(64)) }?.blocked)
+
+        activity.clickByContentDescription("Voltar")
+        activity.shows("TODOS, DO MAIS RECENTE", "1 escreveu no WhatsApp", "Bruno Lima")
+    }
+
+    @Test
+    fun `search finds who only wrote under a title and opens the person`() {
+        semearSemCadastro()
+        val activity = launch(AppNavigationState().navigate(Destination.Tab(MainTab.PASSAGEIROS)))
+        activity.setText("Procurar nome ou telefone", "paulo")
+        activity.shows("PESSOAS SEM CADASTRO: 1", "Paulo Entregas")
+        activity.doesNotShow("Ninguém com esse nome ou telefone", "Marta Doces", "Bruno Lima", "escreveram no WhatsApp")
+        activity.click("Paulo Entregas")
+        settle()
+        activity.shows("É um passageiro que já tenho")
+        activity.semBusca()
+    }
+
+    /** A ficha abriu por cima da página: a busca da aba não está mais na tela. */
+    private fun ShellTestActivity.semBusca() = assertNull(findTextFieldOrNull("Procurar nome ou telefone"))
+
+    @Test
+    fun `the back button of the phone leaves the page and not the app`() {
+        semearSemCadastro()
+        val activity = launch(AppNavigationState().navigate(Destination.Tab(MainTab.PASSAGEIROS)))
+        activity.click("Pessoas sem cadastro")
+        settle()
+        activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+        activity.shows("TODOS, DO MAIS RECENTE", "2 escreveram no WhatsApp")
+        assertFalse(activity.isFinishing)
     }
 }

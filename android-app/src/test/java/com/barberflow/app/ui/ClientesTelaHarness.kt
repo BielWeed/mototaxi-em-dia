@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -132,7 +133,7 @@ abstract class ClientesTelaHarness : ClientesSheetHarness() {
 
     // ---- O elenco do desenho (tela 01), em escala menor ------------------------------------------------------------------
 
-    // A data "Pedido 28 nov" da lista é o `lastOrderAt` que o robô grava no cliente (e semearElenco grava também a linha do pedido).
+    // A data "Corrida 28 nov" da lista é o `lastOrderAt` que o robô grava no cliente (e semearElenco grava também a linha do pedido).
     protected val andre = cliente("André Souza", "(34) 90000-2020", ultimoPedido = at("10:00", "2026-11-28"))
     protected val bruno = cliente("Bruno Lima", "(34) 90000-3344", ultimoPedido = at("10:00", "2026-12-03"))
     protected val renato = cliente("Renato Dias", "(34) 90000-4402")
@@ -154,6 +155,17 @@ abstract class ClientesTelaHarness : ClientesSheetHarness() {
             pedidoDe(andre.id, "10:00", "2026-11-28"), pedidoDe(bruno.id, "10:00", "2026-12-03"), pedidoDe(rodrigo.id, "10:00", "2026-10-14"),
         ),
     )
+
+    /** Toca no cartão e espera passar a trava contra o segundo toque de um toque duplo. */
+    protected fun abrirSemCadastro() {
+        clicar(ClientesTextos.SEM_CADASTRO_TITULO)
+        settle()
+        // A lista também tem "Voltar": o que só existe na página é o Bloquear de cada pessoa.
+        assertTrue(
+            "a página abriu; tem: ${texts()}",
+            allUnmergedNodes().any { no -> no.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Bloquear ") } },
+        )
+    }
 
     protected fun topo(texto: String): Float = nodeWithText(texto).boundsInRoot.top
 

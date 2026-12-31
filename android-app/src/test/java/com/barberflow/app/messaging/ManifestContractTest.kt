@@ -28,8 +28,9 @@ class ManifestContractTest {
         )) {
             assertTrue("falta $permission", manifest.contains("""<uses-permission android:name="$permission"/>"""))
         }
-        assertFalse("alarme exato não é necessário (setAndAllowWhileIdle)", manifest.contains("SCHEDULE_EXACT_ALARM"))
-        assertFalse(manifest.contains("USE_EXACT_ALARM"))
+        // A corrida marcada precisa tocar na hora certa; do Android 13 em diante só a permissão que já vem concedida.
+        assertTrue(manifest.contains("""<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>"""))
+        assertTrue(manifest.contains("""<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>"""))
     }
 
     @Test fun `manifest declares WAKE_LOCK for replies while the screen is off`() {
@@ -47,7 +48,7 @@ class ManifestContractTest {
         assertFalse("mesmo processo", service.contains("android:process"))
         assertTrue(
             service.contains(
-                """<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mantém o atendimento automático do WhatsApp Business da adega"/>""",
+                """<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mantém o atendimento automático do WhatsApp Business da base de mototáxi"/>""",
             ),
         )
     }
@@ -290,18 +291,18 @@ class ManifestContractTest {
 
         val baseItems = themeItems(File(moduleDir, "src/main/res/values/styles.xml"))
         assertEquals("sans", baseItems.getValue("android:fontFamily").textContent.trim())
-        assertEquals("#8E2A3B", baseItems.getValue("android:colorAccent").textContent.trim())
-        assertEquals("#F7F5F1", baseItems.getValue("android:windowBackground").textContent.trim())
+        assertEquals("#FFC629", baseItems.getValue("android:colorAccent").textContent.trim())
+        assertEquals("#F8F6F0", baseItems.getValue("android:windowBackground").textContent.trim())
         val forceDark = baseItems.getValue("android:forceDarkAllowed")
         assertEquals("false", forceDark.textContent.trim())
         assertEquals("29", forceDark.getAttributeNS(TOOLS_NS, "targetApi"))
 
         val v31Items = themeItems(File(moduleDir, "src/main/res/values-v31/styles.xml"))
         assertEquals("sans", v31Items.getValue("android:fontFamily").textContent.trim())
-        assertEquals("#8E2A3B", v31Items.getValue("android:colorAccent").textContent.trim())
-        assertEquals("#F7F5F1", v31Items.getValue("android:windowBackground").textContent.trim())
+        assertEquals("#FFC629", v31Items.getValue("android:colorAccent").textContent.trim())
+        assertEquals("#F8F6F0", v31Items.getValue("android:windowBackground").textContent.trim())
         assertEquals("false", v31Items.getValue("android:forceDarkAllowed").textContent.trim())
-        assertEquals("#F7F5F1", v31Items.getValue("android:windowSplashScreenBackground").textContent.trim())
+        assertEquals("#F8F6F0", v31Items.getValue("android:windowSplashScreenBackground").textContent.trim())
     }
 
     @Test fun `manifest references string labels disables fullBackupContent and disables predictive back`() {
@@ -312,7 +313,7 @@ class ManifestContractTest {
         assertEquals("false", app.getAttributeNS(ANDROID_NS, "fullBackupContent"))
         assertEquals("false", app.getAttributeNS(ANDROID_NS, "enableOnBackInvokedCallback"))
         assertEquals("@string/app_name", app.getAttributeNS(ANDROID_NS, "label"))
-        assertEquals("@drawable/ic_adega_flow", app.getAttributeNS(ANDROID_NS, "icon"))
+        assertEquals("@drawable/ic_mototaxi", app.getAttributeNS(ANDROID_NS, "icon"))
         val services = manifestDoc.getElementsByTagName("service")
         val listener = (0 until services.length)
             .map { services.item(it) as Element }

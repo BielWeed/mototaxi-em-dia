@@ -305,6 +305,7 @@ class RideStoreTest {
         talked("silva", "Ana Silva")
         for ((id, name) in listOf("ana" to "Ana", "souza" to "Ana Souza")) db.dao().saveClient(ClientEntity(id = id, name = name, phone = "+5534900000014"))
         val hers = byPhone("k1", name = "Ana Souza")
+        assertEquals("souza", hers.passengerId)
         erasePassenger(db, "silva", clock, byOwner = false)
         assertEquals(setOf("silva", "ana"), db.passengers().erasedClients().map { it.clientId }.toSet())
         assertEquals("Ana Souza", db.passengers().client("souza")!!.name)

@@ -23,6 +23,9 @@ import com.barberflow.app.clientes.digitsOnly
 import com.barberflow.app.clientes.hasSearchTextLetter
 import com.barberflow.app.clientes.normalizeSearchText
 import com.barberflow.app.clientes.phoneMatchesDigitQuery
+import com.barberflow.app.clientesconversas.ClienteLinhaModelo
+import com.barberflow.app.clientesconversas.FiltroClientes
+import com.barberflow.app.clientesconversas.prepararIndiceClientes
 import com.barberflow.app.conversas.WaitingForStore
 import com.barberflow.app.conversas.waitingForStore
 import com.barberflow.app.data.AppDatabase
@@ -50,6 +53,7 @@ private const val RECENT_LIMIT = 3
 private const val ROTA_TODAS = "todas"
 private const val ROTA_PASSOS = "passos"
 private const val ROTA_CONTATOS = "contatos"
+private const val ROTA_SEM_CADASTRO = "sem-cadastro"
 private const val ROTA_NOME = "nome"
 private const val ROTA_HORARIO = "horario"
 private const val ROTA_MOTOQUEIROS = "motoqueiros"
@@ -194,6 +198,7 @@ internal fun PassageirosAba(
     host: ScreenHost,
     onEsperandoAtendido: () -> Unit,
     esperandoPedido: Boolean,
+    onTentarDeNovo: () -> Unit,
 ) {
     val moto = rememberMoto(db, host)
     val context = LocalContext.current.applicationContext
@@ -216,6 +221,14 @@ internal fun PassageirosAba(
                     Ficha(rota.substringAfter(':'), data, moto, pessoas, pilha)
                     true
                 }
+                ROTA_SEM_CADASTRO -> {
+                    ClientesScreen(
+                        db, data, host,
+                        onTentarDeNovo = onTentarDeNovo, onVoltar = pilha::voltar,
+                        soSemCadastro = true, pessoaInicial = rota.substringAfter(':', "").ifEmpty { null },
+                    )
+                    true
+                }
                 else -> todasAsCorridas(rota, rota.substringAfter(':'), moto, pilha)
             }
         },
@@ -224,6 +237,7 @@ internal fun PassageirosAba(
         val lista = remember(rows, busca, bloqueados) {
             procurar(rows, busca).map { LinhaPassageiro(it.id, it.name, it.rides, it.lastAt, roboDesligado = it.id in bloqueados) }
         }
+        val semCadastro = pessoasSemCadastro(data, moto.agora, busca)
         PassageirosTela(
             ui = PassageirosUi(
                 busca = busca,
@@ -231,6 +245,7 @@ internal fun PassageirosAba(
                 lista = lista,
                 zoneId = moto.zoneId,
                 agora = moto.agora,
+                semCadastro = semCadastro.map { LinhaSemCadastro(it.chave, it.nome, listOfNotNull(it.segundaLinha, it.terceiraLinha).joinToString(". ")) },
             ),
             onBuscar = { busca = it },
             onAbrir = { pilha.abrir("passageiro:$it") },
@@ -240,8 +255,22 @@ internal fun PassageirosAba(
                 moto.acoes.chat(data.clients.firstOrNull { it.id == clientId }?.phone.orEmpty(), conversation)
             },
             onJaRespondi = { conversation -> moto.acoes.run(conversation) { pessoas.answered(conversation) } },
+            onSemCadastro = { pessoa -> pilha.abrir(if (pessoa == null) ROTA_SEM_CADASTRO else "$ROTA_SEM_CADASTRO:$pessoa") },
         )
     }
+}
+
+/** Quem escreveu e não é passageiro, pela mesma conta da página que o cartão abre: os dois nunca discordam. */
+@Composable
+private fun pessoasSemCadastro(data: AppData, agora: Long, busca: String): List<ClienteLinhaModelo> {
+    val lidas = data.conversationsLoaded && !data.conversationsFailed
+    // Antes de ler os passageiros, a conversa de cada um deles pareceria de alguém sem cadastro.
+    val pronto = data.clientsLoaded && data.messagingBindingsLoaded
+    val indice = remember(pronto, data.clients, data.messagingBindings, data.conversations, data.zone, lidas, data.conversationsFailed) {
+        if (!pronto) null else prepararIndiceClientes(data.clients, data.messagingBindings, data.conversations, data.zone, data.conversationsFailed, lidas)
+    }
+    val base = remember(indice, agora) { indice?.paraInstante(agora) }
+    return remember(base, busca) { base?.montar(FiltroClientes.TODOS, busca)?.queEscreveram.orEmpty() }
 }
 
 /** Por nome, sem diferenciar acento, ou por qualquer pedaço do telefone. */

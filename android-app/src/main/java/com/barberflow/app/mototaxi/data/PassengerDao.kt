@@ -86,12 +86,15 @@ interface PassengerDao {
     @Query("UPDATE clients SET savedAddress = :address, savedNeighborhoodId = :placeId, lastOrderAt = :at WHERE id = :id AND anonymizedAt IS NULL")
     suspend fun rememberPickup(id: String, address: String, placeId: String?, at: Long): Int
 
-    /** Quem já disse o nome ou já tem corrida; do mais recente para o mais antigo. */
+    /**
+     * Quem já disse o nome, foi cadastrado à mão ou veio dos contatos; do mais recente para o mais antigo. Quem só escreveu (o
+     * cadastro provisório do robô) fica em "Pessoas sem cadastro".
+     */
     @Query(
         "SELECT c.id AS id, c.name AS name, c.phone AS phone, " +
             "(SELECT COUNT(*) FROM rides r WHERE r.passengerId = c.id AND r.status != 'CANCELLED') AS rides, " +
             "(SELECT MAX(r.createdAt) FROM rides r WHERE r.passengerId = c.id AND r.status != 'CANCELLED') AS lastAt " +
-            "FROM clients c WHERE c.anonymizedAt IS NULL AND c.nameConfirmed = 1 ORDER BY lastAt IS NULL, lastAt DESC, c.name COLLATE NOCASE",
+            "FROM clients c WHERE c.anonymizedAt IS NULL AND (c.nameConfirmed = 1 OR c.source IS NULL OR c.source != 'whatsapp') ORDER BY lastAt IS NULL, lastAt DESC, c.name COLLATE NOCASE",
     )
     fun passengers(): Flow<List<PassengerRow>>
 

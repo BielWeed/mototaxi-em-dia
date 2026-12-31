@@ -86,8 +86,8 @@ class InstUi05101Test : ClientesHarness() {
     }
 
     @Test
-    fun `BarberColorScheme keeps Adega brand primary and ensures tertiary contrast above 4_5`() {
-        assertEquals(Color(0xFF8E2A3B), BarberColorScheme.primary)
+    fun `BarberColorScheme keeps the base primary and ensures tertiary contrast above 4_5`() {
+        assertEquals(Color(0xFF17181A), BarberColorScheme.primary)
         assertEquals(BarberColors.OkText, BarberColorScheme.tertiary)
         assertTrue(
             "contraste tertiary x onTertiary deve ser >= 4.5:1",

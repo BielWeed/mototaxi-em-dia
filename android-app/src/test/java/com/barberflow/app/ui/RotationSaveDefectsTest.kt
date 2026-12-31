@@ -104,6 +104,19 @@ class RotationSaveDefectsTest : ShellHarness() {
         clientesNowEpochMs = System::currentTimeMillis
     }
 
+    private fun ShellTestActivity.clickByContentDescription(description: String) {
+        val node = roots(this).asReversed().flatMap { it.walk().toList() }.firstOrNull { node ->
+            node.config.contains(SemanticsActions.OnClick) &&
+                node.walk().any { child ->
+                    child.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                        .any { desc -> desc == description || desc.startsWith("$description, ") }
+                }
+        } ?: error("nenhum botão com descrição '$description' na tela; textos: ${texts(this)}")
+        val ret = node.config[SemanticsActions.OnClick].action!!.invoke()
+        check(ret) { "o botão '$description' recusou o toque" }
+        settle()
+    }
+
     private fun recreateActivity(): ShellTestActivity {
         ShellTestActivity.initial = null
         val active = requireNotNull(controller)
@@ -486,7 +499,10 @@ class RotationSaveDefectsTest : ShellHarness() {
             }
 
             val activity = openContatos()
-            activity.shows(estranho, "Bruno Lima")
+            activity.shows("Pessoas sem cadastro", "Bruno Lima")
+            activity.click("Pessoas sem cadastro")
+            settle() // a pagina ignora o toque no primeiro meio segundo
+            activity.shows(estranho)
             activity.click(estranho)
             activity.click("É um passageiro que já tenho")
             activity.click("Bruno Lima")
@@ -509,8 +525,10 @@ class RotationSaveDefectsTest : ShellHarness() {
 
             assertTrue(
                 "o aviso precisa aparecer na tela nova; tem: ${texts(rotated)}",
-                awaitCondition { texts(rotated).any { it == "Bruno Lima" } && texts(rotated).any { it == "Passageiro da conversa atualizado." } },
+                awaitCondition { texts(rotated).any { it == "Ninguém sem cadastro" } && texts(rotated).any { it == "Passageiro da conversa atualizado." } },
             )
+            rotated.clickByContentDescription("Voltar")
+            rotated.shows("Bruno Lima")
             rotated.click("Bruno Lima")
             rotated.shows("ROBÔ PARA ESTA PESSOA")
             settle()

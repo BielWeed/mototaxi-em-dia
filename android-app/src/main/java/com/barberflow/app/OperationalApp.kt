@@ -855,26 +855,30 @@ internal fun OperationalApp(
     CompositionLocalProvider(LocalOperationalExecutionState provides executionState) {
         AppShell(state = nav, onStateChange = go, backBlocked = backBlocked, showTabs = !subtela) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            // Relê tudo; a falha das conversas só sai depois da primeira leitura boa da nova tentativa.
+            val tentarLerDeNovo: () -> Unit = {
+                if (!isRetryingConversations()) {
+                    retrySeq += 1
+                    dbRetry += 1
+                }
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (destination) {
                     is Destination.Tab -> tabStates.SaveableStateProvider("tab-${destination.tab.name}") { when (destination.tab) {
-                        MainTab.PASSAGEIROS -> PassageirosAba(
-                            db, data, host,
-                            onEsperandoAtendido = { nav = nav.consumeClientesComVoce() },
-                            esperandoPedido = nav.clientesComVoce,
-                        )
+                        MainTab.PASSAGEIROS -> CompositionLocalProvider(LocalFeedbackBottomReserve provides feedbackBottomReserve) {
+                            PassageirosAba(
+                                db, data, host,
+                                onEsperandoAtendido = { nav = nav.consumeClientesComVoce() },
+                                esperandoPedido = nav.clientesComVoce,
+                                onTentarDeNovo = tentarLerDeNovo,
+                            )
+                        }
                         MainTab.BASE -> BaseAba(db, data, host)
                         MainTab.CORRIDAS -> CorridasAba(db, host)
                         MainTab.AJUSTES -> CompositionLocalProvider(LocalFeedbackBottomReserve provides feedbackBottomReserve) {
                             AjustesAba(
                                 db, data, host,
-                                // Relê tudo; a falha das conversas só sai depois da primeira leitura boa da nova tentativa.
-                                onTentarDeNovo = {
-                                    if (!isRetryingConversations()) {
-                                        retrySeq += 1
-                                        dbRetry += 1
-                                    }
-                                },
+                                onTentarDeNovo = tentarLerDeNovo,
                             )
                         }
                     } }

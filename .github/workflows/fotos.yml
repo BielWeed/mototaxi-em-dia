@@ -1,0 +1,59 @@
+name: Fotos
+
+# Desenha as telas de verdade com dados inventados e guarda as imagens. So roda quando alguem pede.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit a fotografar (vazio = o ramo escolhido)
+        required: false
+      testes:
+        description: Classes de teste, separadas por espaco
+        required: true
+        default: com.barberflow.app.ui.ClientesScreenLetraGrandeTest
+
+permissions:
+  contents: read
+
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android-app/build.gradle.kts') }}
+          restore-keys: robolectric-${{ runner.os }}-
+      - name: Fotografar
+        env:
+          TESTES: ${{ inputs.testes }}
+          BF_CAPTURAS: ${{ github.workspace }}/fotos
+        run: |
+          chmod +x gradlew
+          mkdir -p fotos
+          args=()
+          for t in $TESTES; do args+=(--tests "$t"); done
+          ./gradlew --no-daemon --console=plain :android-app:testDebugUnitTest "${args[@]}" --continue
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fotos
+          retention-days: 7
+          path: |
+            fotos/**
+            android-app/build/test-results/**

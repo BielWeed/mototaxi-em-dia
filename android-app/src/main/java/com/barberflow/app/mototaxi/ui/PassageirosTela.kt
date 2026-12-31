@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.barberflow.app.clientesconversas.ClientesTextos
 import com.barberflow.app.ui.AoLadoOuEmbaixo
 import com.barberflow.app.ui.shell.SubHeader
 import com.mototaxiemdia.core.Ride
@@ -65,12 +66,17 @@ data class LinhaPassageiro(
     val roboDesligado: Boolean = false,
 )
 
+/** Quem escreveu no WhatsApp e ainda não é passageiro. */
+data class LinhaSemCadastro(val chave: String, val nome: String, val detalhe: String)
+
 data class PassageirosUi(
     val busca: String,
     val esperando: List<EsperandoResposta>,
     val lista: List<LinhaPassageiro>,
     val zoneId: String,
     val agora: Long,
+    /** Buscando, só quem bate com a busca. */
+    val semCadastro: List<LinhaSemCadastro> = emptyList(),
 )
 
 data class FichaUi(
@@ -95,6 +101,8 @@ fun PassageirosTela(
     onNovaCorrida: () -> Unit,
     onWhats: (String) -> Unit,
     onJaRespondi: (String) -> Unit,
+    // `null` abre a página inteira; com a chave, já na pessoa.
+    onSemCadastro: (String?) -> Unit = {},
 ) {
     val searching = ui.busca.isNotBlank()
 
@@ -127,7 +135,15 @@ fun PassageirosTela(
                     )
                 }
             }
+            if (!searching && ui.semCadastro.isNotEmpty()) {
+                item(key = "unregistered") {
+                    Cartao {
+                        LinhaDeMenu(ClientesTextos.SEM_CADASTRO_TITULO, ClientesTextos.escreveramNoWhatsApp(ui.semCadastro.size), { onSemCadastro(null) })
+                    }
+                }
+            }
             when {
+                searching && ui.lista.isEmpty() && ui.semCadastro.isNotEmpty() -> Unit
                 searching && ui.lista.isEmpty() -> {
                     item(key = "no-match") {
                         Cartao {
@@ -175,6 +191,17 @@ fun PassageirosTela(
                                 fontSize = 13.sp,
                                 color = MotoCores.Cinza,
                             )
+                        }
+                    }
+                }
+            }
+            if (searching && ui.semCadastro.isNotEmpty()) {
+                item(key = "unregistered-label") { Rotulo("PESSOAS SEM CADASTRO: ${ui.semCadastro.size}") }
+                item(key = "unregistered-found") {
+                    Cartao {
+                        ui.semCadastro.take(MAX_LISTED).forEachIndexed { index, person ->
+                            if (index > 0) HorizontalDivider(color = MotoCores.Borda)
+                            LinhaDeMenu(person.nome, person.detalhe, { onSemCadastro(person.chave) })
                         }
                     }
                 }

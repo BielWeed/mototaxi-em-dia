@@ -100,7 +100,7 @@ class ClienteEditarSheetTest : ClientesSheetHarness() {
         clicar("Remover passageiro")
         mostra(
             "Remover Gustavo Reis?",
-            "Ele sai de Passageiros. Se escrever de novo, volta a aparecer como “não é passageiro” e o robô pergunta o nome.",
+            "Ele sai de Passageiros. Se escrever de novo, volta a aparecer em “Pessoas sem cadastro” e o robô pergunta o nome.",
             "Cancelar", "Remover",
         )
         assertNotNull("só perguntar não remove", clienteNoBanco(gustavo.id))

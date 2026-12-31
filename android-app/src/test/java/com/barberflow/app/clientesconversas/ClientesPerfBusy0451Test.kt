@@ -235,12 +235,14 @@ class ClientesPerfBusy0451Test {
         val linhaAtivo = base.linhaPorChave("c:${cAtivo.id}")
         assertNotNull(linhaAtivo)
         assertEquals("Carlos Mendes", linhaAtivo?.nome)
-        assertEquals("Pedido 1 dez", linhaAtivo?.data)
+        assertEquals("Corrida 1 dez", linhaAtivo?.data)
 
         val linhaVisitante = base.linhaPorChave("w:${bEstranhoAtivo.conversationId}")
         assertNotNull(linhaVisitante)
         assertEquals("Visitante", linhaVisitante?.nome)
-        assertEquals("09:00", linhaVisitante?.data)
+        // Quem só escreveu não tem data no canto: "Escreveu há 10 min" vai na segunda linha.
+        assertNull(linhaVisitante?.data)
+        assertTrue(linhaVisitante?.segundaLinha.orEmpty().startsWith("Escreveu"))
 
         val linhaBloqueado = base.linhaPorChave("w:${bEstranhoBloq.conversationId}")
         assertNotNull(linhaBloqueado)

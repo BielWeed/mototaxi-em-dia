@@ -43,7 +43,9 @@ internal class PhoneBook private constructor(private val people: List<Entry>) {
         val same = people.filter { has(it, phone) }
         val mine = if (name.isBlank()) same.takeIf { it.size == 1 }.orEmpty() else same.filter { sameName(it.client.name, name) }
         val unnamed = same.singleOrNull()?.takeIf { asking && it.talks && !it.client.nameConfirmed }
-        return (mine.firstOrNull { it.talks } ?: mine.firstOrNull() ?: unnamed)?.client
+        // "Ana" e "Ana Souza" no mesmo número: a corrida da Ana Souza é da ficha com o nome igual.
+        val exact = mine.filter { nameWords(it.client.name) == nameWords(name) }.ifEmpty { mine }
+        return (exact.firstOrNull { it.talks } ?: exact.firstOrNull() ?: unnamed)?.client
     }
 
     /**
