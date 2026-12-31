@@ -647,9 +647,8 @@ object RideUnderstanding {
                 val rawTo = norm.slice(dRange.first, dRange.last + 1)
                 // Evita falsos "de" dentro de "preciso de uma moto pro hospital" ou "rua das flores".
                 if (looksLikeCommandBeforeOrigin(plain, m.range.first, rawFrom)) continue
-                // "patos de minas no centro", "fazenda do joão na boa vista": o "de" é do nome do lugar, não diz de onde a pessoa sai.
-                if (regex === EXPLICIT_ORIGIN_DEST_SOFT && splitWords(plain.substring(0, m.range.first)).lastOrNull()?.let { it !in BEFORE_ORIGIN } == true) continue
                 val p = parsePlaceCandidate(rawFrom, places)
+                if (regex === EXPLICIT_ORIGIN_DEST_SOFT && !isOrigin(plain.substring(0, pRange.first), rawFrom, p)) continue
                 val d = parsePlaceCandidate(rawTo, places)
                 if (p != null && d != null) return p to d
                 // "do hospital pra casa": guarda a origem mesmo quando o destino "casa" ainda precisa de endereço.
@@ -683,6 +682,22 @@ object RideUnderstanding {
         }
 
         return null to null
+    }
+
+    /**
+     * "do centro na boa vista" diz de onde a pessoa sai; em "patos de minas no centro", "fazenda do joão na boa vista" e
+     * "farmácia do centro na boa vista" o "de" é do nome do lugar. Vale como origem o lugar da lista, a rua ou o bairro dito;
+     * nome solto, só no começo ou depois de palavra de pedido.
+     */
+    private fun isOrigin(before: String, rawFrom: String, from: FoundPlace?): Boolean {
+        val from3 = splitWords(rawFrom)
+        val words = splitWords(before)
+        val said = words.dropLast(1)
+        if (said.isEmpty()) return true
+        if ((1..minOf(4, said.size)).any { Municipios.perto((said.takeLast(it) + words.last() + from3).joinToString(" "), null) }) return false
+        if (startsWithPlaceName(said.last()) || isRuralPlace(said.last())) return false
+        val clear = from?.place != null || from3.firstOrNull() in STREET_TYPES || areaSaidIn(rawFrom, "") != null
+        return clear || said.last() in BEFORE_ORIGIN
     }
 
     private fun looksLikeCommandBeforeOrigin(plain: String, matchStart: Int, rawFrom: String): Boolean {

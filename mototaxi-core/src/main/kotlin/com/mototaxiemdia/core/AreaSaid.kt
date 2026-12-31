@@ -167,6 +167,16 @@ private val PERSON_TITLES = setOf(
     "padre", "coronel", "cel", "dr", "doutor", "doutora", "presidente", "governador", "prefeito", "dom", "major", "capitao", "cap", "professor", "professora",
     "prof", "dona", "santa", "santo", "sao", "nossa", "senhora", "general", "tenente", "sargento", "engenheiro", "maestro", "barao", "visconde", "joao", "jose",
 )
+/** Nomes e sobrenomes que também são cidade: no fim de uma rua ou em "falar com Mariana" são gente. Os que faltarem custam uma pergunta. */
+private val PERSON_NAMES = setOf(
+    "dumont", "bocaiuva", "santos", "machado", "oliveira", "medeiros", "resende", "rezende", "sales", "salles", "silva", "souza", "sousa", "pereira", "ferreira",
+    "alves", "gomes", "ribeiro", "carvalho", "almeida", "lopes", "soares", "vieira", "barbosa", "rocha", "dias", "nunes", "marques", "moreira", "cardoso",
+    "teixeira", "correia", "correa", "cavalcanti", "cavalcante", "campos", "rodrigues", "fernandes", "goncalves", "martins", "lima", "araujo", "melo", "mello",
+    "barros", "freitas", "pinheiro", "pinto", "moura", "borges", "miranda", "guimaraes", "andrade", "macedo", "duarte", "viana", "braga", "nogueira", "peixoto",
+    "penna", "pena", "pessoa", "fonseca", "azevedo", "cunha", "castro", "neves", "bernardes", "lacerda", "figueiredo", "queiroz", "coutinho", "furtado", "chaves",
+    "mariana", "cristina", "vitoria", "aparecida", "santana", "marilia", "luzia", "ana", "maria", "jose", "joao", "pedro", "paulo", "antonio", "carlos",
+    "vargas", "kubitschek", "prudente", "nabuco", "assis", "central", "luz",
+)
 private val SAINTS = setOf("santa", "santo", "sao", "nossa", "bom", "dom")
 
 private fun isCity(words: List<String>, city: String, typos: Boolean = false): Boolean {
@@ -199,7 +209,8 @@ private fun cityHint(address: String, places: List<Place>, city: String): CityHi
         val areaBeside = pieces.withIndex().any { (j, other) -> j != i && (trimmedArea(other) in listed || areaSaidIn(other.joinToString(" "), city) != null) }
         val isComplement = i > 0 && pieces.any { it.firstOrNull() in STREETS } && piece.isNotEmpty() && !hasDigit(piece.first()) &&
             piece.first() !in AREA_KINDS && piece.first() !in AREA_LABELS && listed.none { piece.take(it.size) == it }
-        val streetWithArea = (piece.firstOrNull() in STREETS || isComplement) && hint is CityHint.Maybe && hint.partOfName && areaBeside
+        // Só cala para sobrenome e nome de gente ("santos dumont"). "Rua Goiás Uberlândia, Centro" pode ser lá: pergunta.
+        val streetWithArea = hint is CityHint.Maybe && splitWords(hint.name).all { it in PERSON_NAMES } && (piece.firstOrNull() in STREETS || isComplement) && hint.partOfName && areaBeside
         if (streetWithArea || (hint is CityHint.Maybe && hint.partOfName && saysHere(pieces, city))) CityHint.None else hint
     }
     return if (CityHint.Sure in hints) CityHint.Sure else hints.filterIsInstance<CityHint.Maybe>().minByOrNull { it.partOfName } ?: CityHint.None
@@ -244,9 +255,12 @@ private class CityReader(private val listed: Set<List<String>>, private val city
     private fun streetName(words: List<String>, hasNumber: Boolean): CityHint {
         val start = (1 until words.size).firstOrNull { isCity(words.drop(it), city, typos = true) } ?: return CityHint.None
         val before = words[start - 1]
+        val name = words.drop(start)
+        // "avenida joão naves de ávila uberlândia 45": número ou "João" no nome da rua não explicam a cidade no fim.
+        val partOfStreet = name.all { it in PERSON_NAMES } || before == "nova"
         return when {
             before == "em" || before == "cidade" -> CityHint.Sure
-            hasNumber || before in CONNECTORS || words.take(start).any { it in PERSON_TITLES } -> CityHint.None
+            before in PERSON_TITLES || (before in CONNECTORS && before != "de") || ((hasNumber || before == "de") && partOfStreet) -> CityHint.None
             else -> CityHint.Maybe(words.drop(start).joinToString(" "), partOfName = true)
         }
     }

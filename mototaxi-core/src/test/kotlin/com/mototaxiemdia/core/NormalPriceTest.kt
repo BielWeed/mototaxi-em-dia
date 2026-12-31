@@ -369,7 +369,7 @@ class NormalPriceTest {
             for (yes in listOf("1", "sim", "simm", "sim senhor", "é aqui", "fica aqui", "aqui em monte carmelo", "isso")) assertEquals("'$shop' '$yes'", 800L, ride(shop, yes).shownPriceCents)
             for (no in listOf("2", "não", "é outra cidade")) assertAttendant(ride(shop, no), "'$shop' '$no'")
         }
-        for (full in listOf("rua b 10, vila nova, perto do mercado oliveira", "rua b 10, vila nova, portao prata", "rua b 10, bairro vila nova, casa da cristina")) {
+        for (full in listOf("rua b 10, vila nova, perto do mercado oliveira", "rua b 10, bairro vila nova, casa da cristina")) {
             assertEquals("'$full'", 900L, ride(full).shownPriceCents)
         }
         assertEquals("Rua B, 10, ref. Portal, Bairro Alvorada", ride("rua b 10, portal", "nao o bairro é alvorada").draft.dropoff)
@@ -381,6 +381,55 @@ class NormalPriceTest {
         val question = talk.handle(TalkState(TalkStep.ASK_DROPOFF, RideDraft(pickup = "Centro", pickupPlaceId = "centro")), TalkInput("clinica uberlandia"), ctx()).reply!!
         assertTrue(question, question.contains("Clinica Uberlandia: fica aqui em Monte Carmelo?"))
         for (answer in listOf("não é cidade, é bairro", "nao e cidade")) assertEquals("'$answer'", 900L, ride("santa luzia", answer).shownPriceCents)
+    }
+
+    @Test
+    fun `do X na Y e origem e destino depois de qualquer palavra`() {
+        val hospital = places + Place("h", "Hospital", 1000)
+        for (text in listOf(
+            "me leva do centro na boa vista", "tem como me levar do centro na boa vista", "moto urgente do centro na boa vista", "moça, do centro na boa vista",
+            "qto do centro na boa vista", "minha mae vai do centro na boa vista", "moto pra minha mae do centro na boa vista", "manda uma moto aqui do centro na boa vista",
+        )) {
+            val state = talk.handle(TalkState(), TalkInput(text), ctx(list = hospital)).state
+            assertTrue("'$text' $state", state.shownPriceCents == 1500L || (state.draft.pickup == "Centro" && state.draft.dropoff == "Boa Vista"))
+        }
+        val parcel = talk.handle(TalkState(), TalkInput("levar uma encomenda do centro na boa vista"), ctx()).state.draft
+        assertEquals("Centro" to "Boa Vista", parcel.pickup to parcel.dropoff)
+        assertEquals("Farmacia do Centro na Boa Vista", ride("farmacia do centro na boa vista").draft.dropoff)
+    }
+
+    @Test
+    fun `rua de outra cidade com bairro na mesma mensagem pergunta`() {
+        for (far in listOf(
+            "rua goias uberlandia, bairro santa monica", "avenida rondon pacheco uberlandia, jardim karaiba", "rua tiradentes araguari, bairro goias",
+            "rua goias araguari, centro", "rua goias 45, centro, shopping uberlandia", "avenida joao naves de avila uberlandia, bairro santa monica",
+            "avenida joao naves de avila uberlandia 45, bairro santa monica", "rua goias de araguari, centro", "rua goias de uberlandea, centro",
+        )) {
+            assertNull("'$far'", ride(far).shownPriceCents)
+            assertAttendant(ride(far, "2"), "'$far' 2")
+        }
+    }
+
+    @Test
+    fun `destino dito na primeira mensagem tambem e perguntado`() {
+        for (first in listOf("quero ir na farmacia central no centro", "quero ir no mercado oliveira no centro", "quero ir no posto ipiranga, centro")) {
+            val said = listOf(first, "boa vista").fold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), ctx()).state }
+            assertTrue("'$first' $said", said.shownPriceCents == 1500L || said.step == TalkStep.ASK_DROPOFF_AREA)
+            if (said.step == TalkStep.ASK_DROPOFF_AREA) assertEquals(first, 1500L, talk.handle(said, TalkInput("1"), ctx()).state.shownPriceCents)
+        }
+        val street = listOf("quero ir na rua b 10", "rua c 5 centro").fold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), ctx()).state }
+        assertEquals("$street", TalkStep.ASK_DROPOFF_AREA, street.step)
+    }
+
+    @Test
+    fun `perto ou fora da cidade nao e um sim`() {
+        for (answer in listOf(
+            "fica perto de monte carmelo", "perto de monte carmelo", "fica fora de monte carmelo", "na zona rural de monte carmelo", "na roça em monte carmelo",
+            "fazenda em monte carmelo", "distrito de monte carmelo", "na estrada de monte carmelo", "é em uberlandia", "não, é na boa vista",
+        )) for (shop in listOf("farmacia central, centro", "casa da mariana, vila nova")) assertNull("'$shop' '$answer'", ride(shop, answer).shownPriceCents)
+        for (yes in listOf("fica em monte carmelo", "sim, aqui em monte carmelo", "com certeza", "claro que sim")) {
+            assertEquals("'$yes'", 800L, ride("clinica vitoria, centro", yes).shownPriceCents)
+        }
     }
 
     @Test
