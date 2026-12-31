@@ -224,6 +224,12 @@ private val EXPLICIT_ORIGIN_DEST_SOFT = Regex(
     "(?:^|[,.!?\\s])(?:saindo\\s+)?(?:de|do|da)\\s+(.+?)\\s+(?:no|na)\\s+([^!?\\n]+)",
 )
 
+/** Depois destas palavras, "do centro no hospital" é mesmo origem e destino. */
+private val BEFORE_ORIGIN = setOf(
+    "moto", "motos", "mototaxi", "corrida", "uma", "um", "quero", "queria", "preciso", "vou", "ir", "indo", "sair", "sai", "saio", "saindo", "sou", "to", "estou", "e", "agora",
+    "quanto", "custa", "fica", "cobra", "cobram", "preco", "valor", "taxa", "favor", "oi", "ola", "dia", "tarde", "noite",
+)
+
 private val STREET_THEN_DEST = Regex(
     "\\b((?:rua|r\\.?|av\\.?|avenida|travessa|tv\\.?|alameda|praca|estrada|rodovia|beco|viela)\\s+[^,.!?\\n]+?)" +
         "(?:\\s*,\\s*(?:e\\s+)?(?:na\\s+verdade\\s+)?(?:vou|ir|indo|quero\\s+ir|preciso\\s+ir)?\\s*|\\s+(?:vou|ir|indo)\\s+|\\s+)" +
@@ -641,6 +647,8 @@ object RideUnderstanding {
                 val rawTo = norm.slice(dRange.first, dRange.last + 1)
                 // Evita falsos "de" dentro de "preciso de uma moto pro hospital" ou "rua das flores".
                 if (looksLikeCommandBeforeOrigin(plain, m.range.first, rawFrom)) continue
+                // "patos de minas no centro", "fazenda do joão na boa vista": o "de" é do nome do lugar, não diz de onde a pessoa sai.
+                if (regex === EXPLICIT_ORIGIN_DEST_SOFT && splitWords(plain.substring(0, m.range.first)).lastOrNull()?.let { it !in BEFORE_ORIGIN } == true) continue
                 val p = parsePlaceCandidate(rawFrom, places)
                 val d = parsePlaceCandidate(rawTo, places)
                 if (p != null && d != null) return p to d

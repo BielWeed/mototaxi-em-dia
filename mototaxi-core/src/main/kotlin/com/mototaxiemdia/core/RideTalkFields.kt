@@ -263,37 +263,81 @@ private fun handleAreaAnswer(state: TalkState, text: String, ctx: TalkContext, i
     return advanceWithExtras(state, updatedDraft, ctx, extraChange, checkDropoffArea, u.roundTrip)
 }
 
+private val AREA_IS = Regex("^o\\s+bairro\\s+(?:é|e|eh)\\s+", RegexOption.IGNORE_CASE)
 private val DOUBT_YES = setOf("sim", "s", "ss", "isso", "exato", "exatamente", "claro", "correto", "certo", "aham", "uhum", "daqui", "positivo", "bairro", "e")
 private val DOUBT_YES_FILL = setOf("e", "eh", "o", "ai", "mesmo", "esse", "este", "desse", "com", "certeza", "ok", "da", "cidade", "nosso")
 private val DOUBT_NO = setOf("nao", "n", "nn", "errado", "negativo", "nada")
 private val DOUBT_NO_FILL = setOf("e", "eh", "esse", "este", "o", "bairro", "isso", "ta", "esta", "daqui")
 private val OTHER_CITY_ANSWER = Regex("\\b(?:outra cidade|outro municipio|e (?:a|uma )?cidade)\\b|^(?:a )?cidade$")
 
+private val NOT_A_CITY = Regex("\\b(?:nao|n) e (?:a |uma |outra )?cidade\\b")
+private val POLITE_YES = Regex("^s+i+m+(?: (?:senhor|senhora|obrigado|obrigada|obg|moco|moca|por favor|e aqui|e sim|aqui|fica|fica aqui|mesmo|isso))*$")
+
+private fun saysYesPolitely(text: String) = POLITE_YES.matches(splitWords(text).joinToString(" "))
+
+/** "Farmácia Central, Centro: fica aqui em Monte Carmelo?" Só um sim dá preço; dizer o bairro completa o endereço e a pergunta volta uma vez. */
+private fun handlePlaceHere(state: TalkState, text: String, asked: String, doubt: DoubtfulArea, ctx: TalkContext, isPickup: Boolean): TalkTurn {
+    val active = activePlaces(ctx.places)
+    val words = splitWords(text)
+    val plain = words.joinToString(" ")
+    val number = parseMenuNumber(text)
+    val here = splitWords(hereLabel(ctx.settings.city)).joinToString(" ")
+    val yes = number == 1 || saysYesPolitely(text) || NOT_A_CITY.containsMatchIn(plain) ||
+        (words.any { it in DOUBT_YES || it == "aqui" } && words.all { it in DOUBT_YES || it in DOUBT_YES_FILL || it == "aqui" || it == "fica" }) ||
+        (plain.endsWith(here) && words.none { it in DOUBT_NO } && words.size <= splitWords(here).size + 4)
+    val no = !yes && (number == 2 || OTHER_CITY_ANSWER.containsMatchIn(plain) || (words.firstOrNull() in DOUBT_NO && words.all { it in DOUBT_NO || it in DOUBT_NO_FILL || it == "fica" || it == "aqui" }))
+    fun moved(address: String, placeId: String? = null) = state.draft.let { d ->
+        if (isPickup) d.copy(pickup = address, pickupPlaceId = placeId ?: d.pickupPlaceId) else d.copy(dropoff = address, dropoffPlaceId = placeId ?: d.dropoffPlaceId)
+    }
+    val checkDropoff = !isPickup || state.draft.dropoff.isNotBlank()
+    if ('?' !in text) {
+        if (yes) {
+            val next = state.copy(draft = moved(confirmHere(asked, ctx.settings.city)), misses = 0)
+            return advanceOrder(next, ctx, checkPickupArea = isPickup, checkDropoffArea = checkDropoff)
+        }
+        if (no) return advanceOrder(state.copy(misses = 0), ctx, checkDropoffArea = isPickup && checkDropoff)
+        val listed = findUniquePlace(text, active)
+        val area = listed?.name ?: text.trim().takeIf { areaSaidIn(it, ctx.settings.city) != null && doubtfulArea(it, active, ctx.settings.city) == null }
+        if (area != null && state.misses == 0 && !isSurelyOutside(text, active, ctx.settings.city)) {
+            val next = state.copy(draft = moved(writeArea(asked, area, active, ctx.settings.city), listed?.id), misses = 1)
+            val address = if (isPickup) next.draft.pickup else next.draft.dropoff
+            // O bairro ao lado já tira a dúvida do nome da rua.
+            if (doubtfulArea(address, active, ctx.settings.city) == null) {
+                return advanceOrder(next.copy(misses = 0), ctx, checkPickupArea = isPickup, checkDropoffArea = checkDropoff)
+            }
+            return TalkTurn(state = next, reply = areaQuestion(address, ctx))
+        }
+    }
+    return handleAreaAnswer(state, text, ctx, isPickup, doubt)
+}
+
 /** A tela "O bairro é Esperança?" ou "Santa Luzia é bairro daqui?". O que não for resposta clara volta a perguntar, até chamar a atendente. */
 private fun handleDoubtfulArea(state: TalkState, text: String, asked: String, doubt: DoubtfulArea, ctx: TalkContext, isPickup: Boolean): TalkTurn {
     val checkDropoff = isPickup && state.draft.dropoff.isNotBlank()
+    if (doubt.placeHere) return handlePlaceHere(state, text, asked, doubt, ctx, isPickup)
     fun withAddress(address: String) =
         state.copy(draft = if (isPickup) state.draft.copy(pickup = address) else state.draft.copy(dropoff = address), misses = 0)
 
     val number = parseMenuNumber(text)
     val words = splitWords(text).dropWhile { it == "o" }
     val plain = words.joinToString(" ")
-    val otherCity = OTHER_CITY_ANSWER.containsMatchIn(plain)
+    val otherCity = OTHER_CITY_ANSWER.containsMatchIn(plain) && !NOT_A_CITY.containsMatchIn(plain)
     val saidNo = words.firstOrNull() in DOUBT_NO
     val onlyNo = saidNo && words.all { it in DOUBT_NO || it in DOUBT_NO_FILL }
     val repeated = plain.removePrefix("sim ").removePrefix("e ").removePrefix("o ").removePrefix("bairro ") == doubt.name
     // "Ok" não responde "é bairro daqui ou outra cidade?".
-    val yes = number == 1 || (!doubt.maybeCity && isClearYes(text)) || (words.any { it in DOUBT_YES } && words.all { it in DOUBT_YES || it in DOUBT_YES_FILL }) ||
+    val yes = number == 1 || saysYesPolitely(text) || (doubt.maybeCity && NOT_A_CITY.containsMatchIn(plain)) || (!doubt.maybeCity && isClearYes(text)) || (words.any { it in DOUBT_YES } && words.all { it in DOUBT_YES || it in DOUBT_YES_FILL }) ||
         (repeated && (words.first() in setOf("sim", "bairro", "e") || !doubt.maybeCity))
 
     return when {
         '?' in text -> handleAreaAnswer(state, text, ctx, isPickup, doubt)
+        yes && NOT_A_CITY.containsMatchIn(plain) -> advanceOrder(withAddress(confirmArea(asked, doubt.name)), ctx, checkDropoffArea = checkDropoff)
         doubt.maybeCity && (number == 2 || otherCity || onlyNo) -> advanceOrder(state.copy(misses = 0), ctx, checkDropoffArea = checkDropoff)
         number == 2 || onlyNo -> withAddress(denyArea(asked, doubt.name)).let { TalkTurn(state = it, reply = askAreaPrompt(asked)) }
         yes && !otherCity -> advanceOrder(withAddress(confirmArea(asked, doubt.name)), ctx, checkDropoffArea = checkDropoff)
         // "não, é vila nova": já corrige na mesma mensagem.
         saidNo -> {
-            val rest = text.substring(wordSpans(text).first { it.plain in DOUBT_NO }.end).trimStart(' ', ',', '.', ';', '!', '-')
+            val rest = text.substring(wordSpans(text).first { it.plain in DOUBT_NO }.end).trimStart(' ', ',', '.', ';', '!', '-').replace(AREA_IS, "")
             val next = if (doubt.maybeCity) state else withAddress(denyArea(asked, doubt.name))
             handleAreaAnswer(next, rest, ctx, isPickup, doubt = doubt.takeIf { it.maybeCity })
         }

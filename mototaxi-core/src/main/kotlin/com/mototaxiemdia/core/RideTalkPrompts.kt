@@ -74,7 +74,9 @@ internal fun askPickupPrompt(
 internal fun areaQuestion(address: String, ctx: TalkContext, prefix: String? = null): String {
     val doubt = doubtfulArea(address, ctx.places, ctx.settings.city) ?: return askAreaPrompt(address, prefix)
     val name = RideUnderstanding.address(asWritten(address, doubt.name), emptyList()).text
-    val question = if (doubt.maybeCity) {
+    val question = if (doubt.placeHere) {
+        "$address: fica aqui em ${hereLabel(ctx.settings.city)}?*\n1. ✅ Sim, é aqui\n2. 🛣️ É outra cidade"
+    } else if (doubt.maybeCity) {
         "$name é bairro daqui?*\n1. ✅ É bairro daqui\n2. 🛣️ É outra cidade"
     } else {
         "O bairro é $name?*\n1. ✅ Sim\n2. ✏️ Não"

@@ -186,7 +186,7 @@ internal fun handlePriceShown(state: TalkState, text: String, ctx: TalkContext):
 
     val active = activePlaces(ctx.places)
     val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
-    if (u.intent == Understanding.Intent.PRICE || (placeForQuestion(u.pickup, ctx) != null && placeForQuestion(u.dropoff, ctx) != null)) {
+    if (u.intent == Understanding.Intent.PRICE || (placeForQuestion(u.pickup, ctx, loose = false) != null && placeForQuestion(u.dropoff, ctx, loose = false) != null)) {
         return handlePriceFromUnderstanding(TalkState(step = TalkStep.PRICE_ASK), text, u, ctx)
     }
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
@@ -200,9 +200,12 @@ private val PRICE_WORDS = setOf(
 )
 
 /** Tira o começo da pergunta ("quanto custa do centro" -> "centro"); null = não sobrou lugar nenhum. */
+private fun hasPriceWord(text: String) =
+    splitWords(text).any { it in setOf("quanto", "qto", "qnt", "qnto", "qual", "valor", "preco", "custa", "cobra", "cobram", "fica", "sai", "tabela", "taxa") }
+
 private fun withoutPriceWords(part: String): String? {
     val spans = wordSpans(part)
-    if (spans.none { it.plain in setOf("quanto", "qto", "qnt", "qnto", "qual", "valor", "preco", "custa", "cobra", "cobram", "fica", "sai", "tabela", "taxa") }) return part
+    if (!hasPriceWord(part)) return part
     val first = spans.firstOrNull { it.plain !in PRICE_WORDS } ?: return null
     // "boa vista" começa com uma palavra de cumprimento: volta para pegar o nome inteiro.
     val start = spans.lastOrNull { it.end <= first.start }?.takeIf { it.plain in setOf("boa", "bom") } ?: first
@@ -210,18 +213,20 @@ private fun withoutPriceWords(part: String): String? {
 }
 
 /** Um lugar dito numa pergunta de preço: o da lista ou, sendo bairro da cidade, o preço normal. "Vila Nova" vira "Bairro ..." se preciso. */
-private fun placeForQuestion(text: String, placeId: String, ctx: TalkContext): Place? {
+private fun placeForQuestion(text: String, placeId: String, ctx: TalkContext, loose: Boolean): Place? {
     val active = activePlaces(ctx.places)
+    // Na própria pergunta, só vale o que tem cara de bairro: "daqui", "uma entrega" ou "mais ou menos" não são lugares.
+    if (!loose && placeId.isBlank() && areaSaidIn(text, ctx.settings.city) == null) return null
     val address = if (placeId.isBlank() && areaSaidIn(text, ctx.settings.city) == null) writeArea(text, text, active, ctx.settings.city) else text
     return pricedPlace(address, placeId, active, ctx.settings)
 }
 
-private fun placeForQuestion(found: FoundPlace?, ctx: TalkContext): Place? =
-    found?.let { placeForQuestion(it.text, it.place?.id.orEmpty(), ctx) }
+private fun placeForQuestion(found: FoundPlace?, ctx: TalkContext, loose: Boolean): Place? =
+    found?.let { placeForQuestion(it.text, it.place?.id.orEmpty(), ctx, loose) }
 
-private fun placeForQuestion(part: String, ctx: TalkContext): Place? {
+private fun placeForQuestion(part: String, ctx: TalkContext, loose: Boolean): Place? {
     val active = activePlaces(ctx.places)
-    return placeForQuestion(RideUnderstanding.address(stripLeadingGreeting(part, active.map { it.name }), active), ctx)
+    return placeForQuestion(RideUnderstanding.address(stripLeadingGreeting(part, active.map { it.name }), active), ctx, loose)
 }
 
 /** O bairro que a pessoa já disse nesta pergunta, da lista ou não (fora da lista ele fica só no texto). */
@@ -242,18 +247,30 @@ internal fun handlePriceFromUnderstanding(state: TalkState, text: String, u: Und
     // Em "quanto custa pro centro" só há um lugar: "quanto custa" é a pergunta, não a origem.
     val pickupSaid = u.pickup?.takeIf { withoutPriceWords(it.text) != null }
 
-    var from = placeForQuestion(pickupSaid, ctx)
-    var to = placeForQuestion(u.dropoff, ctx)
-    if ((from == null || to == null) && partA != null && partB != null) {
-        from = from ?: placeForQuestion(partA, ctx)
-        to = to ?: placeForQuestion(partB, ctx)
+    // Só a resposta a "Qual é o outro bairro?" aceita um nome solto ("batuque").
+    val answering = state.step == TalkStep.PRICE_ASK && u.intent != Understanding.Intent.PRICE && '?' !in text && !hasPriceWord(text)
+    if (u.roundTrip) {
+        return TalkTurn(
+            state = TalkState(step = TalkStep.PRICE_ASK),
+            reply = "💰 *Ida e volta a atendente combina o valor com você.*\nEscreva *atendente* para falar com ela, ou informe dois bairros para saber só a ida.",
+        )
     }
 
-    val placesSaid = maxOf(listOfNotNull(pickupSaid, u.dropoff).size, listOfNotNull(partA, partB).size)
+    var from = placeForQuestion(pickupSaid, ctx, answering)
+    var to = placeForQuestion(u.dropoff, ctx, answering)
+    if ((from == null || to == null) && partA != null && partB != null) {
+        from = from ?: placeForQuestion(partA, ctx, answering)
+        to = to ?: placeForQuestion(partB, ctx, answering)
+    }
+
+    // Conta como lugar o que tem preço ou é claramente outro lugar ("araguari"); o resto da frase não.
+    fun isPlace(said: String?) = said != null &&
+        (placeForQuestion(said, ctx, answering) != null || answering || cityAddedLater(said, active, ctx.settings.city) != null || isSurelyOutside(said, active, ctx.settings.city))
+    val placesSaid = maxOf(listOf(pickupSaid?.text, u.dropoff?.text).count(::isPlace), listOf(partA, partB).count(::isPlace))
     if (from == null && to == null && placesSaid < 2) {
         // Só na resposta a "Qual é o outro bairro?" uma frase solta pode ser um bairro fora da lista.
-        val answer = state.step == TalkStep.PRICE_ASK && u.intent != Understanding.Intent.PRICE && '?' !in text && splitWords(text).size <= 5
-        to = findUniquePlace(stripLeadingGreeting(text, active.map { it.name }), active) ?: if (answer) placeForQuestion(text, ctx) else null
+        val answer = answering && splitWords(text).size <= 5
+        to = findUniquePlace(stripLeadingGreeting(text, active.map { it.name }), active) ?: if (answer) placeForQuestion(text, ctx, loose = true) else null
     }
 
     // Disse um lugar só: junta com o que já tinha dito, ou pergunta o outro.
