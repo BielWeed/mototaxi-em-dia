@@ -1,0 +1,33 @@
+name: Gerador
+
+# Testa o gerador de codigos (.bat) num Windows de verdade: no Linux da CI esses testes sao pulados. So roda quando alguem pede.
+# Usa cofre e chaves inventados pelos proprios testes; nenhum segredo entra aqui.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gerador:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: true
+      - name: Testar
+        run: ./gradlew.bat --no-daemon --console=plain :license-tool:test
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gerador
+          retention-days: 7
+          path: license-tool/build/test-results/**
