@@ -1,0 +1,600 @@
+package com.barberflow.app.ui
+
+import android.os.Looper
+import androidx.activity.ComponentDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
+import com.barberflow.app.clientesconversas.ClienteEditarSheet
+import com.barberflow.app.clientesconversas.PodeRemover
+import com.barberflow.app.clientesconversas.podeRemoverDe
+import com.barberflow.app.data.ClientEntity
+import com.barberflow.app.data.OutboxEntity
+import com.barberflow.app.messaging.RideAlerts
+import com.barberflow.app.messaging.RideNotice
+import com.barberflow.app.messaging.RideNoticeKind
+import com.barberflow.app.messaging.StoreRequestAlerts
+import com.barberflow.app.messaging.StoreRequestThrottle
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import java.time.Duration
+
+/**
+ * A folha de cadastrar e editar cliente, com o "Remover cliente" no pé (telas 04g, 04h e 04i) e o "Apagar dados" (LGPD) que a
+ * Adega já tinha. Banco de verdade em memória: a remoção, o apagamento e o salvamento são conferidos no que ficou gravado.
+ * "Remover" só vale com ZERO pedidos (qualquer status conta). Agora são 09:10 de 20/12/2026.
+ */
+@RunWith(FreshSandboxRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
+class ClienteEditarSheetTest : ClientesSheetHarness() {
+    private var aberta by mutableStateOf(true)
+    private val usouCliente = mutableListOf<String>()
+
+    private val gustavo = cliente("Gustavo Reis", source = "whatsapp")
+    private val bruno = cliente("Bruno Lima", "(34) 90000-3344")
+
+    /** [remocao] nulo: calcula dos pedidos semeados (o que a tela faz). */
+    private fun abrir(
+        cliente: ClientEntity?,
+        remocao: PodeRemover? = null,
+        nomeNoWhatsApp: String? = null,
+        bairros: Map<String, String> = emptyMap(),
+    ) {
+        aberta = true
+        val regra = remocao ?: cliente?.let { podeRemoverDe(it.id, pedidosNoBanco.map { p -> p.passengerId }) } ?: PodeRemover.Pode
+        val todos = clientesNoBanco.toList()
+        val dele = conversasDoBanco().filter { it.clientId != null && it.clientId == cliente?.id }
+        mostrar {
+            if (aberta) {
+                ClienteEditarSheet(
+                    cliente = cliente,
+                    clientes = todos,
+                    nomeNoWhatsApp = nomeNoWhatsApp,
+                    conversasDoCliente = dele,
+                    remocao = regra,
+                    zone = zone,
+                    nomesDosBairros = bairros,
+                    db = db,
+                    acoes = acoes,
+                    host = hostAgora(),
+                    onFechar = { aberta = false },
+                    onUsarCliente = { usouCliente += it },
+                )
+            }
+        }
+    }
+
+    // ---- 04g: editar e remover quem nunca fez corrida -------------------------------------------------------------------
+
+    @Test
+    fun `edit of a client that never ordered shows remover cliente and the hint`() {
+        semear(listOf(gustavo))
+        abrir(gustavo, nomeNoWhatsApp = "Gustavo Reis")
+        mostra(
+            "Editar passageiro", "Nome", "Telefone",
+            "No WhatsApp aparece como “Gustavo Reis”. Mudar o nome aqui não muda isso: o robô continua reconhecendo.",
+            "Salvar passageiro", "Remover passageiro", "Só dá para remover quem nunca fez corrida.", "Cancelar",
+        )
+        assertEquals("Gustavo Reis", valorDoCampo("Nome"))
+        // Telefone vazio: o campo mostra "Sem telefone" (04g); o teste de salvar abaixo prova que o valor guardado continua vazio.
+        assertEquals("Sem telefone", textoDesenhadoDoCampo("Telefone"))
+    }
+
+    @Test
+    fun `remove asks remover gustavo reis and removes only him`() {
+        semear(listOf(gustavo, bruno))
+        abrir(gustavo)
+        clicar("Remover passageiro")
+        mostra(
+            "Remover Gustavo Reis?",
+            "Ele sai de Passageiros. Se escrever de novo, volta a aparecer como “não é passageiro” e o robô pergunta o nome.",
+            "Cancelar", "Remover",
+        )
+        assertNotNull("só perguntar não remove", clienteNoBanco(gustavo.id))
+
+        clicar("Cancelar")
+        settle()
+        assertNotNull(clienteNoBanco(gustavo.id))
+        assertTrue(aberta)
+
+        clicar("Remover passageiro")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Remover")
+        esperar("o passageiro saiu do banco") { clienteNoBanco(gustavo.id) == null }
+        esperar("a folha fechou") { !aberta }
+        assertNotNull("os outros ficam", clienteNoBanco(bruno.id))
+        assertEquals(listOf("Passageiro removido."), mensagens.toList())
+    }
+
+    // ---- 04i: recusas ---------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `edit of client with an order shows the refusal band and no remover link`() {
+        semear(listOf(bruno), pedidos = listOf(pedidoDe(bruno.id, "10:00", "2026-12-03")))
+        abrir(bruno)
+        mostra("Editar passageiro", "Tem corridas. Não dá para remover.", "Salvar passageiro")
+        assertEquals("com telefone o campo mostra o número, não o aviso", "(34) 90000-3344", textoDesenhadoDoCampo("Telefone"))
+        naoMostra("Remover passageiro", "Só dá para remover quem nunca fez corrida.")
+    }
+
+    @Test
+    fun `an order in progress also blocks removal`() {
+        semear(listOf(bruno), pedidos = listOf(pedidoDe(bruno.id, "09:00", "2026-12-20", status = "WAITING")))
+        abrir(bruno)
+        mostra("Tem corridas. Não dá para remover.")
+        naoMostra("Remover passageiro")
+    }
+
+    @Test
+    fun `a cancelled order still blocks removal`() {
+        semear(listOf(bruno), pedidos = listOf(pedidoDe(bruno.id, "15:00", "2026-12-19", status = "CANCELLED")))
+        abrir(bruno)
+        mostra("Tem corridas. Não dá para remover.")
+        naoMostra("Remover passageiro")
+    }
+
+    @Test
+    fun `removal refused at the moment of the action keeps the client and shows the reason`() {
+        semear(listOf(gustavo))
+        abrir(gustavo) // a folha abre dizendo que pode remover...
+        mostra("Remover passageiro")
+        // ...mas um pedido entra antes do toque (o robô fechou um pedido): quem decide é a transação, não a tela.
+        runBlocking { db.rides().insert(listOf(pedidoDe(gustavo.id, "09:05", "2026-12-20", status = "WAITING"))) }
+        clicar("Remover passageiro")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Remover")
+        esperar("a recusa aparece na folha") { texts().contains("Tem corridas. Não dá para remover.") }
+        assertNotNull("o passageiro continua cadastrado", clienteNoBanco(gustavo.id))
+        assertTrue("a folha continua aberta", aberta)
+        naoMostra("Remover passageiro")
+    }
+
+    @Test
+    fun `remove of a client with a conversation lets the robot ask the name again`() {
+        val conversaGustavo = conversa("g1", "Gustavo", gustavo)
+        semear(listOf(gustavo), listOf(conversaGustavo))
+        abrir(gustavo)
+        clicar("Remover passageiro")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Remover")
+        esperar("o passageiro saiu") { clienteNoBanco(gustavo.id) == null }
+        // A conversa ficou, sem cliente: a próxima mensagem cai em "não é cliente" e o robô pergunta o nome.
+        assertNull(binding(conversaGustavo.conversationId)?.clientId)
+        assertEquals("a conversa nunca tem de apontar para um passageiro que não existe", 0, conversasDoBanco().count { it.clientId == gustavo.id })
+    }
+
+    @Test
+    fun `remove of a blocked client says he stays blocked and never promises an answer`() {
+        val bloqueada = conversa("g1", "Gustavo", gustavo).copy(blocked = true, paused = true)
+        semear(listOf(gustavo), listOf(bloqueada))
+        abrir(gustavo)
+        clicar("Remover passageiro")
+        mostra("Ele sai de Passageiros, mas continua bloqueado: o robô não responde. Para mudar isso, desbloqueie em Bloqueados.")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Remover")
+        esperar("o passageiro saiu") { clienteNoBanco(gustavo.id) == null }
+        assertTrue("remover não desbloqueia", binding(bloqueada.conversationId)!!.blocked)
+    }
+
+    @Test
+    fun `remove of a client with one blocked and one active conversation tells them apart`() {
+        semear(listOf(gustavo), listOf(conversa("g1", "Gustavo", gustavo).copy(blocked = true, paused = true), conversa("g2", "Gustavo Reis", gustavo)))
+        abrir(gustavo)
+        clicar("Remover passageiro")
+        mostra("Ele sai de Passageiros. A conversa bloqueada continua bloqueada. Na que está ativa, o robô volta a perguntar o nome.")
+    }
+
+    // ---- Cadastrar e salvar (o formulário que morava na tela) ----------------------------------------------------------------
+
+    @Test
+    fun `new client without a name says informe o nome and does not save`() {
+        abrir(null)
+        mostra("Novo passageiro", "Adicionar passageiro")
+        clicar("Adicionar passageiro")
+        mostra("Informe o nome do passageiro.")
+        assertTrue("nada foi gravado", clientesDoBanco().isEmpty())
+        assertTrue(aberta)
+    }
+
+    @Test
+    fun `new client is saved trimmed and the sheet closes`() {
+        abrir(null)
+        digitar("Nome", "  Lucas Andrade ")
+        digitar("Telefone", "(34) 90000-7781")
+        clicar("Adicionar passageiro")
+        esperar("gravou o passageiro") { clientesDoBanco().any { it.name == "Lucas Andrade" } }
+        esperar("a folha fechou") { !aberta }
+        assertEquals(listOf("Passageiro salvo."), mensagens.toList())
+    }
+
+    @Test
+    fun `edit saves the new name and keeps the client id`() {
+        semear(listOf(bruno))
+        abrir(bruno)
+        digitar("Nome", "Bruno Lima Souza")
+        clicar("Salvar passageiro")
+        esperar("o nome mudou") { clienteNoBanco(bruno.id)?.name == "Bruno Lima Souza" }
+        assertEquals("(34) 90000-3344", clienteNoBanco(bruno.id)?.phone)
+        esperar("a folha fechou") { !aberta }
+    }
+
+    @Test
+    fun `saving a client without phone keeps the phone empty and never saves the sem telefone text`() {
+        semear(listOf(gustavo))
+        abrir(gustavo)
+        digitar("Nome", "Gustavo Reis Neto")
+        clicar("Salvar passageiro")
+        esperar("o nome mudou") { clienteNoBanco(gustavo.id)?.name == "Gustavo Reis Neto" }
+        assertEquals("", clienteNoBanco(gustavo.id)?.phone)
+    }
+
+    @Test
+    fun `phone of another client asks use that client or save anyway`() {
+        val maria = cliente("Maria Souza", "(34) 90000-2020")
+        semear(listOf(maria, bruno))
+        abrir(bruno)
+        digitar("Telefone", "(34) 90000-2020")
+        clicar("Salvar passageiro")
+        mostra("Já existe um passageiro com esse telefone: Maria Souza.", "Usar esse passageiro", "Salvar mesmo assim")
+        assertEquals("ainda não gravou", "(34) 90000-3344", clienteNoBanco(bruno.id)?.phone)
+
+        clicar("Usar esse passageiro")
+        assertEquals(listOf("Maria Souza"), usouCliente)
+
+        clicar("Salvar mesmo assim")
+        esperar("gravou mesmo assim") { clienteNoBanco(bruno.id)?.phone == "(34) 90000-2020" }
+    }
+
+    // ---- O que a Adega já tinha no cadastro: resumo, "Apagar dados" e o que salvar NUNCA mexe --------------------------------------
+
+    private val comHistorico = cliente("Helena Prado", "(34) 90000-2200", ultimoPedido = at("19:00", "2026-12-10")).copy(
+        savedAddress = "Rua das Palmeiras, 40",
+        savedReference = "portão azul",
+        savedNeighborhoodId = "b-centro",
+        lgpdNoticeShownAt = at("19:00", "2026-11-02"),
+    )
+
+    @Test
+    fun `edit shows the last order and the saved address but never writes them`() {
+        semear(listOf(comHistorico))
+        abrir(comHistorico, bairros = mapOf("b-centro" to "Centro"))
+        mostra("Última corrida: 10/12", "Endereço salvo: Rua das Palmeiras, 40 — portão azul · Centro")
+
+        digitar("Nome", "Helena Prado Lima")
+        clicar("Salvar passageiro")
+        esperar("o nome mudou") { clienteNoBanco(comHistorico.id)?.name == "Helena Prado Lima" }
+        val depois = clienteNoBanco(comHistorico.id)!!
+        // Nenhuma tela grava idade nem aviso LGPD: salvar nome e telefone preserva tudo que é do robô.
+        assertEquals(comHistorico.lgpdNoticeShownAt, depois.lgpdNoticeShownAt)
+        assertEquals(comHistorico.savedAddress, depois.savedAddress)
+        assertEquals(comHistorico.savedReference, depois.savedReference)
+        assertEquals(comHistorico.savedNeighborhoodId, depois.savedNeighborhoodId)
+        assertEquals(comHistorico.lastOrderAt, depois.lastOrderAt)
+    }
+
+    @Test
+    fun `new client is saved without age and without the lgpd notice so the robot still asks both`() {
+        abrir(null)
+        digitar("Nome", "Lucas Andrade")
+        digitar("Telefone", "(34) 90000-7781")
+        clicar("Adicionar passageiro")
+        esperar("gravou o passageiro") { clientesDoBanco().any { it.name == "Lucas Andrade" } }
+        val novo = clientesDoBanco().single { it.name == "Lucas Andrade" }
+        assertNull(novo.lgpdNoticeShownAt)
+    }
+
+    @Test
+    fun `apagar dados asks first, then anonymizes the client and keeps the orders`() {
+        semear(listOf(bruno), pedidos = listOf(pedidoDe(bruno.id, "10:00", "2026-12-03")))
+        abrir(bruno)
+        clicar("Apagar dados")
+        mostra("Apagar dados de Bruno Lima?", "Confirmar exclusão", "Cancelar")
+        assertNull("só perguntar não apaga", clienteNoBanco(bruno.id)?.anonymizedAt)
+
+        clicar("Cancelar")
+        settle()
+        assertNull(clienteNoBanco(bruno.id)?.anonymizedAt)
+        assertTrue(aberta)
+
+        clicar("Apagar dados")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Confirmar exclusão")
+        esperar("os dados foram apagados") { clienteNoBanco(bruno.id)?.anonymizedAt != null }
+        esperar("a folha fechou") { !aberta }
+        assertEquals(listOf("Dados do passageiro apagados."), mensagens.toList())
+        assertEquals("o pedido fica no histórico, sem dono identificado", 1, runBlocking { db.rides().all() }.size)
+    }
+
+    @Test
+    fun `apagar dados cancels what was still queued or reserved for the client and keeps none of its text`() {
+        semear(listOf(bruno, gustavo))
+        val chatBruno = conversa("b", "Bruno Lima", bruno)
+        val chatGustavo = conversa("a", "Gustavo Reis", gustavo)
+        semear(conversas = listOf(chatBruno, chatGustavo))
+        val texto = "Resumo do pedido de Bruno Lima, Rua das Palmeiras, 40"
+        runBlocking {
+            for ((id, estado) in listOf("na-fila" to "PENDING", "em-envio" to "UNCERTAIN", "enviada" to "SENT")) {
+                db.dao().enqueue(OutboxEntity(id, chatBruno.conversationId, texto, "reply:$id", state = estado))
+            }
+            db.dao().enqueue(OutboxEntity("do-outro", chatGustavo.conversationId, "Oi, Gustavo", "reply:do-outro"))
+        }
+        abrir(bruno)
+        clicar("Apagar dados")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Confirmar exclusão")
+        esperar("os dados foram apagados") { clienteNoBanco(bruno.id)?.anonymizedAt != null }
+        esperar("a folha fechou") { !aberta }
+
+        val linhas = runBlocking { db.dao().outboxMessages() }.associateBy { it.id }
+        assertEquals("CANCELLED", linhas.getValue("na-fila").state)
+        assertEquals("CANCELLED", linhas.getValue("em-envio").state)
+        assertEquals("SENT", linhas.getValue("enviada").state)
+        for (id in listOf("na-fila", "em-envio", "enviada")) assertEquals(id, "", linhas.getValue(id).body)
+        assertEquals("PENDING", linhas.getValue("do-outro").state)
+        assertEquals("Oi, Gustavo", linhas.getValue("do-outro").body)
+    }
+
+    @Test
+    fun `apagar dados takes the notice with the client name off the phone and leaves the others`() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val bandeja = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+        semear(listOf(bruno, gustavo))
+        val chatBruno = conversa("b", "Bruno Lima", bruno)
+        val chatGustavo = conversa("a", "Gustavo Reis", gustavo)
+        semear(conversas = listOf(chatBruno, chatGustavo))
+        abrir(bruno)
+        assertTrue(StoreRequestAlerts(app).raise(chatBruno.conversationId, "Bruno Lima", notUnderstoodReturnsAt = "10:10"))
+        assertTrue(StoreRequestAlerts(app).raise(chatGustavo.conversationId, "Gustavo Reis"))
+        clicar("Apagar dados")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Confirmar exclusão")
+        esperar("os dados foram apagados") { clienteNoBanco(bruno.id)?.anonymizedAt != null }
+        esperar("a folha fechou") { !aberta }
+        assertNull(bandeja.getNotification(chatBruno.conversationId, StoreRequestAlerts.NOTIFICATION_ID))
+        assertNotNull(bandeja.getNotification(chatGustavo.conversationId, StoreRequestAlerts.NOTIFICATION_ID))
+    }
+
+    @Test
+    fun `apagar dados cancels RideAlerts for open and closed orders of the client and leaves other clients intact`() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val bandeja = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+        val brunoAberto = pedidoDe(bruno.id, "09:00", "2026-12-20", status = "WAITING")
+        val brunoFechado = pedidoDe(bruno.id, "10:00", "2026-12-03", status = "DONE")
+        val gustavoAberto = pedidoDe(gustavo.id, "09:05", "2026-12-20", status = "WAITING")
+        semear(listOf(bruno, gustavo), pedidos = listOf(brunoAberto, brunoFechado, gustavoAberto))
+        for (pedido in listOf(brunoAberto, brunoFechado, gustavoAberto)) {
+            val nome = if (pedido.passengerId == bruno.id) bruno.name else gustavo.name
+            assertTrue(RideAlerts(app).raise(RideNotice(RideNoticeKind.NEW, pedido.groupKey, "Corrida ${pedido.number}", "$nome · Centro")))
+            assertTrue(RideAlerts(app).raise(RideNotice(RideNoticeKind.CANCELLED, pedido.groupKey, "Corrida ${pedido.number} cancelada", "$nome · Centro")))
+        }
+        abrir(bruno)
+        clicar("Apagar dados")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Confirmar exclusão")
+        esperar("os dados foram apagados") { clienteNoBanco(bruno.id)?.anonymizedAt != null }
+        esperar("a folha fechou") { !aberta }
+
+        assertNull(bandeja.getNotification("nova:${brunoAberto.groupKey}", RideAlerts.NOTIFICATION_ID))
+        assertNull(bandeja.getNotification("cancelada:${brunoAberto.groupKey}", RideAlerts.NOTIFICATION_ID))
+        assertNull(bandeja.getNotification("nova:${brunoFechado.groupKey}", RideAlerts.NOTIFICATION_ID))
+        assertNull(bandeja.getNotification("cancelada:${brunoFechado.groupKey}", RideAlerts.NOTIFICATION_ID))
+        assertNotNull(bandeja.getNotification("nova:${gustavoAberto.groupKey}", RideAlerts.NOTIFICATION_ID))
+        assertNotNull(bandeja.getNotification("cancelada:${gustavoAberto.groupKey}", RideAlerts.NOTIFICATION_ID))
+    }
+
+    @Test
+    fun `apagar dados also takes the notice off the phone for a blocked conversation`() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val bandeja = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+        semear(listOf(bruno, gustavo))
+        val chatBrunoBloqueada = conversa("b-blk", "Bruno Lima", bruno).copy(blocked = true, paused = true)
+        val chatGustavoBloqueada = conversa("g-blk", "Gustavo Reis", gustavo).copy(blocked = true, paused = true)
+        semear(conversas = listOf(chatBrunoBloqueada, chatGustavoBloqueada))
+        val throttle = StoreRequestThrottle(app)
+        throttle.record(chatBrunoBloqueada.conversationId, 1_000L)
+        throttle.record(chatGustavoBloqueada.conversationId, 1_000L)
+        assertFalse(throttle.allows(chatBrunoBloqueada.conversationId, 1_000L))
+        assertFalse(throttle.allows(chatGustavoBloqueada.conversationId, 1_000L))
+        abrir(bruno)
+        assertTrue(StoreRequestAlerts(app).raise(chatBrunoBloqueada.conversationId, "Bruno Lima", notUnderstoodReturnsAt = "10:10"))
+        assertTrue(StoreRequestAlerts(app).raise(chatGustavoBloqueada.conversationId, "Gustavo Reis"))
+        clicar("Apagar dados")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Confirmar exclusão")
+        esperar("os dados foram apagados") { clienteNoBanco(bruno.id)?.anonymizedAt != null }
+        esperar("a folha fechou") { !aberta }
+        assertNull(bandeja.getNotification(chatBrunoBloqueada.conversationId, StoreRequestAlerts.NOTIFICATION_ID))
+        assertTrue(
+            "ownerReturned tambem zera o throttle da conversa bloqueada",
+            throttle.allows(chatBrunoBloqueada.conversationId, 1_000L),
+        )
+        assertNotNull(bandeja.getNotification(chatGustavoBloqueada.conversationId, StoreRequestAlerts.NOTIFICATION_ID))
+        assertFalse(
+            "throttle de outro passageiro continua intacto",
+            throttle.allows(chatGustavoBloqueada.conversationId, 1_000L),
+        )
+    }
+
+    @Test
+    fun `apagar dados of a client already erased says so and closes`() {
+        semear(listOf(bruno))
+        abrir(bruno)
+        // Outra tela apagou os dados enquanto a folha estava aberta.
+        runBlocking { db.dao().saveClient(clienteNoBanco(bruno.id)!!.copy(anonymizedAt = agora - 1)) }
+        clicar("Apagar dados")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RAPID_TAP_MS))
+        clicar("Confirmar exclusão")
+        esperar("a folha fechou") { !aberta }
+        assertEquals(listOf("Os dados desse passageiro já estavam apagados."), mensagens.toList())
+    }
+
+    @Test
+    fun `saving a client that was erased while the sheet was open is refused and nothing is rewritten`() {
+        semear(listOf(bruno))
+        abrir(bruno)
+        runBlocking { db.dao().saveClient(clienteNoBanco(bruno.id)!!.copy(name = "Passageiro removido", phone = "", anonymizedAt = agora - 1)) }
+        digitar("Nome", "Bruno de Volta")
+        clicar("Salvar passageiro")
+        esperar("a folha fechou e a recusa chegou ao host") { !aberta && avisosDoTopo.isNotEmpty() }
+        assertEquals(listOf("Este passageiro teve os dados apagados e não pode ser editado."), avisosDoTopo.toList())
+        assertTrue("a recusa não deve virar sucesso em mensagens", mensagens.isEmpty())
+        assertEquals("Passageiro removido", clienteNoBanco(bruno.id)?.name)
+        assertFalse(aberta)
+    }
+
+    @Test
+    fun `renaming by the robot while the sheet is open is not undone by saving only the phone`() {
+        semear(listOf(bruno))
+        abrir(bruno)
+        // O robô confirmou o nome com a pessoa depois de a folha abrir.
+        runBlocking { db.dao().saveClient(clienteNoBanco(bruno.id)!!.copy(name = "Bruno Lima Souza", nameConfirmed = true)) }
+        digitar("Telefone", "(34) 90011-0000")
+        clicar("Salvar passageiro")
+        esperar("o telefone mudou") { clienteNoBanco(bruno.id)?.phone == "(34) 90011-0000" }
+        assertEquals("o nome que o robô gravou fica", "Bruno Lima Souza", clienteNoBanco(bruno.id)?.name)
+    }
+
+    @Test
+    fun `a double tap on adicionar writes the same client, not two`() {
+        abrir(null)
+        digitar("Nome", "Lucas Andrade")
+        digitar("Telefone", "(34) 90000-7781")
+        // Dois toques seguidos antes de a primeira gravação terminar: o id nasce com a folha, então grava o MESMO cliente.
+        val botao = clickableWithText("Adicionar passageiro")
+        val acao = botao.config[SemanticsActions.OnClick].action!!
+        acao.invoke()
+        acao.invoke()
+        esperar("gravou") { clientesDoBanco().any { it.name == "Lucas Andrade" } }
+        Thread.sleep(150)
+        assertEquals(1, clientesDoBanco().count { it.name == "Lucas Andrade" })
+    }
+
+    // ---- Ocupado ---------------------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `sheet cannot be dismissed while busy and every writing button is off`() {
+        semear(listOf(gustavo))
+        abrir(gustavo)
+        ocupado = true
+        Snapshot.sendApplyNotifications()
+        settle()
+        assertTrue(desligado("Salvar passageiro"))
+        assertTrue(desligado("Remover passageiro"))
+        assertTrue(desligado("Apagar dados"))
+        assertTrue(desligado("Cancelar"))
+
+        val folha = ShadowDialog.getShownDialogs().lastOrNull { it.isShowing } as? ComponentDialog
+        assertNotNull(folha)
+        folha!!.onBackPressedDispatcher.onBackPressed()
+        settle()
+        assertTrue(folha.isShowing)
+        roots().last().walk()
+            .filter { it.config.contains(SemanticsActions.Dismiss) }
+            .forEach { it.config[SemanticsActions.Dismiss].action?.invoke() }
+        settle()
+        assertTrue(folha.isShowing)
+        assertTrue(aberta)
+
+        ocupado = false
+        Snapshot.sendApplyNotifications()
+        settle()
+        assertFalse(desligado("Salvar passageiro"))
+    }
+
+    /** Diz se o campo aceitou o texto: o somente leitura não oferece SetText (ou recusa). */
+    private fun tentarDigitar(rotulo: String, valor: String): Boolean =
+        (campo(rotulo).config.getOrNull(SemanticsActions.SetText)?.action?.invoke(AnnotatedString(valor)) == true).also { settle() }
+
+    @Test
+    fun `client edit sheet fields stay read-only while busy and accept edits again once finished`() {
+        semear(listOf(bruno))
+        abrir(bruno)
+        assertEquals("Bruno Lima", valorDoCampo("Nome"))
+        assertEquals("(34) 90000-3344", valorDoCampo("Telefone"))
+
+        ocupado = true
+        Snapshot.sendApplyNotifications()
+        settle()
+
+        assertFalse("campo Nome não pode aceitar texto enquanto grava", tentarDigitar("Nome", "Alterado Durante Gravação"))
+        assertFalse("campo Telefone não pode aceitar texto enquanto grava", tentarDigitar("Telefone", "34900092222"))
+        assertEquals("Bruno Lima", valorDoCampo("Nome"))
+        assertEquals("(34) 90000-3344", valorDoCampo("Telefone"))
+
+        ocupado = false
+        Snapshot.sendApplyNotifications()
+        settle()
+
+        digitar("Nome", "Bruno Editado")
+        digitar("Telefone", "(34) 90000-2222")
+        assertEquals("Bruno Editado", valorDoCampo("Nome"))
+        assertEquals("(34) 90000-2222", valorDoCampo("Telefone"))
+    }
+
+    @Test
+    fun `duplicate phone warning disappears when the conflicting client is anonymized while sheet is open`() {
+        val maria = cliente("Maria Souza", "(34) 90000-2020")
+        semear(listOf(maria, bruno))
+        var listaAtual by mutableStateOf(listOf(maria, bruno))
+        aberta = true
+        mostrar {
+            if (aberta) {
+                ClienteEditarSheet(
+                    cliente = bruno,
+                    clientes = listaAtual,
+                    nomeNoWhatsApp = null,
+                    conversasDoCliente = emptyList(),
+                    remocao = PodeRemover.Pode,
+                    zone = zone,
+                    nomesDosBairros = emptyMap(),
+                    db = db,
+                    acoes = acoes,
+                    host = hostAgora(),
+                    onFechar = { aberta = false },
+                    onUsarCliente = { usouCliente += it },
+                )
+            }
+        }
+
+        digitar("Telefone", "(34) 90000-2020")
+        clicar("Salvar passageiro")
+        mostra("Já existe um passageiro com esse telefone: Maria Souza.", "Usar esse passageiro", "Salvar mesmo assim")
+
+        // Outro fluxo apaga os dados de Maria (LGPD) enquanto a folha de edição continua aberta.
+        val mariaAnonimizada = maria.copy(name = "Passageiro removido", phone = "", anonymizedAt = agora - 1)
+        runBlocking { db.dao().saveClient(mariaAnonimizada) }
+        listaAtual = listOf(mariaAnonimizada, bruno)
+        Snapshot.sendApplyNotifications()
+        settle()
+
+        naoMostra(
+            "Já existe um passageiro com esse telefone: Passageiro removido.",
+            "Já existe um passageiro com esse telefone: Maria Souza.",
+            "Usar esse passageiro",
+            "Salvar mesmo assim",
+        )
+        mostra("Salvar passageiro")
+        clicar("Salvar passageiro")
+        esperar("salvou o telefone de Bruno sem exigir Usar esse passageiro") {
+            clienteNoBanco(bruno.id)?.phone == "(34) 90000-2020"
+        }
+        esperar("a folha fechou") { !aberta }
+        assertTrue("não deve buscar Passageiro removido", usouCliente.isEmpty())
+    }
+}

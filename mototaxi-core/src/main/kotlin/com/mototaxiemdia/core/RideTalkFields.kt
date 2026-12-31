@@ -1,0 +1,517 @@
+package com.mototaxiemdia.core
+
+import java.util.Locale
+
+internal const val MAX_BIKES = 4
+
+private val CHANGE_CLAUSE = Regex("(?i)[.,;!?\\s]*(?:e\\s+)?(?:voce\\s+|vc\\s+)?(?:tem\\s+|preciso\\s+de\\s+|leva\\s+)?troco\\b.*$")
+private val ROUND_TRIP_CLAUSE = Regex("(?i)[.,;!?\\s]*(?:com\\s+)?(?:espera\\b.*|ida\\s+e\\s+volta\\b.*|e\\s+volta\\b.*)$")
+private val DROPOFF_SPLIT = Regex(
+    "(?i)(?:[,;.]\\s*|\\s+)(?:e\\s+)?(?:na\\s+verdade\\s+)?(?:eu\\s+)?(?:vou|quero\\s+ir|ir)\\s+(?:pra|para|pro|no|na|ate|até)\\s+(.+)$",
+)
+private val SIMPLE_TO_SPLIT = Regex("(?i)^(.+?)\\s+(?:para|pra|pro|ate|até)\\s+(.+)$")
+private val WISH_WORDS = setOf("quero", "queria", "preciso", "posso", "gostaria")
+private val NOW_WORDS = setOf("agora", "para agora", "pra agora", "ja", "imediato", "imediatamente")
+
+internal fun handleAskName(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
+
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    handleOtherWish(state, text, u, ctx)?.let { return it }
+    if (u.intent != null || hasOrderDetails(u)) return notUnderstood(state, ctx)
+
+    val name = extractPersonName(text) ?: return notUnderstood(state, ctx)
+    val savedEffect = TalkEffect.SaveName(name)
+    val updatedCtx = ctx.copy(passenger = ctx.passenger.copy(name = name))
+    val nextTurn = advanceOrder(
+        state = state.copy(misses = 0),
+        ctx = updatedCtx,
+        nameJustSaved = name,
+        checkPickupArea = state.draft.pickup.isNotBlank(),
+        checkDropoffArea = state.draft.dropoff.isNotBlank(),
+    )
+    return nextTurn.copy(effects = listOf(savedEffect) + nextTurn.effects)
+}
+
+/**
+ * Resposta a uma pergunta aberta que não é resposta: "não quero mais", "quero falar com uma pessoa", "quanto fica?".
+ * `null` = pode ser o endereço (ou o item) mesmo.
+ */
+private fun handleOtherWish(state: TalkState, text: String, u: Understanding, ctx: TalkContext): TalkTurn? {
+    val address = looksLikeAddress(text)
+    // "Rua Bahia 45, não precisa vir no portão" é endereço: com cara de endereço, só desiste quem diz com todas as letras.
+    if (u.intent == Understanding.Intent.CANCEL) return if (address && !CLEAR_QUIT.containsMatchIn(normalizePlain(text))) null else handleCancelCommand(state, ctx)
+    if (u.intent == Understanding.Intent.ERASE) return openEraseConfirm(state, ctx)
+    // "Casa 12, chamar o dono no portão" e "rua X, está perto da padaria" são endereço.
+    // "Quanto fica pra 2 pessoas?": o número sozinho não faz de uma pergunta um endereço.
+    val priceQuestion = u.intent == Understanding.Intent.PRICE && wordsOf(text).none { it in ADDRESS_WORDS }
+    if (address && !priceQuestion) return null
+    return when (u.intent) {
+        Understanding.Intent.ATTENDANT -> callAttendant(state, ctx)
+        Understanding.Intent.WHERE_IS_IT -> if (ctx.openRides.isNotEmpty()) {
+            val status = rideOpenStatus(ctx.openRides, ctx)
+            TalkTurn(state = TalkState(step = TalkStep.RIDE_OPEN), reply = status.text, effects = status.effects)
+        } else {
+            repeatQuestion(state, ctx, "ℹ️ *Você não tem nenhuma corrida aberta agora.*")
+        }
+        Understanding.Intent.PRICE -> if (u.pickup?.place != null && u.dropoff?.place != null) {
+            handlePriceFromUnderstanding(TalkState(step = TalkStep.PRICE_ASK), text, u, ctx)
+        } else {
+            repeatQuestion(state, ctx, "💰 *O valor aparece no resumo, antes de você confirmar.*")
+        }
+        else -> null
+    }
+}
+
+private fun repeatQuestion(state: TalkState, ctx: TalkContext, prefix: String): TalkTurn {
+    val same = state.copy(misses = 0)
+    val (prompt, effects) = screenPromptFor(same, ctx, prefix = prefix)
+    return TalkTurn(state = same, reply = prompt, effects = effects)
+}
+
+private val CLEAR_QUIT = Regex("\\b(?:nao quero mais|nao vou mais|nao precisa mais|desisto|desisti|desistir|cancelar|cancela (?:a|o|essa|esse|isso|tudo|por favor|ai))\\b" +
+        "|^cancela\\b|(?<!\\b(?:a|da|na|pela|uma|duma|numa) )\\bcancela$|\\bnao precis[ao] (?:mandar|vir)(?: (?:mais|a moto|moto|o motoqueiro|ninguem|me buscar)\\b|$| ja\\b)")
+
+private val ADDRESS_WORDS = setOf(
+    "rua", "av", "avenida", "travessa", "alameda", "praca", "beco", "viela", "estrada", "rodovia", "casa", "apartamento", "apto", "ap",
+    "bloco", "lote", "quadra", "portao", "esquina", "frente", "fundos", "predio", "fazenda", "sitio", "chacara",
+)
+
+private fun looksLikeAddress(text: String): Boolean =
+    wordsOf(text).any { it in ADDRESS_WORDS || it.any(Char::isDigit) }
+
+/** A pessoa disse uma hora que o robô não entendeu, ou que não dá: pergunta agora. Nunca segue como se fosse para já. */
+internal fun whenStillOpen(state: TalkState, draft: RideDraft, u: Understanding, ctx: TalkContext): TalkTurn? {
+    val reason = validateScheduled(u.scheduledAt, ctx).rejectedReason
+    if (reason == null && !(u.whenUnclear && u.scheduledAt == null)) return null
+    val next = state.copy(step = TalkStep.ASK_WHEN, draft = draft, misses = 0)
+    val reply = if (reason != null) "$reason\nEscolha outro horário para marcar." else askWhenPrompt("🤔 *Não ficou claro o dia e a hora.*")
+    return TalkTurn(state = next, reply = reply)
+}
+
+internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+
+    val active = activePlaces(ctx.places)
+    val placeNames = active.map { it.name }
+    val knownPlace = if (state.draft.pickup.isBlank()) activePlaceById(state.draft.pickupPlaceId, ctx.places) else null
+    val offerSaved = state.draft.kind == RideKind.PASSENGER && knownPlace == null && ctx.passenger.lastPickup.isNotBlank()
+
+    if (offerSaved && matchOption(text, pickupSavedOptions(ctx.passenger.lastPickup)) == PickupSavedAction.USE_LAST) {
+        val resolvedId = activePlaceById(ctx.passenger.lastPickupPlaceId, ctx.places)?.id
+            ?: placeIdFromSearch(ctx.passenger.lastPickup, active)
+        val newDraft = state.draft.copy(
+            pickup = ctx.passenger.lastPickup,
+            pickupPlaceId = resolvedId,
+            pickupFromLast = false,
+        )
+        return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx)
+    }
+
+    handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
+
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    handleOtherWish(state, text, u, ctx)?.let { return it }
+    val extraChange = u.changeForCents ?: extractChangeFallback(text)
+    val extraAt = validateScheduled(u.scheduledAt, ctx).validAt
+    val extraBikes = u.bikes ?: RideUnderstanding.bikes(text)
+    if (extraBikes != null && extraBikes > MAX_BIKES) return tooManyBikesReply()
+
+    // Aproveita "aqui em casa" mesmo quando não havia opção 1 na tela.
+    if (u.pickupIsHome && ctx.passenger.lastPickup.isNotBlank()) {
+        val resolvedId = activePlaceById(ctx.passenger.lastPickupPlaceId, ctx.places)?.id
+            ?: placeIdFromSearch(ctx.passenger.lastPickup, active)
+        val newDraft = applyExtras(
+            state.draft.copy(pickup = ctx.passenger.lastPickup, pickupPlaceId = resolvedId, pickupFromLast = true),
+            extraChange = extraChange,
+            extraBikes = extraBikes,
+            extraDropoff = u.dropoff,
+            extraRoundTrip = u.roundTrip,
+            extraAt = extraAt,
+        )
+        whenStillOpen(state, newDraft, u, ctx)?.let { return it }
+        return advanceWithExtras(state, newDraft, ctx, extraChange, u.dropoff != null, u.roundTrip)
+    }
+
+    // Só sai do endereço a hora que ficou anotada: a que o robô não entendeu continua escrita para a base ver.
+    val said = if (extraAt != null) RideUnderstanding.withoutWhen(text, ctx.now, ctx.settings.zoneId) else text
+    val cleanedText = stripLeadingGreeting(said, placeNames)
+    val withoutChange = stripChangeClause(cleanedText)
+    val splitPair = splitPickupAndDropoff(withoutChange)
+        ?: if (u.pickup == null && u.dropoff != null) splitSimplePair(withoutChange) else null
+
+    val pickupFound: FoundPlace
+    val dropoffFound: FoundPlace?
+    when {
+        u.pickup != null && u.dropoff != null -> {
+            pickupFound = u.pickup
+            dropoffFound = u.dropoff
+        }
+
+        splitPair != null -> {
+            pickupFound = RideUnderstanding.address(splitPair.first, active)
+            dropoffFound = u.dropoff ?: RideUnderstanding.address(splitPair.second, active)
+        }
+
+        else -> {
+            if (!isValidOpenText(withoutChange, placeNames)) return notUnderstood(state, ctx)
+            pickupFound = RideUnderstanding.address(withoutChange, active)
+            dropoffFound = u.dropoff
+        }
+    }
+
+    if (!isValidOpenText(pickupFound.text, placeNames)) return notUnderstood(state, ctx)
+
+    val finalPlaceId = pickupFound.place?.id ?: knownPlace?.id.orEmpty()
+    val finalPickupText = if (pickupFound.place == null && knownPlace != null) {
+        appendAreaIfMissing(pickupFound.text, knownPlace.name)
+    } else {
+        pickupFound.text
+    }
+
+    val newDraft = applyExtras(
+        state.draft.copy(
+            pickup = finalPickupText,
+            pickupPlaceId = finalPlaceId,
+            pickupFromLast = false,
+        ),
+        extraChange = extraChange,
+        extraBikes = extraBikes,
+        extraDropoff = dropoffFound,
+        extraRoundTrip = u.roundTrip,
+        extraAt = extraAt,
+    )
+    whenStillOpen(state, newDraft, u, ctx)?.let { return it }
+    val changePrefix = extraChange?.let { "💵 *Anotei: troco para ${formatChangeMoney(it)}.*" }
+
+    if (newDraft.pickupPlaceId.isBlank() && !isRuralPlace(newDraft.pickup)) {
+        val next = state.copy(step = TalkStep.ASK_PICKUP_AREA, draft = newDraft, misses = 0)
+        return TalkTurn(state = next, reply = askAreaPrompt(newDraft.pickup, prefix = changePrefix))
+    }
+    return advanceWithExtras(state, newDraft, ctx, extraChange, dropoffFound != null, u.roundTrip)
+}
+
+internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isPickup: Boolean): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+
+    val active = activePlaces(ctx.places)
+    val placeNames = active.map { it.name }
+    handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
+
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    handleOtherWish(state, text, u, ctx)?.let { return it }
+    val extraChange = u.changeForCents ?: extractChangeFallback(text)
+    val extraAt = validateScheduled(u.scheduledAt, ctx).validAt
+    val extraBikes = u.bikes ?: RideUnderstanding.bikes(text)
+    if (extraBikes != null && extraBikes > MAX_BIKES) return tooManyBikesReply()
+
+    val areaText = stripChangeClause(stripLeadingGreeting(text, placeNames)).trim(' ', '.', ',', ';', '!', '?')
+    val unknown = isUnknownAreaAnswer(areaText)
+    if (!unknown && !isValidOpenText(areaText, placeNames)) return notUnderstood(state, ctx)
+
+    val matchedPlace = if (unknown) {
+        null
+    } else {
+        findUniquePlace(areaText, active) ?: findUniquePlace(text, active)
+    }
+
+    // Nunca troca o endereço que a pessoa escreveu pelo nome do bairro: apenas anexa o bairro se reconhecido.
+    val updatedDraft = if (isPickup) {
+        val updatedPickup = if (matchedPlace != null) {
+            appendAreaIfMissing(state.draft.pickup, matchedPlace.name)
+        } else {
+            state.draft.pickup
+        }
+        applyExtras(
+            state.draft.copy(pickup = updatedPickup, pickupPlaceId = matchedPlace?.id.orEmpty()),
+            extraChange = extraChange,
+            extraBikes = extraBikes,
+            extraDropoff = u.dropoff,
+            extraRoundTrip = u.roundTrip,
+            extraAt = extraAt,
+        )
+    } else {
+        val updatedDropoff = if (matchedPlace != null) {
+            appendAreaIfMissing(state.draft.dropoff, matchedPlace.name)
+        } else {
+            state.draft.dropoff
+        }
+        applyExtras(
+            state.draft.copy(dropoff = updatedDropoff, dropoffPlaceId = matchedPlace?.id.orEmpty()),
+            extraChange = extraChange,
+            extraBikes = extraBikes,
+            extraDropoff = null,
+            extraRoundTrip = u.roundTrip,
+            extraAt = extraAt,
+        )
+    }
+
+    whenStillOpen(state, updatedDraft, u, ctx)?.let { return it }
+    val checkDropoffArea = isPickup && u.dropoff != null
+    return advanceWithExtras(state, updatedDraft, ctx, extraChange, checkDropoffArea, u.roundTrip)
+}
+
+internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+
+    val active = activePlaces(ctx.places)
+    val placeNames = active.map { it.name }
+    handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
+
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    handleOtherWish(state, text, u, ctx)?.let { return it }
+    val extraChange = u.changeForCents ?: extractChangeFallback(text)
+    val extraAt = validateScheduled(u.scheduledAt, ctx).validAt
+    val extraBikes = u.bikes ?: RideUnderstanding.bikes(text)
+    if (extraBikes != null && extraBikes > MAX_BIKES) return tooManyBikesReply()
+
+    val isRoundTrip = u.roundTrip || looksLikeRoundTrip(text)
+    val said = if (extraAt != null) RideUnderstanding.withoutWhen(text, ctx.now, ctx.settings.zoneId) else text
+    val withoutChange = stripChangeClause(stripLeadingGreeting(said, placeNames))
+    val addressCandidate = stripRoundTripClause(withoutChange).ifBlank { withoutChange }
+
+    val dropoffFound = if (u.dropoff != null && !looksLikeRoundTrip(u.dropoff.text)) {
+        u.dropoff
+    } else {
+        if (!isValidOpenText(addressCandidate, placeNames)) return notUnderstood(state, ctx)
+        RideUnderstanding.address(addressCandidate, active)
+    }
+    if (!isValidOpenText(dropoffFound.text, placeNames)) return notUnderstood(state, ctx)
+
+    val newDraft = applyExtras(
+        state.draft.copy(
+            dropoff = dropoffFound.text,
+            dropoffPlaceId = dropoffFound.place?.id.orEmpty(),
+            roundTrip = state.draft.roundTrip || isRoundTrip,
+        ),
+        extraChange = extraChange,
+        extraBikes = extraBikes,
+        extraDropoff = null,
+        extraRoundTrip = isRoundTrip,
+        extraAt = extraAt,
+    )
+    whenStillOpen(state, newDraft, u, ctx)?.let { return it }
+
+    if (isRoundTrip && !state.draft.roundTrip) {
+        val next = state.copy(step = TalkStep.ROUND_TRIP, draft = newDraft, misses = 0)
+        return TalkTurn(state = next, reply = roundTripPrompt(newDraft.dropoff))
+    }
+
+    val changePrefix = extraChange?.let { "💵 *Anotei: troco para ${formatChangeMoney(it)}.*" }
+    if (newDraft.dropoffPlaceId.isBlank() && !newDraft.roundTrip && !isRuralPlace(newDraft.dropoff)) {
+        val next = state.copy(step = TalkStep.ASK_DROPOFF_AREA, draft = newDraft, misses = 0)
+        return TalkTurn(state = next, reply = askAreaPrompt(newDraft.dropoff, prefix = changePrefix))
+    }
+    return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx, prefix = changePrefix)
+}
+
+internal fun handleParcelWhat(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
+
+    if (isForbiddenParcel(text)) return forbiddenParcelReply(ctx)
+    handleOtherWish(state, text, RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId), ctx)?.let { return it }
+    val candidate = stripLeadingGreeting(text)
+    if (!isValidOpenText(candidate)) return notUnderstood(state, ctx)
+
+    val what = cleanParcelWhat(candidate)
+    if (what.isEmpty()) return notUnderstood(state, ctx)
+    val newDraft = state.draft.copy(kind = RideKind.PARCEL, parcelWhat = what)
+    return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx)
+}
+
+internal fun handleParcelReceiver(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
+
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    // "Chamar a secretária Rosa" é quem recebe; "quero falar com a secretária" não é.
+    if (u.intent != Understanding.Intent.ATTENDANT || wordsOf(text).any { it in WISH_WORDS }) {
+        handleOtherWish(state, text, u, ctx)?.let { return it }
+    }
+    val candidate = stripLeadingGreeting(text).trim(' ', ',', '.', '!')
+    if (!isValidOpenText(candidate)) return notUnderstood(state, ctx)
+    val formatted = if (candidate.all { it.isLowerCase() || !it.isLetter() }) {
+        candidate.replaceFirstChar { it.uppercase(Locale.ROOT) }
+    } else {
+        candidate
+    }
+    val newDraft = state.draft.copy(parcelReceiver = formatted)
+    return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx)
+}
+
+internal fun handleParcelPayer(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    val action = matchOption(text, parcelPayerOptions())
+    if (action == null) {
+        handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+        return notUnderstood(state, ctx)
+    }
+    val payer = when (action) {
+        ParcelPayerAction.SENDER -> ParcelPayer.SENDER
+        ParcelPayerAction.RECEIVER -> ParcelPayer.RECEIVER
+    }
+    return advanceOrder(state.copy(draft = state.draft.copy(parcelPayer = payer), misses = 0), ctx)
+}
+
+internal fun handleAskWhen(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
+
+    val plain = normalizePlain(stripLeadingGreeting(text))
+    if (plain in NOW_WORDS) {
+        return if (Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
+            advanceOrder(state.copy(draft = state.draft.copy(scheduledAt = null), misses = 0), ctx)
+        } else {
+            val nextOpen = Hours.nextOpening(ctx.hours, ctx.settings.zoneId, ctx.now)
+            val openInfo = nextOpen?.let {
+                val (line, _) = formatOpeningLabel(it, ctx.now, ctx.settings.zoneId)
+                "\n🕕 $line"
+            }.orEmpty()
+            TalkTurn(
+                state = state,
+                reply = "🕕 *A base está fechada agora.*$openInfo\nEscolha um horário depois da abertura.",
+            )
+        }
+    }
+
+    val active = activePlaces(ctx.places)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    val whenRead = WhenReader.read(text, ctx.now, ctx.settings.zoneId)
+    val at = whenRead?.at ?: u.scheduledAt
+    val unclear = whenRead?.unclear == true || (at == null && u.whenUnclear)
+
+    if (unclear) {
+        return notUnderstood(
+            state,
+            ctx,
+            customReply = "🤔 *Não ficou claro o dia e a hora.*\n" +
+                "Diga o dia e se é de manhã, tarde ou noite (por exemplo: *hoje às 17:30* ou *amanhã 7 da manhã*).",
+        )
+    }
+    if (at == null) {
+        handleOtherWish(state, text, u, ctx)?.let { return it }
+        return notUnderstood(state, ctx)
+    }
+
+    val check = validateScheduled(at, ctx)
+    if (check.rejectedReason != null) {
+        return TalkTurn(
+            state = state.copy(misses = 0),
+            reply = "${check.rejectedReason}\nEscolha outro horário para marcar.",
+        )
+    }
+
+    val validAt = check.validAt!!
+    var newDraft = state.draft.copy(scheduledAt = validAt)
+    if (newDraft.pickup.isBlank()) {
+        val (p, pid, fromLast) = resolvePickupFromUnderstanding(u, ctx)
+        if (p.isNotBlank()) newDraft = newDraft.copy(pickup = p, pickupPlaceId = pid, pickupFromLast = fromLast)
+    }
+    if (newDraft.dropoff.isBlank() && u.dropoff != null) {
+        newDraft = newDraft.copy(dropoff = u.dropoff.text, dropoffPlaceId = u.dropoff.place?.id.orEmpty())
+    }
+    val extraChange = u.changeForCents ?: extractChangeFallback(text)
+    if (extraChange != null) newDraft = newDraft.copy(changeForCents = extraChange)
+
+    val prefix = if (state.editing) null else "📅 *${formatScheduled(validAt, ctx.now, ctx.settings.zoneId)}.*"
+    return advanceOrder(
+        state.copy(draft = newDraft, misses = 0),
+        ctx,
+        prefix = prefix,
+        checkPickupArea = newDraft.dropoff.isBlank() || newDraft.dropoffPlaceId.isBlank(),
+        checkDropoffArea = true,
+    )
+}
+
+internal data class ScheduledCheck(val validAt: Long? = null, val rejectedReason: String? = null)
+
+internal fun validateScheduled(at: Long?, ctx: TalkContext): ScheduledCheck {
+    if (at == null) return ScheduledCheck()
+    if (at <= ctx.now) return ScheduledCheck(rejectedReason = "⏰ *Esse horário já passou.*")
+    if (!Hours.isOpen(ctx.hours, ctx.settings.zoneId, at)) {
+        val nextOpen = Hours.nextOpening(ctx.hours, ctx.settings.zoneId, at)
+            ?: Hours.nextOpening(ctx.hours, ctx.settings.zoneId, ctx.now)
+        val openLine = nextOpen?.let {
+            val (line, _) = formatOpeningLabel(it, ctx.now, ctx.settings.zoneId)
+            "\n🕕 $line"
+        }.orEmpty()
+        return ScheduledCheck(rejectedReason = "🕕 *Nesse horário a base está fechada.*$openLine")
+    }
+    return ScheduledCheck(validAt = at)
+}
+
+internal fun resolvePickupFromUnderstanding(u: Understanding, ctx: TalkContext): Triple<String, String, Boolean> {
+    val active = activePlaces(ctx.places)
+    if (u.pickupIsHome && ctx.passenger.lastPickup.isNotBlank()) {
+        val placeId = activePlaceById(ctx.passenger.lastPickupPlaceId, active)?.id
+            ?: placeIdFromSearch(ctx.passenger.lastPickup, active)
+        return Triple(ctx.passenger.lastPickup, placeId, true)
+    }
+    if (u.pickup != null) {
+        return Triple(u.pickup.text, u.pickup.place?.id.orEmpty(), false)
+    }
+    return Triple("", "", false)
+}
+
+internal fun applyExtras(
+    draft: RideDraft,
+    extraChange: Long?,
+    extraBikes: Int?,
+    extraDropoff: FoundPlace?,
+    extraRoundTrip: Boolean,
+    extraAt: Long?,
+): RideDraft = draft.copy(
+    scheduledAt = extraAt ?: draft.scheduledAt,
+    changeForCents = extraChange ?: draft.changeForCents,
+    bikes = extraBikes ?: draft.bikes,
+    dropoff = extraDropoff?.text ?: draft.dropoff,
+    dropoffPlaceId = if (extraDropoff != null) extraDropoff.place?.id.orEmpty() else draft.dropoffPlaceId,
+    roundTrip = draft.roundTrip || extraRoundTrip,
+)
+
+internal fun extractChangeFallback(text: String): Long? {
+    val plain = normalizePlain(text)
+    if ("troco" !in plain) return null
+    val after = plain.substringAfter("troco").trim()
+    return if (after.isNotEmpty()) RideUnderstanding.money(after) else null
+}
+
+internal fun stripChangeClause(text: String): String =
+    CHANGE_CLAUSE.replace(text, "").trim(' ', ',', '.', ';', '!', '?')
+
+internal fun stripRoundTripClause(text: String): String =
+    ROUND_TRIP_CLAUSE.replace(text, "").trim(' ', ',', '.', ';', '!', '?')
+
+internal fun looksLikeRoundTrip(text: String): Boolean {
+    val plain = normalizePlain(text)
+    return "ida e volta" in plain || ("espera" in plain && "volta" in plain) || "esperar e voltar" in plain
+}
+
+internal fun splitPickupAndDropoff(text: String): Pair<String, String>? {
+    val match = DROPOFF_SPLIT.find(text) ?: return null
+    val before = text.substring(0, match.range.first).trim(' ', ',', '.', ';')
+    val after = match.groupValues[1].trim(' ', ',', '.', ';', '!', '?')
+    return if (before.isNotEmpty() && after.isNotEmpty()) before to after else null
+}
+
+internal fun splitSimplePair(text: String): Pair<String, String>? {
+    val match = SIMPLE_TO_SPLIT.find(text) ?: return null
+    val before = match.groupValues[1].trim(' ', ',', '.', ';')
+    val after = match.groupValues[2].trim(' ', ',', '.', ';', '!', '?')
+    return if (before.isNotEmpty() && after.isNotEmpty()) before to after else null
+}
+
+internal fun findUniquePlace(text: String, places: List<Place>): Place? =
+    (PlaceSearch.find(text, places) as? PlaceSearch.Match.One)?.place
+
+internal fun placeIdFromSearch(text: String, places: List<Place>): String =
+    findUniquePlace(text, places)?.id.orEmpty()
+
+internal fun appendAreaIfMissing(address: String, areaName: String): String {
+    val normAddr = normalizePlain(address)
+    val normArea = normalizePlain(areaName)
+    if (normArea.isEmpty() || normArea in normAddr) return address
+    return "$address, $areaName"
+}

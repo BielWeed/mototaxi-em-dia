@@ -1,0 +1,92 @@
+package com.barberflow.app.messaging
+
+import com.barberflow.app.data.AppDatabase
+
+/**
+ * Prefixo da chave de deduplicação das confirmações de corrida na caixa de saída (`confirm:<evento>...`).
+ * O processador usa para saber que a confirmação não é "resposta do robô" comum.
+ */
+internal const val CONFIRMATION_DEDUP_PREFIX: String = "confirm:"
+
+data class InboundTurn(
+    val eventId: String,
+    val conversationId: String,
+    val clientId: String,
+    val body: String,
+    val mediaKind: MediaKind,
+    val now: Long,
+    val detectedPhone: String? = null,
+    /** Hora em que o cliente mandou a mensagem; [now] é a hora em que ela é processada. */
+    val sentAt: Long = now,
+)
+
+data class InboundTurnResult(
+    val duplicate: Boolean,
+    val reply: String?,
+    val outboxId: String?,
+    val unrecognizedInput: Boolean,
+    /** O cliente pediu uma pessoa nesta rodada (a conversa foi para atendimento da loja). Só o robô de verdade avisa o dono. */
+    val humanRequested: Boolean = false,
+    /** O robô desistiu nesta rodada por não entender (anti-laço). Só o robô de verdade avisa o dono. */
+    val robotGaveUp: Boolean = false,
+    /** Grupo de corridas que ESTA rodada acabou de gravar (nunca de uma já existente). */
+    val rideCreatedGroup: String? = null,
+    /** Grupo de corridas que o passageiro cancelou nesta rodada. */
+    val rideCancelledGroup: String? = null,
+    /** Conversas exclusivas do cliente apagado nesta rodada (`APAGAR`) para limpeza pós-commit de avisos (LGPD). */
+    val erasedExclusiveConversationIds: List<String> = emptyList(),
+    /** Grupos de corrida do passageiro apagado nesta rodada, para limpar os avisos depois de gravar (LGPD). */
+    val erasedRideGroups: List<String> = emptyList(),
+    /** Id do cliente apagado nesta rodada (`APAGAR`) para limpeza pós-commit em `MessagingSettings` (LGPD). */
+    val erasedClientId: String? = null,
+)
+
+/**
+ * Runs inside the processor's database transaction. Contract every engine must keep:
+ * - claim the turn itself with `dao.insertEvent(InboundEventEntity(turn.eventId, turn.now))` and, when that
+ *   returns -1 (already seen), change nothing and return `duplicate = true`;
+ * - call `isBlocked(conversationId)` before any transition and stop when it is true;
+ * - enqueue outbox rows only as `PENDING`: the reply as `reply:<eventId>` (order confirmations use the
+ *   `confirm:` deduplication prefix); the processor decides what is dispatched and when.
+ * The processor never claims the event for the engine.
+ */
+interface InboundConversationCoordinator {
+    suspend fun process(turn: InboundTurn, preservePendingPrompt: Boolean): InboundTurnResult
+}
+
+interface InboundConversationEngine {
+    /** false = o processador ignora esse tipo de mídia em silêncio, como hoje. */
+    fun handlesMedia(kind: MediaKind): Boolean
+    /**
+     * true = o cliente do binding foi aposentado (ex.: APAGAR/LGPD anonimizou o cadastro). O processador,
+     * no INÍCIO do lote seguinte, religa a conversa a um cliente provisório NOVO, como faz quando o binding
+     * não tem cliente. Nunca troca o cliente no meio do lote (isso viraria StaleBatchException e desfaria o APAGAR).
+     */
+    suspend fun clientRetired(db: AppDatabase, clientId: String): Boolean = false
+    /**
+     * false = o robô não atende NENHUMA conversa agora (ex.: loja da base sem cadastro). O processador
+     * reivindica os eventos e fica calado ANTES de criar cliente provisório, mexer na cota ou responder.
+     */
+    suspend fun acceptsTurns(db: AppDatabase): Boolean = true
+    /**
+     * true = quem escreve trabalha na base (motoqueiro): o robô fica calado, também ANTES de criar cadastro ou mexer na cota.
+     * [label] é o nome que aparece na notificação; [phone] pode faltar quando o contato está salvo no celular.
+     */
+    suspend fun isStaff(db: AppDatabase, conversationId: String, phone: String?, label: String): Boolean = false
+    /**
+     * true = a mensagem [body], igual à anterior do cliente e sem fala do robô entre as duas, NÃO precisa ser processada de
+     * novo: neste ponto da conversa repetir não muda nada, e processar só geraria uma segunda resposta. Na dúvida, false
+     * (o robô responde normalmente): quem digita adiantado pode estar escolhendo DOIS passos seguidos com o mesmo número.
+     * [priorReplyDedupKey] = null: a anterior veio neste mesmo lote e ainda não foi processada (o passo salvo é o passo em
+     * que ELA será processada); senão é a chave de deduplicação da resposta dela, que ainda está na fila (o passo salvo é o
+     * que ela deixou). Só leitura: nunca grava.
+     */
+    suspend fun isRedundantRepeat(
+        db: AppDatabase,
+        conversationId: String,
+        body: String,
+        priorReplyDedupKey: String?,
+        now: Long,
+    ): Boolean = false
+    fun open(db: AppDatabase, isBlocked: suspend (conversationId: String) -> Boolean): InboundConversationCoordinator
+}

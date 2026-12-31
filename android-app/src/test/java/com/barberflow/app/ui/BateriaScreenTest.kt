@@ -1,0 +1,502 @@
+package com.barberflow.app.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.core.app.ApplicationProvider
+import com.barberflow.app.data.DataMaintenanceLock
+import com.barberflow.app.data.OutboxEntity
+import com.barberflow.app.instalacao.ERRO_ABRIR_AJUSTE_BATERIA
+import com.barberflow.app.instalacao.KEY_PASSO2_FEITO
+import com.barberflow.app.instalacao.PREFS_BATERIA
+import com.barberflow.app.instalacao.bateriaManufacturerProvider
+import com.barberflow.app.instalacao.directBatteryExemptionEnabled
+import com.barberflow.app.instalacao.intentsLiberacaoBateria
+import com.barberflow.app.instalacao.settingsActivityLauncher
+import com.barberflow.app.messaging.DismissedConfirmationWarning
+import com.barberflow.app.messaging.MessagingSettings
+import com.barberflow.app.ui.shell.AppNavigationState
+import com.barberflow.app.ui.shell.Destination
+import com.barberflow.app.ui.shell.InstallItem
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+@RunWith(FreshSandboxRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h900dp")
+class BateriaScreenTest : ShellHarness() {
+
+    @Test
+    fun `step 2 shortcut failure shows manual guidance and Ja fiz across resume and unlocks step 3`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val previousLauncher = settingsActivityLauncher
+        try {
+            context.getSharedPreferences(PREFS_BATERIA, Context.MODE_PRIVATE).edit().clear().commit()
+            val powerManager = context.getSystemService(PowerManager::class.java)
+            shadowOf(powerManager).setIgnoringBatteryOptimizations(context.packageName, true)
+            settingsActivityLauncher = { _, _ -> throw SecurityException("bloqueado pela ROM") }
+
+            val activity = launch(AppNavigationState().navigate(Destination.Bateria))
+            activity.shows("Passo 2 de 3", "Abrir ajuste")
+            activity.doesNotShow("Já fiz")
+
+            activity.click("Abrir ajuste")
+            assertFalse(activity.isFinishing)
+            activity.shows(ERRO_ABRIR_AJUSTE_BATERIA, "Já fiz", "Abrir de novo")
+
+            // Ao sair e voltar das Configurações manualmente, o ON_RESUME preserva a orientação e o botão "Já fiz".
+            controller!!.pause(); settle()
+            controller!!.resume(); settle()
+            activity.shows(ERRO_ABRIR_AJUSTE_BATERIA, "Já fiz")
+
+            activity.click("Já fiz")
+            assertTrue(
+                context.getSharedPreferences(PREFS_BATERIA, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_PASSO2_FEITO, false),
+            )
+            activity.shows("Passo 3 de 3", "Travar na tela de recentes", "Já fiz")
+            activity.doesNotShow(ERRO_ABRIR_AJUSTE_BATERIA)
+        } finally {
+            settingsActivityLauncher = previousLauncher
+        }
+    }
+
+    @Test
+    fun `xiaomi fallback from autostart to app details updates step 2 instruction on BateriaScreen`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val previousLauncher = settingsActivityLauncher
+        val previousManufacturer = bateriaManufacturerProvider
+        val tried = mutableListOf<Intent>()
+        try {
+            context.getSharedPreferences(PREFS_BATERIA, Context.MODE_PRIVATE).edit().clear().commit()
+            val powerManager = context.getSystemService(PowerManager::class.java)
+            shadowOf(powerManager).setIgnoringBatteryOptimizations(context.packageName, true)
+            bateriaManufacturerProvider = { "Xiaomi" }
+            settingsActivityLauncher = { _, intent ->
+                tried += intent
+                if (intent.component?.packageName == "com.miui.securitycenter") {
+                    throw SecurityException("MIUI bloqueou Início automático")
+                }
+            }
+
+            val activity = launch(AppNavigationState().navigate(Destination.Bateria))
+            activity.shows(
+                "Seu celular: Xiaomi",
+                "Deixar iniciar sozinho",
+                "Ligue o Mototáxi em Dia nesta tela. Depois, em Informações do app > Economia de bateria, escolha Sem restrições.",
+                "Abrir ajuste",
+            )
+
+            activity.click("Abrir ajuste")
+            assertFalse(activity.isFinishing)
+            assertEquals(2, tried.size)
+            assertEquals("com.miui.securitycenter", tried[0].component?.packageName)
+            assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, tried[1].action)
+            activity.shows("Ligue Início automático e, em Economia de bateria, escolha Sem restrições para o Mototáxi em Dia.")
+            activity.doesNotShow("Ligue o Mototáxi em Dia nesta tela. Depois, em Informações do app > Economia de bateria, escolha Sem restrições.")
+
+            controller!!.pause(); settle()
+            controller!!.resume(); settle()
+            activity.shows(
+                "Ligue Início automático e, em Economia de bateria, escolha Sem restrições para o Mototáxi em Dia.",
+                "Já fiz",
+                "Abrir de novo",
+            )
+        } finally {
+            settingsActivityLauncher = previousLauncher
+            bateriaManufacturerProvider = previousManufacturer
+        }
+    }
+
+    @Test
+    fun `health panel battery button falls back to app details and survives SecurityException`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val previousLauncher = settingsActivityLauncher
+        val tried = mutableListOf<Intent>()
+        try {
+            // 1) Primeiro intent lança SecurityException; plano B (ACTION_APPLICATION_DETAILS_SETTINGS) abre.
+            settingsActivityLauncher = { _, intent ->
+                tried += intent
+                if (intent.action == Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) {
+                    throw SecurityException("ROM bloqueou tela geral de bateria")
+                }
+            }
+
+            val activity = launch(AppNavigationState().navigate(Destination.InstalacaoItem(InstallItem.FUNCIONAMENTO)))
+            activity.click("Ferramentas de suporte")
+            activity.shows("Saúde do sistema", "Conferir configurações de bateria")
+
+            activity.click("Conferir configurações de bateria")
+            assertFalse(activity.isFinishing)
+            assertEquals(2, tried.size)
+            assertEquals(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, tried[0].action)
+            assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, tried[1].action)
+            assertEquals("package:${context.packageName}", tried[1].dataString)
+            activity.doesNotShow("Não foi possível abrir as configurações de bateria. Abra Configurações › Apps › Mototáxi em Dia.")
+
+            // 2) Ambos os intents lançam SecurityException: app segue de pé e mostra a orientação manual.
+            tried.clear()
+            settingsActivityLauncher = { _, intent ->
+                tried += intent
+                throw SecurityException("ROM bloqueou todas as telas de configuração")
+            }
+
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DOUBLE_TAP_GUARD_MS))
+            activity.click("Conferir configurações de bateria")
+            assertFalse(activity.isFinishing)
+            assertEquals(2, tried.size)
+            activity.shows("Não foi possível abrir as configurações de bateria. Abra Configurações › Apps › Mototáxi em Dia.")
+
+            // 3) Quando abrir as configurações volta a funcionar após a janela de duplo-toque, limpa o erro anterior.
+            tried.clear()
+            settingsActivityLauncher = { _, intent -> tried += intent }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DOUBLE_TAP_GUARD_MS))
+            activity.click("Conferir configurações de bateria")
+            assertEquals(1, tried.size)
+            assertEquals(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, tried[0].action)
+            activity.doesNotShow("Não foi possível abrir as configurações de bateria. Abra Configurações › Apps › Mototáxi em Dia.")
+        } finally {
+            settingsActivityLauncher = previousLauncher
+        }
+    }
+
+    @Test
+    @SuppressLint("BatteryLife")
+    fun `step 1 opens general battery settings instead of direct exemption when DIRECT_BATTERY_EXEMPTION is false`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val previousLauncher = settingsActivityLauncher
+        val previousDirect = directBatteryExemptionEnabled
+        val launched = mutableListOf<Intent>()
+        try {
+            val apkIntents = intentsLiberacaoBateria(context.packageName, directExemption = true)
+            assertEquals(
+                listOf(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                ),
+                apkIntents.map { it.action },
+            )
+            val playIntents = intentsLiberacaoBateria(context.packageName, directExemption = false)
+            assertEquals(
+                listOf(
+                    Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                ),
+                playIntents.map { it.action },
+            )
+
+            context.getSharedPreferences(PREFS_BATERIA, Context.MODE_PRIVATE).edit().clear().commit()
+            val powerManager = context.getSystemService(PowerManager::class.java)
+            shadowOf(powerManager).setIgnoringBatteryOptimizations(context.packageName, false)
+            directBatteryExemptionEnabled = { false }
+            settingsActivityLauncher = { _, intent -> launched += intent }
+
+            val activity = launch(AppNavigationState().navigate(Destination.Bateria))
+            activity.shows("Passo 1 de 3", "Liberar a bateria", "Na lista, escolha Mototáxi em Dia e marque Não otimizar.", "Liberar")
+
+            activity.click("Liberar")
+            assertFalse(activity.isFinishing)
+            assertEquals(1, launched.size)
+            assertEquals(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, launched[0].action)
+            assertTrue(launched.none { it.action == Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS })
+        } finally {
+            settingsActivityLauncher = previousLauncher
+            directBatteryExemptionEnabled = previousDirect
+        }
+    }
+
+    @Test
+    fun `health panel Ja conferi refuses without clearing alerts and reports assertive error while maintenance lock is busy`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = MessagingSettings(context)
+        val warning =
+            "A resposta para Passageiro Teste já foi gravada no app, mas não foi enviada. Confira a conversa no WhatsApp."
+        fun ShellTestActivity.jaConferiButtons(): List<SemanticsNode> =
+            roots(this).asReversed().flatMap { it.walk().toList() }.filter { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.walk().any { child ->
+                        child.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Já conferi" }
+                    }
+            }
+        try {
+            settings.clearLocalData()
+            runBlocking {
+                db.dao().enqueue(
+                    OutboxEntity(
+                        id = "unc-health-lock-1",
+                        conversationId = "chat-health-lock-1",
+                        body = "Pedido confirmado para Passageiro Teste",
+                        deduplicationKey = "confirm:unc-health-lock-1",
+                        state = "UNCERTAIN",
+                        attempts = 1,
+                    ),
+                )
+            }
+            settings.recordDismissedConfirmationWarning(warning, System.currentTimeMillis() - 60_000L)
+
+            val activity = launch(AppNavigationState().navigate(Destination.InstalacaoItem(InstallItem.FUNCIONAMENTO)))
+            activity.shows("Ferramentas de suporte", "Já conferi")
+            activity.click("Ferramentas de suporte")
+            activity.shows(
+                "Saúde do sistema",
+                "Estado atualizado localmente.",
+                "Confira as conversas com resultado incerto. Elas não serão repetidas automaticamente.",
+                warning,
+            )
+
+            // O primeiro "Já conferi" é do cartão de Funcionamento; o último é o do HealthPanel.
+            val buttonsBefore = activity.jaConferiButtons()
+            assertEquals("esperava os botões Já conferi de Funcionamento e HealthPanel", 2, buttonsBefore.size)
+
+            val enteredMaintenance = CompletableDeferred<Unit>()
+            val releaseMaintenance = CompletableDeferred<Unit>()
+            val maintenanceJob = CoroutineScope(Dispatchers.IO).launch {
+                DataMaintenanceLock.withMaintenance {
+                    enteredMaintenance.complete(Unit)
+                    releaseMaintenance.await()
+                }
+            }
+            try {
+                runBlocking { enteredMaintenance.await() }
+                assertTrue(DataMaintenanceLock.isMaintenanceActive)
+
+                check(buttonsBefore.last().config[SemanticsActions.OnClick].action!!.invoke()) {
+                    "o botão Já conferi do HealthPanel recusou o toque"
+                }
+                settle()
+
+                val expectedError = "Não foi possível marcar como conferido agora. Tente novamente."
+                activity.shows(expectedError)
+                val assertiveError = roots(activity).asReversed().flatMap { it.walk().toList() }.firstOrNull { node ->
+                    node.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Assertive &&
+                        node.walk().any { child ->
+                            child.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == expectedError }
+                        }
+                }
+                assertNotNull("erro do HealthPanel precisa anunciar com liveRegion Assertive (feedbackIsError = true)", assertiveError)
+                assertTrue(
+                    "com a trava ocupada não pode apagar nem dizer que nada está pendente; textos: ${texts(activity)}",
+                    texts(activity).none {
+                        it.contains("Nenhuma resposta incerta pendente") ||
+                            it.contains("marcados como conferidos") ||
+                            it.contains("marcadas como conferidas")
+                    },
+                )
+                assertEquals("UNCERTAIN", runBlocking { db.dao().outboxMessage("unc-health-lock-1")?.state })
+                assertEquals(1, settings.dismissedConfirmationWarnings.size)
+                assertEquals(2, activity.jaConferiButtons().size)
+                activity.shows(
+                    "Confira as conversas com resultado incerto. Elas não serão repetidas automaticamente.",
+                    warning,
+                )
+            } finally {
+                releaseMaintenance.complete(Unit)
+                runBlocking { maintenanceJob.join() }
+            }
+            assertFalse(DataMaintenanceLock.isMaintenanceActive)
+
+            val buttonsAfter = activity.jaConferiButtons()
+            assertEquals(2, buttonsAfter.size)
+            check(buttonsAfter.last().config[SemanticsActions.OnClick].action!!.invoke()) {
+                "o botão Já conferi do HealthPanel recusou o toque após liberar a trava"
+            }
+            settle()
+
+            activity.shows("Respostas incertas e avisos de confirmação marcados como conferidos. Nada foi reenviado.")
+            assertEquals("FAILED", runBlocking { db.dao().outboxMessage("unc-health-lock-1")?.state })
+            assertTrue(settings.dismissedConfirmationWarnings.isEmpty())
+            var tries = 0
+            while (texts(activity).any { it == "Já conferi" } && tries++ < 40) {
+                Thread.sleep(25)
+                settle()
+            }
+            activity.doesNotShow("Já conferi", warning)
+        } finally {
+            settings.clearLocalData()
+        }
+    }
+
+    @Test
+    fun `Funcionamento Ja conferi respects maintenance lock and preserves newly arrived warning`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = MessagingSettings(context)
+        val warningJoao =
+            "A resposta da corrida de João já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+        val warningMaria =
+            "A resposta da corrida de Maria já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+        val joaoAt = 1_700_000_001_000L
+        val mariaAt = 1_700_000_002_000L
+        fun ShellTestActivity.jaConferiButton(): SemanticsNode =
+            roots(this).asReversed().flatMap { it.walk().toList() }.first { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.walk().any { child ->
+                        child.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Já conferi" }
+                    }
+            }
+        try {
+            settings.clearLocalData()
+            settings.recordDismissedConfirmationWarning(warningJoao, joaoAt)
+
+            val activity = launch(AppNavigationState().navigate(Destination.InstalacaoItem(InstallItem.FUNCIONAMENTO)))
+            activity.shows("Último aviso do robô", warningJoao, "Já conferi")
+
+            val enteredMaintenance = CompletableDeferred<Unit>()
+            val releaseMaintenance = CompletableDeferred<Unit>()
+            val maintenanceJob = CoroutineScope(Dispatchers.IO).launch {
+                DataMaintenanceLock.withMaintenance {
+                    enteredMaintenance.complete(Unit)
+                    releaseMaintenance.await()
+                }
+            }
+            try {
+                runBlocking { enteredMaintenance.await() }
+                check(activity.jaConferiButton().config[SemanticsActions.OnClick].action!!.invoke())
+                settle()
+                activity.shows("Não foi possível marcar como conferido agora. Tente novamente.")
+                assertEquals(
+                    listOf(DismissedConfirmationWarning(warningJoao, joaoAt)),
+                    settings.dismissedConfirmationWarnings,
+                )
+            } finally {
+                releaseMaintenance.complete(Unit)
+                runBlocking { maintenanceJob.join() }
+            }
+
+            // Aviso de Maria chega depois do render (só João está exibido na tela): tocar "Já conferi" preserva Maria.
+            val displayedButton = activity.jaConferiButton()
+            settings.recordDismissedConfirmationWarning(warningMaria, mariaAt)
+            check(displayedButton.config[SemanticsActions.OnClick].action!!.invoke())
+            settle()
+
+            activity.shows("Avisos de confirmação marcados como conferidos. Nada foi reenviado.", warningMaria)
+            activity.doesNotShow(warningJoao)
+            assertEquals(
+                listOf(DismissedConfirmationWarning(warningMaria, mariaAt)),
+                settings.dismissedConfirmationWarnings,
+            )
+        } finally {
+            settings.clearLocalData()
+        }
+    }
+
+    @Test
+    fun `step 1 Liberar blocks rapid double tap within 800ms and unlocks after DOUBLE_TAP_GUARD_MS`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val previousLauncher = settingsActivityLauncher
+        val previousDirect = directBatteryExemptionEnabled
+        var launched = 0
+        try {
+            context.getSharedPreferences(PREFS_BATERIA, Context.MODE_PRIVATE).edit().clear().commit()
+            val powerManager = context.getSystemService(PowerManager::class.java)
+            shadowOf(powerManager).setIgnoringBatteryOptimizations(context.packageName, false)
+            directBatteryExemptionEnabled = { false }
+            settingsActivityLauncher = { _, _ -> launched++ }
+
+            val activity = launch(AppNavigationState().navigate(Destination.Bateria))
+            activity.shows("Passo 1 de 3", "Liberar")
+
+            activity.click("Liberar")
+            assertEquals("primeiro toque em Liberar deve abrir os ajustes", 1, launched)
+
+            activity.click("Liberar")
+            assertEquals("segundo toque rápido em Liberar dentro de 800ms deve ser bloqueado", 1, launched)
+
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DOUBLE_TAP_GUARD_MS))
+            activity.click("Liberar")
+            assertEquals("toque em Liberar após DOUBLE_TAP_GUARD_MS deve liberar", 2, launched)
+        } finally {
+            settingsActivityLauncher = previousLauncher
+            directBatteryExemptionEnabled = previousDirect
+        }
+    }
+
+    @Test
+    fun `step 2 Abrir ajuste blocks rapid double tap within 800ms and unlocks after DOUBLE_TAP_GUARD_MS`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val previousLauncher = settingsActivityLauncher
+        val previousManufacturer = bateriaManufacturerProvider
+        var launched = 0
+        try {
+            context.getSharedPreferences(PREFS_BATERIA, Context.MODE_PRIVATE).edit().clear().commit()
+            val powerManager = context.getSystemService(PowerManager::class.java)
+            shadowOf(powerManager).setIgnoringBatteryOptimizations(context.packageName, true)
+            bateriaManufacturerProvider = { "Google" }
+            settingsActivityLauncher = { _, _ -> launched++ }
+
+            val activity = launch(AppNavigationState().navigate(Destination.Bateria))
+            activity.shows("Passo 2 de 3", "Abrir ajuste")
+
+            activity.click("Abrir ajuste")
+            assertEquals("primeiro toque em Abrir ajuste deve tentar abrir", 1, launched)
+
+            activity.click("Abrir ajuste")
+            assertEquals("segundo toque rápido em Abrir ajuste dentro de 800ms deve ser bloqueado", 1, launched)
+
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DOUBLE_TAP_GUARD_MS))
+            activity.click("Abrir ajuste")
+            assertEquals("toque em Abrir ajuste após DOUBLE_TAP_GUARD_MS deve liberar", 2, launched)
+        } finally {
+            settingsActivityLauncher = previousLauncher
+            bateriaManufacturerProvider = previousManufacturer
+        }
+    }
+
+    @Test
+    fun `step 2 Abrir de novo has independent guard from Abrir ajuste and blocks rapid double tap within 800ms`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val previousLauncher = settingsActivityLauncher
+        val previousManufacturer = bateriaManufacturerProvider
+        var launched = 0
+        try {
+            context.getSharedPreferences(PREFS_BATERIA, Context.MODE_PRIVATE).edit().clear().commit()
+            val powerManager = context.getSystemService(PowerManager::class.java)
+            shadowOf(powerManager).setIgnoringBatteryOptimizations(context.packageName, true)
+            bateriaManufacturerProvider = { "Google" }
+            settingsActivityLauncher = { _, _ ->
+                launched++
+                throw SecurityException("bloqueado pela ROM")
+            }
+
+            val activity = launch(AppNavigationState().navigate(Destination.Bateria))
+            activity.shows("Passo 2 de 3", "Abrir ajuste")
+
+            activity.click("Abrir ajuste")
+            assertEquals("toque em Abrir ajuste deve disparar uma tentativa", 1, launched)
+            activity.shows(ERRO_ABRIR_AJUSTE_BATERIA, "Já fiz", "Abrir de novo")
+
+            // Apenas 300ms se passaram desde Abrir ajuste; o guarda de Abrir de novo deve ser independente.
+            activity.click("Abrir de novo")
+            assertEquals("Abrir de novo não pode ficar bloqueado pelo guarda de Abrir ajuste", 2, launched)
+
+            activity.click("Abrir de novo")
+            assertEquals("segundo toque rápido em Abrir de novo dentro de 800ms deve ser bloqueado", 2, launched)
+
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DOUBLE_TAP_GUARD_MS))
+            activity.click("Abrir de novo")
+            assertEquals("toque em Abrir de novo após DOUBLE_TAP_GUARD_MS deve liberar", 3, launched)
+        } finally {
+            settingsActivityLauncher = previousLauncher
+            bateriaManufacturerProvider = previousManufacturer
+        }
+    }
+}

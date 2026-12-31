@@ -1,0 +1,435 @@
+package com.barberflow.app.messaging
+
+import android.content.Context
+import android.os.Looper
+import com.barberflow.app.data.DataMaintenanceLock
+
+/**
+ * O que o vigia, o aviso e o contador de "parou sem avisar" precisam lembrar entre execuções (o processo pode morrer
+ * a qualquer hora). Fica num arquivo próprio, "robot_watch", separado do "messaging_safety": nada daqui entra na
+ * trava de segurança do robô, e apagar os dados locais do robô não apaga o histórico de quedas.
+ *
+ * Tudo é gravado com apply(): são marcas informativas, algumas gravadas na thread principal, e um commit() bloqueante
+ * aqui já travou a suíte inteira uma vez (16/12/2026). Leitura no mesmo processo enxerga o valor na hora. Exceções:
+ * [markPauseReleasedAndAlive], [markOwnerResumed] e [recordOwnSpeechCutoff] (sempre `commit()` para garantir disco),
+ * e [connectHeartbeat] (usa `apply()` na Main thread e `commit()` fora dela).
+ */
+internal class RobotWatchState(context: Context, private val now: () -> Long = System::currentTimeMillis) {
+    private val preferences = (context.applicationContext ?: context).getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    /** O ouvinte estava conectado da última vez que alguém soube dele. Só `onListenerConnected` liga e só `onListenerDisconnected`/`onDestroy` desligam. */
+    var lastKnownConnected: Boolean
+        get() = preferences.getBoolean(KEY_LAST_CONNECTED, false)
+        set(value) = preferences.edit().putBoolean(KEY_LAST_CONNECTED, value).apply()
+
+    /** Quantas execuções seguidas do vigia encontraram o ouvinte desconectado (já com a permissão concedida). */
+    var disconnectedStrikes: Int
+        get() = preferences.getInt(KEY_STRIKES, 0)
+        set(value) = preferences.edit().putInt(KEY_STRIKES, value.coerceAtLeast(0)).apply()
+
+    /** Hora de relógio da próxima execução do vigia, para a abertura do app não empurrar o alarme para a frente toda vez. */
+    var nextTickAt: Long
+        get() = preferences.getLong(KEY_NEXT_TICK, 0L)
+        set(value) = preferences.edit().putLong(KEY_NEXT_TICK, value).apply()
+
+    /** Quantas vezes o app já pediu a permissão de notificação (o Android para de perguntar depois de dois "não"). */
+    var permissionRequests: Int
+        get() = preferences.getInt(KEY_PERMISSION_REQUESTS, 0)
+        set(value) = preferences.edit().putInt(KEY_PERMISSION_REQUESTS, value.coerceAtLeast(0)).apply()
+
+    /** Qual aviso está na tela agora (para tocar uma vez só por parada). `null` = nenhum. */
+    var activeAlertKind: String?
+        get() = preferences.getString(KEY_ACTIVE_KIND, null)
+        set(value) {
+            val editor = preferences.edit()
+            if (value == null) editor.remove(KEY_ACTIVE_KIND) else editor.putString(KEY_ACTIVE_KIND, value)
+            editor.apply()
+        }
+
+    /** Para a pausa da hora: a hora de volta que o aviso ativo anunciou (uma pausa nova com outra hora é outro aviso). */
+    var activeAlertResumeAt: Long
+        get() = preferences.getLong(KEY_ACTIVE_RESUME_AT, 0L)
+        set(value) = preferences.edit().putLong(KEY_ACTIVE_RESUME_AT, value).apply()
+
+    /** Quando foi o último aviso COM som (a guarda de 30 minutos). */
+    var lastSoundAt: Long
+        get() = preferences.getLong(KEY_LAST_SOUND_AT, 0L)
+        set(value) = preferences.edit().putLong(KEY_LAST_SOUND_AT, value).apply()
+
+    var lastVersionCode: Int
+        get() = preferences.getInt(KEY_VERSION_CODE, -1)
+        set(value) = preferences.edit().putInt(KEY_VERSION_CODE, value).apply()
+
+    var lastBootCount: Int
+        get() = preferences.getInt(KEY_BOOT_COUNT, -1)
+        set(value) = preferences.edit().putInt(KEY_BOOT_COUNT, value).apply()
+
+    val stoppedWithoutWarning: StoppedWithoutWarningCounts
+        get() = StoppedWithoutWarningCounts(
+            total = preferences.getInt(KEY_STOPPED_TOTAL, 0),
+            withKeepAlive = preferences.getInt(KEY_STOPPED_WITH_FGS, 0),
+            withoutKeepAlive = preferences.getInt(KEY_STOPPED_WITHOUT_FGS, 0),
+            lastAt = preferences.getLong(KEY_STOPPED_LAST_AT, 0L),
+        )
+
+    fun recordStoppedWithoutWarning(at: Long, keepAliveOn: Boolean) {
+        val current = stoppedWithoutWarning
+        preferences.edit()
+            .putInt(KEY_STOPPED_TOTAL, current.total + 1)
+            .putInt(KEY_STOPPED_WITH_FGS, current.withKeepAlive + if (keepAliveOn) 1 else 0)
+            .putInt(KEY_STOPPED_WITHOUT_FGS, current.withoutKeepAlive + if (keepAliveOn) 0 else 1)
+            .putLong(KEY_STOPPED_LAST_AT, at)
+            .apply()
+    }
+
+    /** Por que o Android recusou o modo "robô ligado" da última vez (a próxima abertura do app tenta de novo). */
+    val keepAliveFailure: String?
+        get() = preferences.getString(KEY_FGS_FAILURE, null)
+
+    val keepAliveFailureAt: Long get() = preferences.getLong(KEY_FGS_FAILURE_AT, 0L)
+
+    /** Grava a falha. Devolve `false` se o mesmo motivo já estava registrado (evita tocar no disco e repetir o log a cada rodada). */
+    fun recordKeepAliveFailure(reason: String): Boolean {
+        val trimmed = reason.take(MAX_REASON)
+        // Recusa repetida com o mesmo motivo (ex.: vigia tentando a cada rodada): não regrava o registro toda vez.
+        if (keepAliveFailure == trimmed && preferences.contains(KEY_FGS_FAILURE_AT)) return false
+        preferences.edit()
+            .putString(KEY_FGS_FAILURE, trimmed)
+            .putLong(KEY_FGS_FAILURE_AT, now())
+            .apply()
+        return true
+    }
+
+    fun clearKeepAliveFailure() {
+        if (!preferences.contains(KEY_FGS_FAILURE) && !preferences.contains(KEY_FGS_FAILURE_AT)) return
+        preferences.edit().remove(KEY_FGS_FAILURE).remove(KEY_FGS_FAILURE_AT).apply()
+    }
+
+    /** O modo "robô ligado" parou por falta de licença (só licença: permite rodar o vigia e religá-lo ao corrigir a data, mesmo sem aviso na bandeja). */
+    var keepAliveStoppedForLicense: Boolean
+        get() = preferences.getBoolean(KEY_STOPPED_FOR_LICENSE, false)
+        set(value) {
+            if (keepAliveStoppedForLicense == value) return
+            preferences.edit().putBoolean(KEY_STOPPED_FOR_LICENSE, value).apply()
+        }
+
+    /** O Android recusou ligar o modo "robô ligado" (ex.: segundo plano no reinício): o vigia e a mudança de hora tentam de novo até um início ser aceito. */
+    var keepAliveStartRefused: Boolean
+        get() = preferences.getBoolean(KEY_START_REFUSED, false)
+        set(value) {
+            if (keepAliveStartRefused == value) return
+            preferences.edit().putBoolean(KEY_START_REFUSED, value).apply()
+        }
+
+    /** Último sinal de vida do ouvinte (gravado no máx. 1x/min, ou na conexão/desconexão). 0 = nunca gravado. */
+    var lastAliveAt: Long
+        get() = preferences.getLong(KEY_LAST_ALIVE_AT, 0L)
+        set(value) = preferences.edit().putLong(KEY_LAST_ALIVE_AT, value.coerceAtLeast(0L)).apply()
+
+    /** Início da última janela de cegueira detectada na reconexão (`lastAliveAt` anterior). 0 = sem janela. */
+    var blindFrom: Long
+        get() = preferences.getLong(KEY_BLIND_FROM, 0L)
+        set(value) = preferences.edit().putLong(KEY_BLIND_FROM, value.coerceAtLeast(0L)).apply()
+
+    /** Fim da última janela de cegueira detectada na reconexão (hora em que o ouvinte voltou). 0 = sem janela. */
+    var blindUntil: Long
+        get() = preferences.getLong(KEY_BLIND_UNTIL, 0L)
+        set(value) = preferences.edit().putLong(KEY_BLIND_UNTIL, value.coerceAtLeast(0L)).apply()
+
+    /**
+     * Primeira reconexão da janela de cegueira atual. Numa janela juntada (2ª queda antes de a 1ª vencer) `blindUntil` anda para
+     * a última reconexão e esta fica na primeira: o robô enxergou nesse intervalo, e o que ele viu e não chegou a gravar ainda
+     * nasceu no escuro. 0 = sem registro (janela de uma queda só, ou gravada por versão anterior): vale `blindUntil`.
+     */
+    var blindResumeAt: Long
+        get() = preferences.getLong(KEY_BLIND_RESUME_AT, 0L)
+        set(value) = preferences.edit().putLong(KEY_BLIND_RESUME_AT, value.coerceAtLeast(0L)).apply()
+
+    /** Duração (ms) da última parada medida pela janela de cegueira. */
+    val lastBlindDurationMs: Long
+        get() = preferences.getLong(KEY_BLIND_LAST_DURATION_MS, 0L)
+
+    /** Quantas janelas de cegueira foram registradas neste aparelho. */
+    val blindWindowCount: Int
+        get() = preferences.getInt(KEY_BLIND_COUNT, 0)
+
+    /** Soma das durações (ms) das janelas de cegueira registradas neste aparelho. */
+    val blindTotalDurationMs: Long
+        get() = preferences.getLong(KEY_BLIND_TOTAL_MS, 0L)
+
+    /** Maior duração (ms) de uma janela de cegueira registrada neste aparelho. */
+    val maxBlindDurationMs: Long
+        get() = preferences.getLong(KEY_BLIND_MAX_MS, 0L)
+
+    /**
+     * Grava o sinal de vida (`lastAliveAt`). Sem [force], grava no máximo 1x por minuto
+     * ([OperationalEventAge.HEARTBEAT_MIN_INTERVAL_MS]). Devolve `true` se gravou agora.
+     *
+     * Sem [at], o relógio é lido DENTRO da trava, junto da gravação. Um horário lido antes e gravado depois (a thread do vigia perde a
+     * vez) pode passar por cima da liberação de uma pausa que aconteceu no meio e puxar o sinal de vida de volta para dentro dela
+     * (caça K2a). Quem tem um horário próprio e já decidido (teste, desconexão, transição da pausa) o passa em [at].
+     */
+    fun recordAlive(at: Long? = null, force: Boolean = false): Boolean = synchronized(BLIND_LOCK) {
+        val stamp = at ?: now()
+        if (stamp <= 0L) return@synchronized false
+        val previous = lastAliveAt
+        if (!force && previous > 0L && stamp >= previous && stamp - previous < OperationalEventAge.HEARTBEAT_MIN_INTERVAL_MS) {
+            return@synchronized false
+        }
+        preferences.edit().putLong(KEY_LAST_ALIVE_AT, stamp).apply()
+        true
+    }
+
+    /**
+     * Chamado em `onListenerConnected` antes da varredura:
+     * - Se havia janela expirada (`at - blindUntil > 60 min`), limpa.
+     * - Se [openWindow] (robô ligado e sem pausa geral) e `lastAliveAt > 0 && at > lastAliveAt`, abre `blindFrom..blindUntil`
+     *   e registra a duração da parada. Se `!openWindow`, não abre janela (e limpa qualquer janela aberta).
+     * - Em seguida grava o sinal de vida (`lastAliveAt = at`), mesmo com o robô desligado/pausado.
+     * Devolve `true` se abriu uma janela de cegueira agora.
+     *
+     * Sem [at], o relógio é lido DENTRO da trava, junto da gravação (caça K3a, como [recordAlive] na K2a): um horário lido antes e
+     * gravado depois pode passar por cima da liberação de uma pausa que aconteceu no meio. Quem decide [openWindow] a partir de
+     * `paused` usa [recordListenerConnected], que segura a trava da pausa nas duas coisas.
+     */
+    fun onListenerConnectedHeartbeat(at: Long? = null, openWindow: Boolean = true): Boolean =
+        connectHeartbeat(at, openWindow).opened
+
+    /** Como [onListenerConnectedHeartbeat], mas devolve também o horário gravado (o que a janela e o diário usam). */
+    fun connectHeartbeat(at: Long? = null, openWindow: Boolean = true): ListenerHeartbeat = synchronized(BLIND_LOCK) {
+        val at = at ?: now()
+        if (at <= 0L) return@synchronized ListenerHeartbeat(opened = false, at = at)
+        val previousAlive = lastAliveAt
+        val existingUntil = blindUntil
+        val editor = preferences.edit()
+        var opened = false
+        val existingExpired = isBlindWindowStale(existingUntil, at)
+        if (existingExpired) {
+            editor.putLong(KEY_BLIND_FROM, 0L).putLong(KEY_BLIND_UNTIL, 0L).putLong(KEY_BLIND_RESUME_AT, 0L)
+        }
+        // Nova queda com a janela anterior ainda válida (ex.: o fabricante mata o processo de novo logo depois de voltar):
+        // JUNTA as janelas em vez de substituir, para não perder quem escreveu na primeira parada. O trecho em que o robô
+        // enxergava entre as duas não pesa: ali as mensagens já foram vistas, e "nasceu no escuro" exige nunca vista.
+        // EXCEÇÃO: uma janela que terminou ANTES do fim de uma pausa por limite (barreira) nunca se junta a uma queda posterior. A
+        // janela é um intervalo só, então juntar engoliria o tempo pausado, e o que chegou nele (sem gravar em inbound_events) seria
+        // respondido. Um sinal de vida depois da pausa não prova nada: o ouvinte pode ter caído e voltado dentro dela.
+        val pauseBetween = mergeBarrierAt.let { it > 0L && existingUntil < it }
+        val existingFrom = if (existingUntil > 0L && !existingExpired && !pauseBetween) blindFrom else 0L
+        if (!openWindow) {
+            editor.putLong(KEY_BLIND_FROM, 0L).putLong(KEY_BLIND_UNTIL, 0L).putLong(KEY_BLIND_RESUME_AT, 0L)
+        } else if (previousAlive > 0L && at > previousAlive) {
+            val durationMs = at - previousAlive
+            val nextCount = preferences.getInt(KEY_BLIND_COUNT, 0) + 1
+            val nextTotal = preferences.getLong(KEY_BLIND_TOTAL_MS, 0L) + durationMs
+            val nextMax = maxOf(preferences.getLong(KEY_BLIND_MAX_MS, 0L), durationMs)
+            // Janela juntada: a 1ª reconexão (a gravada, ou o fim da janela anterior se ela veio de versão sem o registro).
+            val resumedAt = if (existingFrom > 0L) {
+                blindResumeAt.takeIf { it in 1 until existingUntil } ?: existingUntil
+            } else {
+                at
+            }
+            val nextUntil = if (existingFrom > 0L) maxOf(existingUntil, at) else at
+            editor.putLong(KEY_BLIND_FROM, if (existingFrom > 0L) minOf(existingFrom, previousAlive) else previousAlive)
+                .putLong(KEY_BLIND_UNTIL, nextUntil)
+                .putLong(KEY_BLIND_RESUME_AT, resumedAt)
+                .putLong(KEY_BLIND_LAST_DURATION_MS, durationMs)
+                .putInt(KEY_BLIND_COUNT, nextCount)
+                .putLong(KEY_BLIND_TOTAL_MS, nextTotal)
+                .putLong(KEY_BLIND_MAX_MS, nextMax)
+            opened = true
+        }
+        editor.putLong(KEY_LAST_ALIVE_AT, at)
+        if (Looper.myLooper() == Looper.getMainLooper()) editor.apply() else editor.commit()
+        ListenerHeartbeat(opened = opened, at = at)
+    }
+
+    // Janela gravada com o relógio adiantado é limpa quando ele volta, para não "acordar" horas depois.
+    private fun isBlindWindowStale(until: Long, at: Long): Boolean =
+        until > 0L && at > 0L &&
+            (at - until > OperationalEventAge.BLIND_ANSWER_LIMIT_MS || until - at > FUTURE_GENERATION_TOLERANCE_MS)
+
+    /**
+     * Limpa a janela se venceu (60 min depois de `blindUntil`) ou se o fim ficou no futuro além da tolerância, e puxa
+     * `lastAliveAt` para o instante lido sob a trava se ficou no futuro além da tolerância (num único `apply()`).
+     * Sem [at], o relógio é lido DENTRO da trava (como [recordAlive] e [connectHeartbeat]). Devolve `true` se limpou a janela.
+     */
+    fun clearBlindWindowIfExpired(at: Long? = null): Boolean = synchronized(BLIND_LOCK) {
+        val stamp = at ?: now()
+        if (stamp <= 0L) return@synchronized false
+        val until = blindUntil
+        val staleWindow = isBlindWindowStale(until, stamp)
+        val staleAlive = lastAliveAt > 0L && stamp > 0L && lastAliveAt - stamp > FUTURE_GENERATION_TOLERANCE_MS
+        if (!staleWindow && !staleAlive) return@synchronized false
+        val editor = preferences.edit()
+        if (staleWindow) {
+            editor.putLong(KEY_BLIND_FROM, 0L).putLong(KEY_BLIND_UNTIL, 0L).putLong(KEY_BLIND_RESUME_AT, 0L)
+        }
+        if (staleAlive) {
+            editor.putLong(KEY_LAST_ALIVE_AT, stamp)
+        }
+        editor.apply()
+        staleWindow
+    }
+
+    /** Devolve a janela `(blindFrom, blindUntil)` ativa em [at], limpando-a em disco se venceu ou ficou no futuro. */
+    fun activeBlindWindow(at: Long = now()): Pair<Long, Long> = synchronized(BLIND_LOCK) {
+        val from = blindFrom
+        val until = blindUntil
+        if (isBlindWindowStale(until, at)) {
+            preferences.edit().putLong(KEY_BLIND_FROM, 0L).putLong(KEY_BLIND_UNTIL, 0L).putLong(KEY_BLIND_RESUME_AT, 0L).apply()
+            return@synchronized 0L to 0L
+        }
+        if (OperationalEventAge.blindWindowActive(from, until, at)) from to until else 0L to 0L
+    }
+
+    /** Primeira reconexão da janela ativa em [at] (ver [blindResumeAt]); `blindUntil` quando não há registro; 0 sem janela, limpando-a em disco se venceu ou ficou no futuro além da tolerância. */
+    fun activeBlindResumeAt(at: Long = now()): Long = synchronized(BLIND_LOCK) {
+        val from = blindFrom
+        val until = blindUntil
+        if (isBlindWindowStale(until, at)) {
+            preferences.edit().putLong(KEY_BLIND_FROM, 0L).putLong(KEY_BLIND_UNTIL, 0L).putLong(KEY_BLIND_RESUME_AT, 0L).apply()
+            return@synchronized 0L
+        }
+        if (!OperationalEventAge.blindWindowActive(from, until, at)) return@synchronized 0L
+        blindResumeAt.takeIf { it in from..until } ?: until
+    }
+
+    /**
+     * Fim de uma pausa do robô que NÃO foi a da dona (a do limite por hora, que vence sozinha). Uma janela de cegueira que terminou
+     * ANTES dele NUNCA se junta a uma queda posterior (a janela é um intervalo só: juntar engoliria o tempo pausado, e o que chegou
+     * nele é da pausa, nunca se responde). Ela segue intacta, e seus chats seguem respondidos, enquanto nenhuma queda nova vier; se
+     * vier, é substituída (limite aceito: os chats da queda anterior ainda na fila se perdem, direção segura). [clearBlindWindow]
+     * zera a barreira junto: sem janela não há o que juntar.
+     */
+    fun markPauseReleased(at: Long) = synchronized(BLIND_LOCK) {
+        if (at > mergeBarrierAt) preferences.edit().putLong(KEY_BLIND_MERGE_BARRIER_AT, at).apply()
+    }
+
+    /**
+     * Fim de uma pausa do limite por hora, em UMA gravação: a barreira de junção ([markPauseReleased]) e o sinal de vida puxado para o
+     * fim da pausa (só se já havia um sinal de vida, e nunca para trás). `commit()` e não `apply()`: quem chama grava `paused = false`
+     * DEPOIS desta gravação, e só pode fazê-lo se ela chegou ao disco. Um processo que morre entre as duas deixa o robô pausado e a
+     * liberação roda de novo; rodar duas vezes não muda nada (a barreira e o sinal de vida só crescem). Devolve `true` se gravou
+     * (ou se nada havia a mudar) e `false` se o disco recusou: nesse caso nada foi gravado e a pausa não deve ser liberada.
+     */
+    fun markPauseReleasedAndAlive(at: Long): Boolean = synchronized(BLIND_LOCK) {
+        if (at <= 0L) return@synchronized true
+        val editor = preferences.edit()
+        if (at > mergeBarrierAt) editor.putLong(KEY_BLIND_MERGE_BARRIER_AT, at)
+        val alive = lastAliveAt
+        if (alive > 0L && at > alive) editor.putLong(KEY_LAST_ALIVE_AT, at)
+        editor.commit()
+    }
+
+    /**
+     * A dona religa o robô: esquece a janela de cegueira ([clearBlindWindow]) e traz o sinal de vida para [at] (só se já havia
+     * um), em UMA gravação. `commit()` pela mesma razão de [markPauseReleasedAndAlive]: quem chama só grava `paused = false` se
+     * esta chegou ao disco.
+     */
+    fun markOwnerResumed(at: Long): Boolean = synchronized(BLIND_LOCK) {
+        val editor = preferences.edit().putLong(KEY_BLIND_FROM, 0L).putLong(KEY_BLIND_UNTIL, 0L).putLong(KEY_BLIND_RESUME_AT, 0L)
+            .putLong(KEY_BLIND_MERGE_BARRIER_AT, 0L)
+        if (at > 0L && lastAliveAt > 0L) editor.putLong(KEY_LAST_ALIVE_AT, at)
+        editor.commit()
+    }
+
+    private val mergeBarrierAt: Long
+        get() = preferences.getLong(KEY_BLIND_MERGE_BARRIER_AT, 0L)
+
+    /** Limpa a janela de cegueira sem apagar `lastAliveAt` nem o histórico de paradas. */
+    fun clearBlindWindow() = synchronized(BLIND_LOCK) {
+        preferences.edit().putLong(KEY_BLIND_FROM, 0L).putLong(KEY_BLIND_UNTIL, 0L).putLong(KEY_BLIND_RESUME_AT, 0L)
+            .putLong(KEY_BLIND_MERGE_BARRIER_AT, 0L).apply()
+    }
+
+    /**
+     * Hora da última restauração ou limpeza total que esvaziou `outbox`. Falas próprias anteriores não podem ser
+     * distinguidas de ecos do robô em conversas novas (`automationSince = 0`). Usa `commit()` (fora da thread
+     * principal) para sobreviver a fechar o app; fica em "robot_watch" para sobreviver à limpeza de "messaging_safety".
+     */
+    fun recordOwnSpeechCutoff(at: Long): Boolean = synchronized(CUTOFF_LOCK) {
+        val stamp = at.coerceAtLeast(0L)
+        if (stamp <= 0L) {
+            preferences.edit().remove(KEY_OWN_SPEECH_CUTOFF_AT).commit()
+        } else {
+            preferences.edit().putLong(KEY_OWN_SPEECH_CUTOFF_AT, stamp).commit()
+        }
+    }
+
+    /**
+     * Corte de fala própria ativo em [at], ou 0 se não há corte, se venceu, ou se ficou no futuro além de
+     * [FUTURE_GENERATION_TOLERANCE_MS] (relógio adiantado corrigido: remove do disco para não voltar a valer depois).
+     */
+    fun activeOwnSpeechCutoff(at: Long = now()): Long = synchronized(CUTOFF_LOCK) {
+        val cutoff = preferences.getLong(KEY_OWN_SPEECH_CUTOFF_AT, 0L)
+        if (cutoff <= 0L) return@synchronized 0L
+        if (at > 0L && (at - cutoff > OWN_SPEECH_CUTOFF_MAX_AGE_MS || cutoff - at > FUTURE_GENERATION_TOLERANCE_MS)) {
+            preferences.edit().remove(KEY_OWN_SPEECH_CUTOFF_AT).apply()
+            return@synchronized 0L
+        }
+        cutoff
+    }
+
+    private companion object {
+        val BLIND_LOCK = Any()
+        val CUTOFF_LOCK = Any()
+        const val FILE = "robot_watch"
+        const val OWN_SPEECH_CUTOFF_MAX_AGE_MS = OperationalEventAge.OWN_OBSERVABLE_MS + OperationalEventAge.BLIND_ANSWER_LIMIT_MS
+        const val MAX_REASON = 300
+        const val KEY_LAST_CONNECTED = "listener_last_known_connected"
+        const val KEY_STRIKES = "watchdog_disconnected_strikes"
+        const val KEY_NEXT_TICK = "watchdog_next_tick_at"
+        const val KEY_PERMISSION_REQUESTS = "alerts_permission_requests"
+        const val KEY_ACTIVE_KIND = "alert_active_kind"
+        const val KEY_ACTIVE_RESUME_AT = "alert_active_resume_at"
+        const val KEY_LAST_SOUND_AT = "alert_last_sound_at"
+        const val KEY_VERSION_CODE = "last_version_code"
+        const val KEY_BOOT_COUNT = "last_boot_count"
+        const val KEY_STOPPED_TOTAL = "parada_sem_aviso"
+        const val KEY_STOPPED_WITH_FGS = "parada_sem_aviso_com_modo_ligado"
+        const val KEY_STOPPED_WITHOUT_FGS = "parada_sem_aviso_sem_modo_ligado"
+        const val KEY_STOPPED_LAST_AT = "parada_sem_aviso_ultima"
+        const val KEY_FGS_FAILURE = "keepalive_failure"
+        const val KEY_FGS_FAILURE_AT = "keepalive_failure_at"
+        const val KEY_STOPPED_FOR_LICENSE = "keepalive_stopped_for_license"
+        const val KEY_START_REFUSED = "keepalive_start_refused"
+        const val KEY_LAST_ALIVE_AT = "listener_last_alive_at"
+        const val KEY_BLIND_FROM = "blind_window_from"
+        const val KEY_BLIND_UNTIL = "blind_window_until"
+        const val KEY_BLIND_RESUME_AT = "blind_window_resume_at"
+        const val KEY_BLIND_MERGE_BARRIER_AT = "blind_window_merge_barrier_at"
+        const val KEY_BLIND_LAST_DURATION_MS = "blind_last_duration_ms"
+        const val KEY_BLIND_COUNT = "blind_window_count"
+        const val KEY_BLIND_TOTAL_MS = "blind_total_duration_ms"
+        const val KEY_BLIND_MAX_MS = "blind_max_duration_ms"
+        const val KEY_OWN_SPEECH_CUTOFF_AT = "outbox_cleared_own_cutoff_at"
+    }
+}
+
+/** O que a reconexão do ouvinte gravou: se abriu uma janela de cegueira e o horário (`lastAliveAt`) que ela usou. */
+internal data class ListenerHeartbeat(val opened: Boolean, val at: Long)
+
+/**
+ * Reconexão do ouvinte: decide se abre a janela de cegueira (robô ligado e sem pausa geral) e grava o sinal de vida, tudo sob a
+ * trava operacional, a MESMA que a pausa e a liberação da pausa seguram (caça K3a). Antes a decisão ficava solta: uma pausa por
+ * limite liberada entre a leitura de `paused` e a gravação deixava o sinal de vida voltar para dentro dela, e uma pausa que começava
+ * ali deixava a janela terminar depois do início da pausa. A ordem das travas é sempre operacional -> `BLIND_LOCK` (a liberação e o
+ * setter de `paused` já a seguem), então não há espera circular. Ler `paused` primeiro libera uma pausa vencida (puxa o sinal de
+ * vida e a barreira para o fim dela); o relógio é lido depois, dentro da trava do sinal de vida.
+ */
+internal fun recordListenerConnected(settings: MessagingSettings, state: RobotWatchState): ListenerHeartbeat {
+    if (DataMaintenanceLock.isMaintenanceActive) return ListenerHeartbeat(opened = false, at = 0L)
+    return settings.underOperationalLock {
+        if (DataMaintenanceLock.isMaintenanceActive) return@underOperationalLock ListenerHeartbeat(opened = false, at = 0L)
+        val openWindow = settings.operationalEnabled && !settings.paused
+        state.connectHeartbeat(openWindow = openWindow)
+    }
+}
+
+/** "Parou sem avisar": quantas vezes o processo morreu com o robô conectado e ligado. */
+internal data class StoppedWithoutWarningCounts(
+    val total: Int = 0,
+    val withKeepAlive: Int = 0,
+    val withoutKeepAlive: Int = 0,
+    val lastAt: Long = 0L,
+)

@@ -1,0 +1,785 @@
+package com.barberflow.licensetool
+
+import java.io.File
+import java.io.FileInputStream
+import java.net.URI
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.interfaces.ECPublicKey
+import java.security.spec.X509EncodedKeySpec
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Base64
+import java.util.Locale
+
+/** Metadados lidos do `output-metadata.json` produzido pelo Android Gradle Plugin. */
+data class ApkMetadata(
+    val applicationId: String,
+    val versionCode: Int,
+    val versionName: String,
+)
+
+/** Campos exatos do payload assinado de um manifesto de atualização. */
+data class UpdateManifestPayload(
+    val packageName: String,
+    val versionCode: Int,
+    val versionName: String,
+    val issuedAt: Long,
+    val expiresAt: Long,
+    val downloadUrl: String,
+    val sha256: String,
+)
+
+data class UpdateManifestRequest(
+    val apkFile: File,
+    val metadataFile: File,
+    val downloadUrl: String,
+    val outputFile: File,
+    val validityDays: Int = UpdateManifestPublisher.DEFAULT_VALIDITY_DAYS,
+    val previousManifestFile: File? = null,
+    val expectedPublicKeyBase64: String? = null,
+    val channelManifestFile: File? = null,
+    val firstPublication: Boolean = false,
+)
+
+data class PublishedManifest(
+    val payload: UpdateManifestPayload,
+    val publicKeyBase64: String,
+    val outputFile: File,
+)
+
+/**
+ * Cópia das regras de validação de `UpdateConfiguration` + `UpdateVerifier` do app Android,
+ * usada para auto-conferência local ao gerar `manifest.json` sem adicionar dependência de JSON externa.
+ */
+object UpdateManifestValidator {
+    const val MAX_ENVELOPE_BYTES = 16_384
+    const val MAX_PAYLOAD_BYTES = 8_192
+    const val MIN_SIGNATURE_BYTES = 8
+    const val MAX_SIGNATURE_BYTES = 72
+    const val MAX_VALIDITY_DAYS = 180
+    const val DAY_MS = 86_400_000L
+    const val MAX_VALIDITY_MS = MAX_VALIDITY_DAYS.toLong() * DAY_MS
+
+    private val EXPECTED_OUTER_KEYS = setOf("payload", "signature")
+    private val EXPECTED_PAYLOAD_KEYS = setOf(
+        "packageName",
+        "versionCode",
+        "versionName",
+        "issuedAt",
+        "expiresAt",
+        "downloadUrl",
+        "sha256",
+    )
+    internal val VERSION_NAME_REGEX = Regex("[0-9A-Za-z][0-9A-Za-z.+_-]{0,39}")
+    internal val SHA256_REGEX = Regex("[a-f0-9]{64}")
+
+    fun parsePublicKey(publicKeyBase64: String): ECPublicKey = try {
+        require(publicKeyBase64.length in 1..1024)
+        val key = KeyFactory.getInstance("EC").generatePublic(
+            X509EncodedKeySpec(decodeCanonicalBase64(publicKeyBase64)),
+        ) as ECPublicKey
+        requireP256(key.params)
+        key
+    } catch (_: Exception) {
+        throw IllegalArgumentException("Chave pública de atualização inválida (esperado X.509 SPKI Base64 EC P-256).")
+    }
+
+    fun validateSecureHttpsUri(value: String): URI = try {
+        require(value.length in 1..2048 && value.none { it.isWhitespace() || it.code < 32 })
+        URI(value).also {
+            require(
+                it.scheme == "https" &&
+                    !it.host.isNullOrBlank() &&
+                    it.userInfo == null &&
+                    it.rawUserInfo == null &&
+                    !it.rawAuthority.orEmpty().contains('@') &&
+                    it.fragment == null &&
+                    it.rawFragment == null &&
+                    it.port in listOf(-1, 443),
+            )
+        }
+    } catch (_: Exception) {
+        throw IllegalArgumentException(
+            "URL de download inválida: use HTTPS na porta padrão (443), sem credenciais, espaços ou fragmento.",
+        )
+    }
+
+    /**
+     * Reabre o envelope JSON com a chave pública em SPKI Base64 e aplica exatamente a mesma conferência
+     * estrutural, criptográfica e temporal do `UpdateVerifier` do app.
+     */
+    fun verifyEnvelope(
+        envelope: String,
+        expectedPackageName: String,
+        publicKeyBase64: String,
+        nowMs: Long,
+    ): UpdateManifestPayload {
+        val publicKey = parsePublicKey(publicKeyBase64)
+        require(envelope.toByteArray(Charsets.UTF_8).size <= MAX_ENVELOPE_BYTES && nowMs >= 0L) {
+            "Envelope do manifesto excede o limite ou relógio inválido."
+        }
+        val outer = parseStrictObject(envelope)
+        require(outer.keys == EXPECTED_OUTER_KEYS) {
+            "Envelope do manifesto deve conter exatamente 'payload' e 'signature'."
+        }
+        val payloadBytes = decodeBase64Strict(outer.strictString("payload"), "payload", "manifesto")
+        val signatureBytes = decodeBase64Strict(outer.strictString("signature"), "signature", "manifesto")
+        require(payloadBytes.size in 1..MAX_PAYLOAD_BYTES && signatureBytes.size in MIN_SIGNATURE_BYTES..MAX_SIGNATURE_BYTES) {
+            "Tamanho de payload ou assinatura inválido."
+        }
+        // A malformed DER signature throws SignatureException instead of returning false;
+        // both mean "not signed by our key", like the app's UpdateVerifier.
+        val signatureValid = try {
+            Signature.getInstance("SHA256withECDSA").run {
+                initVerify(publicKey)
+                update(payloadBytes)
+                verify(signatureBytes)
+            }
+        } catch (_: java.security.SignatureException) {
+            false
+        }
+        require(signatureValid) { "Assinatura ECDSA do manifesto não confere com a chave pública." }
+
+        val data = parseStrictObject(payloadBytes.toString(Charsets.UTF_8))
+        require(data.keys == EXPECTED_PAYLOAD_KEYS) {
+            "Campos do payload do manifesto não correspondem ao contrato esperado."
+        }
+        val pkg = data.strictString("packageName")
+        require(pkg == expectedPackageName) { "packageName do manifesto não confere." }
+
+        val versionCodeLong = data.strictLong("versionCode")
+        require(versionCodeLong in 1L..Int.MAX_VALUE.toLong()) { "versionCode inválido no manifesto." }
+        val versionCode = versionCodeLong.toInt()
+
+        val versionName = data.strictString("versionName")
+        require(VERSION_NAME_REGEX.matches(versionName)) { "versionName inválido no manifesto." }
+
+        val issuedAt = data.strictLong("issuedAt")
+        val expiresAt = data.strictLong("expiresAt")
+        require(
+            issuedAt > 0L &&
+                expiresAt > issuedAt &&
+                expiresAt - issuedAt <= MAX_VALIDITY_MS,
+        ) { "Janela de validade do manifesto inválida (máximo $MAX_VALIDITY_DAYS dias)." }
+        require(issuedAt <= nowMs && expiresAt > nowMs) {
+            "Manifesto fora da janela de validade para o instante atual."
+        }
+
+        val downloadUrl = data.strictString("downloadUrl")
+        validateSecureHttpsUri(downloadUrl)
+
+        val sha256 = data.strictString("sha256")
+        require(SHA256_REGEX.matches(sha256)) { "SHA-256 inválido no manifesto." }
+
+        return UpdateManifestPayload(
+            packageName = pkg,
+            versionCode = versionCode,
+            versionName = versionName,
+            issuedAt = issuedAt,
+            expiresAt = expiresAt,
+            downloadUrl = downloadUrl,
+            sha256 = sha256,
+        )
+    }
+
+    /**
+     * Valida a assinatura ECDSA de um manifesto de referência (`--anterior` ou `--canal`) sem impor
+     * janela de validade temporal (um manifesto anterior publicado há meses pode já ter expirado).
+     */
+    internal fun verifyReferenceSignature(
+        envelope: String,
+        publicKey: ECPublicKey,
+        titleLabel: String,
+    ) {
+        val clean = envelope.trimStart('\uFEFF')
+        require(clean.toByteArray(Charsets.UTF_8).size <= MAX_ENVELOPE_BYTES) {
+            "Envelope do $titleLabel excede o tamanho máximo permitido."
+        }
+        val outer = parseStrictObject(clean)
+        require(outer.keys == EXPECTED_OUTER_KEYS) {
+            "Envelope do $titleLabel deve conter exatamente 'payload' e 'signature'."
+        }
+        val payloadBytes = decodeBase64Strict(outer.strictString("payload"), "payload", titleLabel)
+        val signatureBytes = decodeBase64Strict(outer.strictString("signature"), "signature", titleLabel)
+        require(payloadBytes.size in 1..MAX_PAYLOAD_BYTES && signatureBytes.size in MIN_SIGNATURE_BYTES..MAX_SIGNATURE_BYTES) {
+            "Tamanho de payload ou assinatura inválido no $titleLabel."
+        }
+        val signatureValid = try {
+            Signature.getInstance("SHA256withECDSA").run {
+                initVerify(publicKey)
+                update(payloadBytes)
+                verify(signatureBytes)
+            }
+        } catch (_: java.security.SignatureException) {
+            false
+        }
+        require(signatureValid) {
+            "Assinatura ECDSA do $titleLabel não confere com a chave pública."
+        }
+    }
+
+    /** Lê o `versionCode` de um manifesto anterior já publicado (para impedir publicar versão menor ou igual). */
+    fun readVersionCodeFromManifest(envelope: String, expectedPackageName: String? = null): Int {
+        val data = readPayloadFromManifest(envelope, expectedPackageName, "Manifesto anterior", "manifesto anterior")
+        return readStrictVersionCode(data, "manifesto anterior")
+    }
+
+    /** Lê `versionCode` e `issuedAt` de um manifesto anterior já publicado (conferindo assinatura quando [publicKeyBase64] é informada). */
+    internal fun readPreviousManifest(
+        envelope: String,
+        expectedPackageName: String? = null,
+        publicKeyBase64: String? = null,
+    ): Pair<Int, Long> {
+        val data = readPayloadFromManifest(envelope, expectedPackageName, "Manifesto anterior", "manifesto anterior", publicKeyBase64)
+        return readStrictVersionCode(data, "manifesto anterior") to readStrictIssuedAt(data, "manifesto anterior")
+    }
+
+    /** Lê o `issuedAt` do manifesto que está no canal (confere assinatura quando [publicKeyBase64] é informada e não compara `versionCode`). */
+    fun readIssuedAtFromManifest(
+        envelope: String,
+        expectedPackageName: String? = null,
+        publicKeyBase64: String? = null,
+    ): Long {
+        val data = readPayloadFromManifest(envelope, expectedPackageName, "Manifesto do canal", "manifesto do canal", publicKeyBase64)
+        return readStrictIssuedAt(data, "manifesto do canal")
+    }
+
+    private fun readPayloadFromManifest(
+        envelope: String,
+        expectedPackageName: String?,
+        titleLabel: String,
+        lowerLabel: String,
+        publicKeyBase64: String? = null,
+    ): Map<String, Any?> {
+        val clean = envelope.trimStart('\uFEFF')
+        require(clean.toByteArray(Charsets.UTF_8).size <= MAX_ENVELOPE_BYTES) {
+            "$titleLabel excede o tamanho máximo permitido."
+        }
+        val outer = parseStrictObject(clean)
+        require(outer.keys == EXPECTED_OUTER_KEYS) {
+            "$titleLabel não está no formato esperado ('payload' e 'signature')."
+        }
+        val payloadBytes = decodeBase64Strict(outer.strictString("payload"), "payload", lowerLabel)
+        require(payloadBytes.size in 1..MAX_PAYLOAD_BYTES) {
+            "Payload do $lowerLabel inválido."
+        }
+        if (publicKeyBase64 != null) {
+            val publicKey = parsePublicKey(publicKeyBase64)
+            val signatureBytes = decodeBase64Strict(outer.strictString("signature"), "signature", lowerLabel)
+            require(signatureBytes.size in MIN_SIGNATURE_BYTES..MAX_SIGNATURE_BYTES) {
+                "Tamanho de assinatura inválido no $lowerLabel."
+            }
+            val signatureValid = try {
+                Signature.getInstance("SHA256withECDSA").run {
+                    initVerify(publicKey)
+                    update(payloadBytes)
+                    verify(signatureBytes)
+                }
+            } catch (_: java.security.SignatureException) {
+                false
+            }
+            require(signatureValid) {
+                "Assinatura ECDSA do $lowerLabel não confere com a chave pública."
+            }
+        }
+        val data = parseStrictObject(payloadBytes.toString(Charsets.UTF_8))
+        if (expectedPackageName != null) {
+            val manifestPackage = data.strictString("packageName")
+            require(manifestPackage == expectedPackageName) {
+                "$titleLabel é de outro aplicativo ($manifestPackage)."
+            }
+        }
+        return data
+    }
+
+    private fun decodeBase64Strict(value: String, field: String, label: String): ByteArray = try {
+        decodeCanonicalBase64(value)
+    } catch (_: IllegalArgumentException) {
+        throw IllegalArgumentException("Campo '$field' em Base64 inválido no $label.")
+    }
+
+    internal fun decodeCanonicalBase64(value: String): ByteArray {
+        require(value.isNotEmpty() && value.length % 4 == 0)
+        require(value.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '+' || it == '/' || it == '=' })
+        val decoded = Base64.getDecoder().decode(value)
+        require(Base64.getEncoder().encodeToString(decoded) == value)
+        return decoded
+    }
+
+    internal fun parseStrictObject(json: String): LinkedHashMap<String, Any?> {
+        requireNoUnpairedSurrogatesInJson(json)
+        return SimpleJson.parseObject(json)
+    }
+
+    private fun requireNoUnpairedSurrogatesInJson(json: String) {
+        var pos = 0
+        var inString = false
+        while (pos < json.length) {
+            val ch = json[pos++]
+            if (!inString) {
+                if (ch == '"') inString = true
+                continue
+            }
+            when {
+                ch == '"' -> inString = false
+                ch == '\\' -> {
+                    if (pos >= json.length) return
+                    val esc = json[pos++]
+                    if (esc == 'u') {
+                        val unit = readHexCodeUnit(json, pos) ?: return
+                        pos += 4
+                        when {
+                            unit.isHighSurrogate() -> {
+                                require(pos + 2 <= json.length && json[pos] == '\\' && json[pos + 1] == 'u') {
+                                    "Surrogate alto desemparelhado em string JSON."
+                                }
+                                pos += 2
+                                val low = readHexCodeUnit(json, pos)
+                                    ?: throw IllegalArgumentException("Escape unicode JSON inválido ou incompleto.")
+                                pos += 4
+                                require(low.isLowSurrogate()) {
+                                    "Surrogate alto sem surrogate baixo correspondente em string JSON."
+                                }
+                            }
+                            unit.isLowSurrogate() -> {
+                                throw IllegalArgumentException("Surrogate baixo desemparelhado em string JSON.")
+                            }
+                        }
+                    }
+                }
+                ch.isHighSurrogate() -> {
+                    require(pos < json.length && json[pos].isLowSurrogate()) {
+                        "Surrogate alto desemparelhado em string JSON."
+                    }
+                    pos++
+                }
+                ch.isLowSurrogate() -> {
+                    throw IllegalArgumentException("Surrogate baixo desemparelhado em string JSON.")
+                }
+            }
+        }
+    }
+
+    private fun readHexCodeUnit(json: String, start: Int): Char? {
+        if (start + 4 > json.length) return null
+        val hex = json.substring(start, start + 4)
+        if (!hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+        return hex.toInt(16).toChar()
+    }
+
+    private fun readStrictVersionCode(data: Map<String, Any?>, lowerLabel: String): Int {
+        val versionCodeLong = data.strictLong("versionCode")
+        require(versionCodeLong in 1L..Int.MAX_VALUE.toLong()) {
+            "versionCode inválido no $lowerLabel."
+        }
+        return versionCodeLong.toInt()
+    }
+
+    private fun readStrictIssuedAt(data: Map<String, Any?>, lowerLabel: String): Long {
+        val issuedAt = data.strictLong("issuedAt")
+        require(issuedAt > 0L) {
+            "issuedAt inválido no $lowerLabel."
+        }
+        return issuedAt
+    }
+}
+
+/**
+ * Gera, assina (`SHA256withECDSA`) e auto-confere o `manifest.json` de atualização
+ * usando `output-metadata.json` do Android Gradle Plugin, o APK release e a chave privada do cofre.
+ */
+class UpdateManifestPublisher(
+    private val vault: UpdateKeyVault,
+    private val clock: () -> Instant = Instant::now,
+) {
+    fun readOutputMetadata(metadataFile: File, apkFile: File): ApkMetadata {
+        require(apkFile.isFile) { "Arquivo APK não encontrado: ${apkFile.path}" }
+        require(metadataFile.isFile) {
+            "Arquivo output-metadata.json não encontrado: ${metadataFile.path}"
+        }
+        val apkParent = apkFile.toPath().toRealPath().parent
+        val metadataParent = metadataFile.toPath().toRealPath().parent
+        require(apkParent != null && metadataParent != null && Files.isSameFile(apkParent, metadataParent)) {
+            "O arquivo output-metadata.json (${metadataFile.path}) precisa estar na mesma pasta do APK (${apkFile.path})."
+        }
+
+        val raw = String(
+            readBytesLimited(metadataFile.toPath(), MAX_METADATA_BYTES, "output-metadata.json"),
+            Charsets.UTF_8,
+        ).trimStart('\uFEFF')
+        val root = try {
+            UpdateManifestValidator.parseStrictObject(raw)
+        } catch (e: Exception) {
+            throw IllegalArgumentException("Arquivo output-metadata.json inválido: ${e.message}", e)
+        }
+
+        val applicationId = root.strictString("applicationId")
+        require(applicationId.isNotBlank()) { "applicationId vazio em output-metadata.json." }
+
+        val elementsRaw = root["elements"] as? List<*>
+            ?: throw IllegalArgumentException("Campo 'elements' ausente ou inválido em output-metadata.json.")
+        require(elementsRaw.isNotEmpty()) { "Lista 'elements' vazia em output-metadata.json." }
+
+        val elements = elementsRaw.map { item ->
+            @Suppress("UNCHECKED_CAST")
+            item as? Map<String, Any?>
+                ?: throw IllegalArgumentException("Elemento inválido em 'elements' de output-metadata.json.")
+        }
+
+        val chosen = if (elements.size == 1) {
+            val single = elements.single()
+            val declaredOutputFile = single["outputFile"] as? String
+            require(!declaredOutputFile.isNullOrBlank()) {
+                "Campo 'outputFile' ausente ou inválido em output-metadata.json."
+            }
+            require(declaredOutputFile == apkFile.name) {
+                "O arquivo output-metadata.json é do APK '$declaredOutputFile', mas o APK informado é '${apkFile.name}'."
+            }
+            single
+        } else {
+            val matches = elements.filter { (it["outputFile"] as? String) == apkFile.name }
+            require(matches.size == 1) {
+                if (matches.isEmpty()) {
+                    "Nenhum elemento em output-metadata.json corresponde ao APK '${apkFile.name}'."
+                } else {
+                    "output-metadata.json possui mais de um elemento com outputFile '${apkFile.name}'."
+                }
+            }
+            matches.single()
+        }
+
+        val versionCodeLong = chosen.strictLong("versionCode")
+        require(versionCodeLong in 1L..Int.MAX_VALUE.toLong()) {
+            "versionCode inválido em output-metadata.json."
+        }
+        val versionName = chosen.strictString("versionName")
+        require(UpdateManifestValidator.VERSION_NAME_REGEX.matches(versionName)) {
+            "versionName inválido em output-metadata.json: '$versionName'."
+        }
+
+        return ApkMetadata(
+            applicationId = applicationId,
+            versionCode = versionCodeLong.toInt(),
+            versionName = versionName,
+        )
+    }
+
+    fun computeFileSha256(apkFile: File): String {
+        require(apkFile.isFile) { "Arquivo APK não encontrado: ${apkFile.path}" }
+        val size = apkFile.length()
+        require(size > 0L) { "Arquivo APK está vazio: ${apkFile.path}" }
+        require(size <= MAX_APK_BYTES) { "Arquivo APK ultrapassa o limite de 150 MB suportado pelo app." }
+
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(apkFile).use { input ->
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().toLowerHex()
+    }
+
+    fun publish(request: UpdateManifestRequest): PublishedManifest {
+        val previousFile = request.previousManifestFile
+        val channelFile = request.channelManifestFile
+        val hasReference = previousFile != null || channelFile != null
+        require(!(request.firstPublication && hasReference)) {
+            "A opção --primeira não pode ser combinada com --anterior nem com --canal."
+        }
+        require(hasReference || request.firstPublication) {
+            "Informe --anterior <manifest.json> (publicação normal), --canal <manifest.json> (retirada de versão) " +
+                "ou --primeira (apenas na primeira publicação do canal)."
+        }
+
+        require(request.validityDays in MIN_VALIDITY_DAYS..UpdateManifestValidator.MAX_VALIDITY_DAYS) {
+            "Validade em dias deve ficar entre $MIN_VALIDITY_DAYS e ${UpdateManifestValidator.MAX_VALIDITY_DAYS} " +
+                "(issuedAt recua 24h para tolerar relógios atrasados)."
+        }
+        UpdateManifestValidator.validateSecureHttpsUri(request.downloadUrl)
+
+        val metadata = readOutputMetadata(request.metadataFile, request.apkFile)
+
+        val nowMs = clock().toEpochMilli()
+        require(nowMs > UpdateManifestValidator.DAY_MS) { "Relógio do sistema inválido." }
+        val issuedAt = nowMs - UpdateManifestValidator.DAY_MS
+        val expiresAt = issuedAt + request.validityDays.toLong() * UpdateManifestValidator.DAY_MS
+
+        // Carrega o par de chaves antes de confiar em --anterior/--canal para conferir a assinatura ECDSA
+        // (sem exigir validade temporal, pois o manifesto anterior pode já estar vencido).
+        val privateKey = vault.loadPrivateKey()
+        val publicKey = vault.loadPublicKey(privateKey)
+        val publicKeyBase64 = Base64.getEncoder().encodeToString(publicKey.encoded)
+
+        val expectedPublicKey = request.expectedPublicKeyBase64?.trim()
+        if (expectedPublicKey != null) {
+            require(expectedPublicKey == publicKeyBase64) {
+                "A chave pública informada em --chave-publica é diferente da chave pública desta pasta (${UpdateKeyVault.PUBLIC_KEY_FILE})."
+            }
+        }
+
+        val previousText = if (previousFile != null) {
+            require(previousFile.isFile) {
+                "Manifesto anterior não encontrado: ${previousFile.path}"
+            }
+            decodeStrictUtf8(
+                readBytesLimited(previousFile.toPath(), MAX_MANIFEST_FILE_BYTES, "Manifesto anterior"),
+                "manifesto anterior",
+                subject = "Arquivo",
+            )
+        } else {
+            null
+        }
+
+        val channelText = if (channelFile != null) {
+            require(channelFile.isFile) {
+                "Manifesto do canal não encontrado: ${channelFile.path}"
+            }
+            decodeStrictUtf8(
+                readBytesLimited(channelFile.toPath(), MAX_MANIFEST_FILE_BYTES, "Manifesto do canal"),
+                "manifesto do canal",
+                subject = "Arquivo",
+            )
+        } else {
+            null
+        }
+
+        if (previousText != null) {
+            UpdateManifestValidator.verifyReferenceSignature(
+                envelope = previousText,
+                publicKey = publicKey,
+                titleLabel = "manifesto anterior",
+            )
+        }
+        if (channelText != null) {
+            UpdateManifestValidator.verifyReferenceSignature(
+                envelope = channelText,
+                publicKey = publicKey,
+                titleLabel = "manifesto do canal",
+            )
+        }
+
+        if (previousText != null) {
+            val (previousVersionCode, previousIssuedAt) = UpdateManifestValidator.readPreviousManifest(
+                envelope = previousText,
+                expectedPackageName = metadata.applicationId,
+            )
+            require(metadata.versionCode > previousVersionCode) {
+                "A versão nova (${metadata.versionCode}) precisa ser maior que a do manifesto anterior ($previousVersionCode)."
+            }
+            requireNewerIssuedAt(issuedAt, previousIssuedAt, "manifesto anterior")
+        }
+
+        if (channelText != null) {
+            val channelIssuedAt = UpdateManifestValidator.readIssuedAtFromManifest(
+                envelope = channelText,
+                expectedPackageName = metadata.applicationId,
+            )
+            requireNewerIssuedAt(issuedAt, channelIssuedAt, "manifesto do canal")
+        }
+
+        val sha256 = computeFileSha256(request.apkFile)
+
+        val expectedPayload = UpdateManifestPayload(
+            packageName = metadata.applicationId,
+            versionCode = metadata.versionCode,
+            versionName = metadata.versionName,
+            issuedAt = issuedAt,
+            expiresAt = expiresAt,
+            downloadUrl = request.downloadUrl,
+            sha256 = sha256,
+        )
+
+        val payloadJson = serializePayload(expectedPayload)
+        val payloadBytes = payloadJson.toByteArray(Charsets.UTF_8)
+        val signatureBytes = Signature.getInstance("SHA256withECDSA").run {
+            initSign(privateKey)
+            update(payloadBytes)
+            sign()
+        }
+
+        val encoder = Base64.getEncoder()
+        val envelopeJson = buildString {
+            append("{\"payload\":")
+            append(SimpleJson.escapeString(encoder.encodeToString(payloadBytes)))
+            append(",\"signature\":")
+            append(SimpleJson.escapeString(encoder.encodeToString(signatureBytes)))
+            append('}')
+        }
+
+        // Auto-conferência em memória antes de tocar no disco.
+        val memoryVerified = UpdateManifestValidator.verifyEnvelope(
+            envelope = envelopeJson,
+            expectedPackageName = metadata.applicationId,
+            publicKeyBase64 = publicKeyBase64,
+            nowMs = nowMs,
+        )
+        check(memoryVerified == expectedPayload) {
+            "Falha na auto-conferência do manifesto gerado."
+        }
+
+        val targetPath = request.outputFile.toPath()
+        val parentPath = request.outputFile.absoluteFile.parentFile?.toPath()
+            ?: throw IllegalArgumentException("Caminho de saída inválido: ${request.outputFile.path}")
+        Files.createDirectories(parentPath)
+
+        // Grava em temporário com fsync (`force(true)`), reabre do disco e auto-confere com a pública antes de substituir `--saida`.
+        val tempPath = Files.createTempFile(parentPath, "manifest-", ".tmp")
+        try {
+            val envelopeBytes = envelopeJson.toByteArray(Charsets.UTF_8)
+            FileChannel.open(
+                tempPath,
+                StandardOpenOption.WRITE,
+                StandardOpenOption.TRUNCATE_EXISTING,
+            ).use { ch ->
+                val buffer = ByteBuffer.wrap(envelopeBytes)
+                while (buffer.hasRemaining()) {
+                    ch.write(buffer)
+                }
+                ch.force(true)
+            }
+            val reopenedTemp = decodeStrictUtf8(
+                Files.readAllBytes(tempPath),
+                "temporário do manifesto",
+                subject = "Arquivo",
+            )
+            val verifiedTemp = UpdateManifestValidator.verifyEnvelope(
+                envelope = reopenedTemp,
+                expectedPackageName = metadata.applicationId,
+                publicKeyBase64 = publicKeyBase64,
+                nowMs = nowMs,
+            )
+            check(verifiedTemp == expectedPayload) {
+                "Falha na auto-conferência ao reabrir o arquivo temporário."
+            }
+            moveManifestAtomically(tempPath, targetPath)
+        } finally {
+            Files.deleteIfExists(tempPath)
+        }
+
+        // Reabre o arquivo final gravado e confirma novamente com a chave pública.
+        val finalContent = decodeStrictUtf8(
+            Files.readAllBytes(targetPath),
+            "manifesto final",
+            subject = "Arquivo",
+        )
+        val finalVerified = UpdateManifestValidator.verifyEnvelope(
+            envelope = finalContent,
+            expectedPackageName = metadata.applicationId,
+            publicKeyBase64 = publicKeyBase64,
+            nowMs = nowMs,
+        )
+        check(finalVerified == expectedPayload) {
+            "Falha na auto-conferência do manifesto final em ${request.outputFile.path}."
+        }
+
+        return PublishedManifest(
+            payload = finalVerified,
+            publicKeyBase64 = publicKeyBase64,
+            outputFile = request.outputFile,
+        )
+    }
+
+    private fun requireNewerIssuedAt(newIssuedAt: Long, referenceIssuedAt: Long, referenceLabel: String) {
+        require(newIssuedAt > referenceIssuedAt) {
+            "O carimbo (issuedAt) do manifesto novo (${formatIssuedAt(newIssuedAt)}) precisa ser maior que o do " +
+                "$referenceLabel (${formatIssuedAt(referenceIssuedAt)}). " +
+                "Causa provável: relógio do computador atrasado agora ou adiantado numa publicação anterior, " +
+                "ou manifesto assinado antes de outro que já foi ao ar."
+        }
+    }
+
+    private fun formatIssuedAt(epochMs: Long): String {
+        val instant = Instant.ofEpochMilli(epochMs)
+        val br = BR_DATE_TIME.format(instant.atZone(ActivationIssuer.BUSINESS_ZONE))
+        return "$br Brasília / $instant"
+    }
+
+    private fun serializePayload(payload: UpdateManifestPayload): String = buildString {
+        append("{\"packageName\":")
+        append(SimpleJson.escapeString(payload.packageName))
+        append(",\"versionCode\":")
+        append(payload.versionCode)
+        append(",\"versionName\":")
+        append(SimpleJson.escapeString(payload.versionName))
+        append(",\"issuedAt\":")
+        append(payload.issuedAt)
+        append(",\"expiresAt\":")
+        append(payload.expiresAt)
+        append(",\"downloadUrl\":")
+        append(SimpleJson.escapeString(payload.downloadUrl))
+        append(",\"sha256\":")
+        append(SimpleJson.escapeString(payload.sha256))
+        append('}')
+    }
+
+    companion object {
+        const val DEFAULT_VALIDITY_DAYS = 120
+        const val MIN_VALIDITY_DAYS = 2
+        const val MAX_APK_BYTES = 150L * 1024L * 1024L
+        const val MAX_METADATA_BYTES = 1L * 1024L * 1024L
+        const val MAX_MANIFEST_FILE_BYTES = 1L * 1024L * 1024L
+        private val BR_DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss", Locale.ROOT)
+    }
+}
+
+internal fun decodeStrictUtf8(
+    bytes: ByteArray,
+    label: String,
+    subject: String = "Payload do",
+): String = try {
+    Charsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+        .decode(ByteBuffer.wrap(bytes))
+        .toString()
+} catch (error: CharacterCodingException) {
+    throw IllegalArgumentException("$subject $label não é UTF-8 válido.", error)
+}
+
+internal fun moveManifestAtomically(
+    source: Path,
+    target: Path,
+    move: (Path, Path, Array<out StandardCopyOption>) -> Unit = { from, to, options ->
+        Files.move(from, to, *options)
+    },
+) {
+    try {
+        move(source, target, arrayOf(StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE))
+    } catch (_: AtomicMoveNotSupportedException) {
+        move(source, target, arrayOf(StandardCopyOption.REPLACE_EXISTING))
+    }
+}
+
+private fun Map<String, Any?>.strictString(key: String): String =
+    (this[key] as? String) ?: throw IllegalArgumentException("Campo '$key' ausente ou não é texto.")
+
+private fun Map<String, Any?>.strictLong(key: String): Long = when (val value = this[key]) {
+    is Int -> value.toLong()
+    is Long -> value
+    else -> throw IllegalArgumentException("Campo '$key' ausente ou não é inteiro.")
+}
+
+private fun ByteArray.toLowerHex(): String {
+    val digits = "0123456789abcdef"
+    val chars = CharArray(size * 2)
+    for (i in indices) {
+        val v = this[i].toInt() and 0xFF
+        chars[i * 2] = digits[v ushr 4]
+        chars[i * 2 + 1] = digits[v and 0x0F]
+    }
+    return String(chars)
+}

@@ -1,0 +1,399 @@
+package com.barberflow.app.ui
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.core.app.ApplicationProvider
+import com.barberflow.app.activation.ActivationResult
+import com.barberflow.app.activation.ActivationRuntime
+import com.barberflow.app.activation.TestKeys
+import com.barberflow.app.instalacao.WHATSAPP_BUSINESS_PACKAGE
+import com.barberflow.app.messaging.BlindWindowNotice
+import com.barberflow.app.messaging.MessagingSettings
+import com.barberflow.app.messaging.RideAlerts
+import com.barberflow.app.messaging.RobotWatchState
+import com.barberflow.app.messaging.StoppedWithoutWarning
+import com.barberflow.app.messaging.StoreRequestAlerts
+import com.barberflow.app.messaging.openAppNotificationSettings
+import com.barberflow.licensing.DeviceCode
+import com.barberflow.app.ui.shell.AppNavigationState
+import com.barberflow.app.ui.shell.Destination
+import com.barberflow.app.ui.shell.InstallItem
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** As telas do aviso: tela de Pedidos, botão "Ligar o robô agora", Funcionamento e o passo novo do guia (spec A, D, E). */
+@RunWith(FreshSandboxRunner::class)
+@Config(sdk = [34])
+class AvisosDoRoboScreenTest : ShellHarness() {
+    private var keysDir: File? = null
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val asking = "O celular vai perguntar se o Mototáxi em Dia pode mostrar notificações. " +
+        "Toque em Permitir: é assim que o app te avisa se o robô parar."
+    private val guide = "Deixe as notificações do WhatsApp Business ligadas. Não silencie nem arquive conversa de passageiro. " +
+        "Conversa aberta na tela enquanto você digita, o robô não responde: é você atendendo."
+
+    private fun recreateActivity(): ShellTestActivity {
+        ShellTestActivity.initial = null
+        val active = requireNotNull(controller)
+        active.recreate()
+        settle()
+        return active.get()
+    }
+
+    private fun ShellTestActivity.findButton(label: String): SemanticsNode =
+        roots(this).asReversed().flatMap { it.walk().toList() }.firstOrNull { node ->
+            node.config.contains(SemanticsActions.OnClick) &&
+                node.walk().any { child -> child.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
+        } ?: error("nenhum botão '$label' na tela; tem: ${texts(this)}")
+
+    private fun ShellTestActivity.isDisabled(label: String): Boolean =
+        findButton(label).config.contains(SemanticsProperties.Disabled)
+
+    @After fun cleanUp() {
+        ActivationRuntime.resetForTest()
+        MessagingSettings(context).setListenerConnected(false)
+        keysDir?.deleteRecursively()
+    }
+
+    private fun readyRobot(paused: Boolean) {
+        Settings.Secure.putString(context.contentResolver, Settings.Secure.ANDROID_ID, "0123456789abcdef")
+        keysDir = File(context.cacheDir, "test-keys-${System.nanoTime()}").apply { mkdirs() }
+        val keys = TestKeys(keysDir!!)
+        val deviceId = DeviceCode.deviceIdFor("0123456789abcdef", context.packageName)
+        val controller = ActivationRuntime.newController(context, keys.verifier)
+        runBlocking {
+            controller.initialize()
+            assertEquals(ActivationResult.ACTIVATED, controller.activate(keys.issuer().issue(deviceId)))
+        }
+        ActivationRuntime.setForTest(controller)
+        Settings.Secure.putString(
+            context.contentResolver,
+            "enabled_notification_listeners",
+            "${context.packageName}/com.barberflow.app.messaging.WhatsAppNotificationService",
+        )
+        shadowOf(context.packageManager).installPackage(
+            PackageInfo().apply {
+                packageName = WHATSAPP_BUSINESS_PACKAGE
+                applicationInfo = ApplicationInfo().apply { packageName = WHATSAPP_BUSINESS_PACKAGE }
+            },
+        )
+        MessagingSettings(context).apply {
+            operationalEnabled = true
+            setListenerConnected(true)
+            this.paused = paused
+        }
+        cadastrarLoja()
+    }
+
+    private fun alertsOff(askable: Boolean) {
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        shadowOf(context as android.app.Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        if (!askable) RobotWatchState(context).permissionRequests = 2 // já negou duas vezes: o Android não pergunta mais
+    }
+
+    private fun blockChannel(channelId: String) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.deleteNotificationChannel(channelId)
+        manager.createNotificationChannel(NotificationChannel(channelId, "bloqueado", NotificationManager.IMPORTANCE_NONE))
+    }
+
+    private fun unblockChannel(channelId: String) {
+        context.getSystemService(NotificationManager::class.java).deleteNotificationChannel(channelId)
+    }
+
+    // ---------- Pedidos (o "Hoje" da adega) ----------
+
+    @Test fun `Pedidos shows the alerts-off line and the button only while the robot is active and alerts are off`() {
+        readyRobot(paused = false)
+        alertsOff(askable = true)
+        val activity = launch(AppNavigationState().navigate(Destination.Tab(com.barberflow.app.ui.shell.MainTab.BASE)))
+        activity.shows(
+            "Robô atendendo",
+            "Avisos desligados: se o robô parar, você não fica sabendo.",
+            "Ligar avisos",
+        )
+    }
+
+    @Test fun `Pedidos with alerts on shows no extra line`() {
+        readyRobot(paused = false)
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val activity = launch(AppNavigationState().navigate(Destination.Tab(com.barberflow.app.ui.shell.MainTab.BASE)))
+        activity.shows("Robô atendendo")
+        activity.doesNotShow("Ligar avisos", "Avisos desligados: se o robô parar, você não fica sabendo.")
+    }
+
+    @Test fun `Ligar avisos asks for the permission through the system dialog while Android can still ask`() {
+        readyRobot(paused = false)
+        alertsOff(askable = true)
+        val activity = launch(AppNavigationState().navigate(Destination.Tab(com.barberflow.app.ui.shell.MainTab.BASE)))
+        activity.shows("Ligar avisos")
+        activity.click("Ligar avisos")
+        val request = shadowOf(activity).lastRequestedPermission
+        assertNotNull("deve abrir o pedido de permissão do Android", request)
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), request.requestedPermissions.toList())
+        assertEquals("o pedido fica contado", 1, RobotWatchState(context).permissionRequests)
+    }
+
+    @Test fun `Ligar avisos opens the app notification settings when Android will not ask again`() {
+        readyRobot(paused = false)
+        alertsOff(askable = false)
+        val activity = launch(AppNavigationState().navigate(Destination.Tab(com.barberflow.app.ui.shell.MainTab.BASE)))
+        activity.shows("Ligar avisos")
+        activity.click("Ligar avisos")
+        assertNull("não pergunta de novo", shadowOf(activity).lastRequestedPermission)
+        val started = shadowOf(activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, started.action)
+        assertEquals(context.packageName, started.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    }
+
+    @Test fun `openAppNotificationSettings falls back to app details and returns false when neither opens`() {
+        val tried = mutableListOf<Intent>()
+        val fallbackWrapper = object : ContextWrapper(context) {
+            override fun startActivity(intent: Intent) {
+                tried += intent
+                if (intent.action == Settings.ACTION_APP_NOTIFICATION_SETTINGS) {
+                    throw ActivityNotFoundException("sem tela de notificações")
+                }
+            }
+        }
+        assertTrue(openAppNotificationSettings(fallbackWrapper))
+        assertEquals(
+            listOf(
+                Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            ),
+            tried.map { it.action },
+        )
+        assertEquals("package:${context.packageName}", tried.last().dataString)
+
+        val brokenWrapper = object : ContextWrapper(context) {
+            override fun startActivity(intent: Intent) {
+                throw SecurityException("bloqueado")
+            }
+        }
+        assertFalse(openAppNotificationSettings(brokenWrapper))
+    }
+
+    @Test fun `opening the app never asks for the permission by itself`() {
+        readyRobot(paused = false)
+        alertsOff(askable = true)
+        val activity = launch(null)
+        activity.shows("Robô atendendo")
+        assertNull(shadowOf(activity).lastRequestedPermission)
+        assertEquals(0, RobotWatchState(context).permissionRequests)
+    }
+
+    // ---------- Ligar o robô agora ----------
+
+    @Test fun `Ligar o robo agora shows the approved sentence, asks, and turns the robot on whatever the answer`() {
+        readyRobot(paused = true)
+        shadowOf(context as android.app.Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val activity = launch(AppNavigationState().navigate(Destination.RoboGuia))
+        activity.shows("Falta só ligar o robô.", asking, "Ligar o robô agora")
+
+        activity.click("Ligar o robô agora")
+        val request = requireNotNull(shadowOf(activity).lastRequestedPermission)
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), request.requestedPermissions.toList())
+        assertTrue("ainda esperando a resposta da dona", MessagingSettings(context).paused)
+        assertEquals(1, RobotWatchState(context).permissionRequests)
+
+        // A dona toca em "Não permitir": o robô liga do mesmo jeito.
+        activity.onRequestPermissionsResult(request.requestCode, request.requestedPermissions, intArrayOf(PackageManager.PERMISSION_DENIED))
+        settle()
+        // O robô liga em segundo plano: espera a tela mostrar antes de olhar a trava.
+        activity.shows("Pronto! O robô está respondendo seus passageiros.")
+        assertFalse("ligou mesmo negando", MessagingSettings(context).paused)
+    }
+
+    @Test fun `Ligar o robo agora with the permission already granted turns on at once without asking or the sentence`() {
+        readyRobot(paused = true)
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val activity = launch(AppNavigationState().navigate(Destination.RoboGuia))
+        activity.shows("Falta só ligar o robô.", "Ligar o robô agora")
+        activity.doesNotShow(asking)
+        activity.click("Ligar o robô agora")
+        assertNull(shadowOf(activity).lastRequestedPermission)
+        activity.shows("Pronto! O robô está respondendo seus passageiros.")
+        assertFalse(MessagingSettings(context).paused)
+    }
+
+    @Test fun `turning the robot on clears a stale alert`() {
+        readyRobot(paused = true)
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        com.barberflow.app.messaging.RobotAlerts(context).raise(com.barberflow.app.messaging.RobotAlertKind.FALHAS)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        assertNotNull(shadowOf(manager).getNotification(com.barberflow.app.messaging.RobotAlerts.NOTIFICATION_ID))
+        val activity = launch(AppNavigationState().navigate(Destination.RoboGuia))
+        activity.shows("Ligar o robô agora")
+        activity.click("Ligar o robô agora")
+        activity.shows("Pronto! O robô está respondendo seus passageiros.")
+        assertNull(shadowOf(manager).getNotification(com.barberflow.app.messaging.RobotAlerts.NOTIFICATION_ID))
+    }
+
+    @Test fun `rapid double tap on Ligar o robo agora asks for alerts permission only once and disables button while waiting`() {
+        readyRobot(paused = true)
+        shadowOf(context as android.app.Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val activity = launch(AppNavigationState().navigate(Destination.RoboGuia))
+        activity.shows("Falta só ligar o robô.", asking, "Ligar o robô agora")
+
+        val button = activity.findButton("Ligar o robô agora")
+        check(button.config[SemanticsActions.OnClick].action!!.invoke()) { "primeiro toque recusado" }
+        button.config[SemanticsActions.OnClick].action!!.invoke()
+        settle()
+
+        assertEquals("dois toques rápidos só podem gastar uma pergunta", 1, RobotWatchState(context).permissionRequests)
+        assertTrue("botão precisa ficar desabilitado enquanto a pergunta está aberta", activity.isDisabled("Ligar o robô agora"))
+        assertTrue("ainda aguardando a resposta da dona", MessagingSettings(context).paused)
+
+        val request = requireNotNull(shadowOf(activity).lastRequestedPermission)
+        activity.onRequestPermissionsResult(request.requestCode, request.requestedPermissions, intArrayOf(PackageManager.PERMISSION_DENIED))
+        settle()
+        activity.shows("Pronto! O robô está respondendo seus passageiros.")
+        assertFalse("ligou normalmente após a resposta", MessagingSettings(context).paused)
+    }
+
+    @Test fun `recreating the screen while alerts prompt was open does not leave Ligar o robo agora stuck disabled`() {
+        readyRobot(paused = true)
+        shadowOf(context as android.app.Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val activity = launch(AppNavigationState().navigate(Destination.RoboGuia))
+        activity.shows("Falta só ligar o robô.", "Ligar o robô agora")
+
+        activity.click("Ligar o robô agora")
+        assertEquals(1, RobotWatchState(context).permissionRequests)
+        assertTrue("enquanto aguarda resposta o botão fica desabilitado", activity.isDisabled("Ligar o robô agora"))
+
+        val recreated = recreateActivity()
+        recreated.shows("Falta só ligar o robô.", "Ligar o robô agora")
+        assertFalse("recriar sem resposta pendente não pode deixar o botão preso", recreated.isDisabled("Ligar o robô agora"))
+
+        recreated.click("Ligar o robô agora")
+        recreated.shows("Pronto! O robô está respondendo seus passageiros.")
+        assertFalse("depois de recriar, tocar no botão volta a ligar o robô", MessagingSettings(context).paused)
+    }
+
+    // ---------- guia (spec E) ----------
+
+    @Test fun `the robot guide carries the approved care step word for word`() {
+        val activity = launch(AppNavigationState().navigate(Destination.RoboGuia))
+        activity.shows(guide)
+    }
+
+    // ---------- Funcionamento ----------
+
+    @Test fun `Funcionamento shows the alerts state on the main card and keeps the stopped-without-warning counter hidden in the support tools`() {
+        readyRobot(paused = false)
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val activity = launch(AppNavigationState().navigate(Destination.InstalacaoItem(InstallItem.FUNCIONAMENTO)))
+        activity.shows("Avisos ligados: o celular te avisa se o robô parar", "Ferramentas de suporte")
+        assertTrue(
+            "recolhido: a frase do contador não existe na tela (decisão da dona, 17/12)",
+            texts(activity).none { it.contains("sem avisar") },
+        )
+
+        activity.click("Ferramentas de suporte")
+        activity.shows("O celular ainda não parou o robô sem avisar")
+        activity.shows("Avisos ligados: o celular te avisa se o robô parar")
+
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        RobotWatchState(context).recordStoppedWithoutWarning(1_700_000_000_000L, keepAliveOn = true)
+        val after = relaunch(AppNavigationState().navigate(Destination.InstalacaoItem(InstallItem.FUNCIONAMENTO)))
+        after.shows("Avisos desligados: se o robô parar, você não fica sabendo.", "Ferramentas de suporte")
+        assertTrue("de novo recolhido: escondido", texts(after).none { it.contains("sem avisar") })
+        after.click("Ferramentas de suporte")
+        after.shows("O celular parou o robô sem avisar 1 vez")
+        assertEquals(1, StoppedWithoutWarning.read(context).total)
+
+        after.click("Ferramentas de suporte")
+        assertTrue("recolher esconde de novo", texts(after).none { it.contains("sem avisar") })
+    }
+
+    @Test fun `Pedidos hides the banner for the blind window channel and names orders and store request when blocked`() {
+        readyRobot(paused = false)
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        // "Pedidos da adega" desligado: a tela de Pedidos precisa dizer, senão o pedido novo chega calado.
+        blockChannel(RideAlerts.CHANNEL_ID)
+        val orderBlocked = launch(AppNavigationState().navigate(Destination.Tab(com.barberflow.app.ui.shell.MainTab.BASE)))
+        orderBlocked.shows("Robô atendendo", "Um aviso está desligado no celular: Pedidos da base", "Ligar avisos")
+        orderBlocked.doesNotShow("Avisos desligados: se o robô parar, você não fica sabendo.")
+        unblockChannel(RideAlerts.CHANNEL_ID)
+
+        // Só "Clientes sem resposta" desligado: nenhuma faixa fixa em Pedidos.
+        blockChannel(BlindWindowNotice.CHANNEL_ID)
+        val blindBlocked = relaunch(AppNavigationState().navigate(Destination.Tab(com.barberflow.app.ui.shell.MainTab.BASE)))
+        blindBlocked.shows("Robô atendendo")
+        blindBlocked.doesNotShow("Ligar avisos", "Avisos desligados: se o robô parar, você não fica sabendo.")
+        assertTrue(texts(blindBlocked).none { it.contains("Passageiros sem resposta") })
+        unblockChannel(BlindWindowNotice.CHANNEL_ID)
+
+        // "Cliente pediu a loja" desligado: mostra o nome do canal e o botão abre as configurações do app.
+        blockChannel(StoreRequestAlerts.CHANNEL_ID)
+        val storeBlocked = relaunch(AppNavigationState().navigate(Destination.Tab(com.barberflow.app.ui.shell.MainTab.BASE)))
+        storeBlocked.shows(
+            "Robô atendendo",
+            "Um aviso está desligado no celular: Passageiro pediu a base",
+            "Ligar avisos",
+        )
+        storeBlocked.doesNotShow("Avisos desligados: se o robô parar, você não fica sabendo.")
+        storeBlocked.click("Ligar avisos")
+        assertNull("permissão já concedida: não pede de novo", shadowOf(storeBlocked).lastRequestedPermission)
+        val started = shadowOf(storeBlocked).nextStartedActivity
+        assertNotNull(started)
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, started.action)
+        assertEquals(context.packageName, started.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    }
+
+    @Test fun `Funcionamento names the exact blocked channels instead of false stop or ok text`() {
+        readyRobot(paused = false)
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        blockChannel(RideAlerts.CHANNEL_ID)
+        val orderBlocked = launch(AppNavigationState().navigate(Destination.InstalacaoItem(InstallItem.FUNCIONAMENTO)))
+        orderBlocked.shows("Um aviso está desligado no celular: Pedidos da base")
+        orderBlocked.doesNotShow(
+            "Avisos desligados: se o robô parar, você não fica sabendo.",
+            "Avisos ligados: o celular te avisa se o robô parar",
+        )
+        unblockChannel(RideAlerts.CHANNEL_ID)
+
+        blockChannel(BlindWindowNotice.CHANNEL_ID)
+        val blindBlocked = relaunch(AppNavigationState().navigate(Destination.InstalacaoItem(InstallItem.FUNCIONAMENTO)))
+        blindBlocked.shows("Um aviso está desligado no celular: Passageiros sem resposta")
+        blindBlocked.doesNotShow(
+            "Avisos ligados: o celular te avisa se o robô parar",
+            "Avisos desligados: se o robô parar, você não fica sabendo.",
+        )
+
+        blockChannel(StoreRequestAlerts.CHANNEL_ID)
+        val twoBlocked = relaunch(AppNavigationState().navigate(Destination.InstalacaoItem(InstallItem.FUNCIONAMENTO)))
+        twoBlocked.shows("Avisos desligados no celular: Passageiro pediu a base e Passageiros sem resposta")
+        twoBlocked.doesNotShow(
+            "Avisos ligados: o celular te avisa se o robô parar",
+            "Avisos desligados: se o robô parar, você não fica sabendo.",
+        )
+    }
+}

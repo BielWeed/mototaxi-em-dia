@@ -1,0 +1,342 @@
+package com.barberflow.app.messaging
+
+import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import android.util.Log
+import androidx.core.content.ContextCompat
+import com.barberflow.app.BuildConfig
+import com.barberflow.app.activation.ActivationProblem
+import com.barberflow.app.activation.ActivationRuntime
+import com.barberflow.app.data.DataMaintenanceLock
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.runBlocking
+
+/**
+ * O modo "robô ligado" (spec B, 17/12/2026): um serviço em primeiro plano declarado e visível que mantém o
+ * processo do robô vivo. REMOVÍVEL: este objeto é o ÚNICO ponto de chamada e o ÚNICO lugar que lê
+ * `BuildConfig.KEEP_ALIVE_FGS`. Com a flag desligada (versão da Play Store) todas as funções viram no-op e o robô
+ * funciona só com o ouvinte de notificações + o vigia ([RobotWatchdog]) + os avisos ([RobotAlerts]).
+ * Nenhum outro código pode depender de [RoboLigadoService] existir (ver `ManifestContractTest`).
+ */
+object KeepAlive {
+    /** Costura de teste/remoção: por padrão, a flag de compilação. */
+    @Volatile internal var enabled: () -> Boolean = { BuildConfig.KEEP_ALIVE_FGS }
+
+    /** Costura de teste: por padrão pede o serviço em primeiro plano de verdade. */
+    @Volatile internal var starter: (Context, Intent) -> Unit = { context, intent ->
+        ContextCompat.startForegroundService(context, intent)
+    }
+
+    /** Costura de teste: relógio monotônico (não volta com ajuste de hora do celular). */
+    @Volatile internal var clock: () -> Long = SystemClock::elapsedRealtime
+
+    /** Pedidos de início (token -> instante monotônico) que o serviço ainda não atendeu com `startForeground`. */
+    private val pendingStartTokens = LinkedHashMap<Long, Long>()
+
+    /** Pedir e parar sob a MESMA trava: conferir "há início pendente?" e chamar `stopService` viram um passo só. */
+    private val startStopLock = Any()
+    /**
+     * Sequência de pedidos de início: impede que a limpeza ao fim de [start] sobrescreva uma recusa ou falha
+     * recém-registrada por [RoboLigadoService] no mesmo pedido.
+     */
+    private val startSequence = AtomicLong(0L)
+    @Volatile private var lastForegroundRefusedSequence = 0L
+    @Volatile private var lastForegroundFailureSequence = 0L
+
+    /** O serviço em primeiro plano está ativo neste processo (só com a flag ligada)? */
+    internal fun isRunning(): Boolean = enabled() && RoboLigadoService.isRunning
+
+    private fun pruneExpiredPendingLocked(now: Long) {
+        val iterator = pendingStartTokens.entries.iterator()
+        while (iterator.hasNext()) {
+            val age = now - iterator.next().value
+            if (age !in 0 until PENDING_TTL_MS) {
+                iterator.remove()
+            }
+        }
+        while (pendingStartTokens.size > MAX_PENDING_TOKENS) {
+            val oldest = pendingStartTokens.entries.iterator()
+            if (!oldest.hasNext()) break
+            oldest.next()
+            oldest.remove()
+        }
+    }
+
+    /**
+     * Há um `startForegroundService` que ainda não chegou ao `startForeground`? Parar o serviço NESSA janela derruba o
+     * processo no Android 10 e 11 ("did not then call Service.startForeground"). Cada pedido vence sozinho depois de
+     * [PENDING_TTL_MS] (o processo pode ter morrido entre pedir e o serviço subir; nada fica preso para sempre).
+     */
+    internal fun isStartPending(): Boolean = synchronized(startStopLock) {
+        pruneExpiredPendingLocked(clock())
+        pendingStartTokens.isNotEmpty()
+    }
+
+    /** O serviço entrou em primeiro plano (ou desistiu): só remove o token válido de um pedido real (ignora `START_STICKY` sem extra). */
+    internal fun startHandled(token: Long?) {
+        if (token == null || token <= 0L) return
+        synchronized(startStopLock) {
+            pendingStartTokens.remove(token)
+        }
+    }
+
+    /** Só para teste: esquece qualquer início pendente e o estado em execução de um teste anterior. */
+    internal fun resetPendingForTest() {
+        synchronized(startStopLock) {
+            pendingStartTokens.clear()
+            lastForegroundRefusedSequence = 0L
+            lastForegroundFailureSequence = 0L
+        }
+        RoboLigadoService.setRunningForTest(false)
+    }
+
+    /**
+     * Registra recusa de `startForeground` dentro de [RoboLigadoService], sob [startStopLock] para não
+     * perder corrida com a limpeza de [start]. Aqui o modo segue ligado na pausa da dona.
+     */
+    internal fun recordForegroundRefusal(
+        context: Context,
+        reason: String,
+        markRefused: Boolean,
+        preserveFailure: Boolean = markRefused,
+    ) {
+        val app = context.applicationContext
+        synchronized(startStopLock) {
+            val currentSeq = startSequence.get()
+            if (preserveFailure) {
+                lastForegroundFailureSequence = currentSeq
+            }
+            if (markRefused) {
+                lastForegroundRefusedSequence = currentSeq
+            }
+            val watchState = RobotWatchState(app)
+            watchState.recordKeepAliveFailure(reason)
+            if (markRefused) {
+                watchState.keepAliveStartRefused = enabled() && MessagingSettings(app).operationalEnabled
+            }
+        }
+    }
+
+    /**
+     * Pede o serviço. Nunca lança: o Android recusa o início em segundo plano (Android 12+) e isso é esperado.
+     * Barato de propósito (não lê a licença; quem confere é o próprio serviço, em segundo plano, depois de
+     * cumprir o prazo do `startForeground`). Devolve `true` só se o pedido foi aceito (`false` se desativado,
+     * robô desligado ou recusado). Em falha grava o motivo e a próxima tentativa tenta de novo.
+     */
+    fun start(context: Context): Boolean {
+        val app = context.applicationContext
+        if (!enabled() || !MessagingSettings(app).operationalEnabled) {
+            RobotWatchState(app).keepAliveStartRefused = false
+            return false
+        }
+        var attempt = 0L
+        var recorded = false
+        val failure: Exception? = synchronized(startStopLock) {
+            val now = clock()
+            attempt = startSequence.incrementAndGet()
+            pruneExpiredPendingLocked(now)
+            while (pendingStartTokens.size >= MAX_PENDING_TOKENS) {
+                val oldest = pendingStartTokens.entries.iterator()
+                if (!oldest.hasNext()) break
+                oldest.next()
+                oldest.remove()
+            }
+            // Marca ANTES de pedir: um stop concorrente já enxerga o início a caminho.
+            pendingStartTokens[attempt] = now
+            val intent = Intent(app, RoboLigadoService::class.java).putExtra(EXTRA_START_TOKEN, attempt)
+            try {
+                starter(app, intent)
+                null
+            } catch (error: Exception) {
+                pendingStartTokens.remove(attempt) // recusado: não vai haver `startForeground` para atender este pedido
+                // Atualiza sequências e grava a recusa na mesma trava: uma chamada concorrente mais antiga
+                // (attempt menor) nunca limpa esta falha/recusa, nem esta recusa atrasada sobrescreve um
+                // aceite mais novo.
+                lastForegroundFailureSequence = maxOf(lastForegroundFailureSequence, attempt)
+                lastForegroundRefusedSequence = maxOf(lastForegroundRefusedSequence, attempt)
+                val watchState = RobotWatchState(app)
+                watchState.keepAliveStartRefused = true
+                recorded = watchState.recordKeepAliveFailure(
+                    "${error.javaClass.simpleName}: ${error.message.orEmpty()}",
+                )
+                error
+            }
+        }
+        if (failure == null) {
+            synchronized(startStopLock) {
+                val watchState = RobotWatchState(app)
+                if (lastForegroundFailureSequence < attempt) {
+                    watchState.clearKeepAliveFailure()
+                }
+                if (lastForegroundRefusedSequence < attempt) {
+                    // Apaga só a recusa: nunca mexe em keepAliveStoppedForLicense (o serviço pode tê-la ligado ao conferir a licença).
+                    watchState.keepAliveStartRefused = false
+                }
+            }
+            return true
+        }
+        if (recorded) Log.w(TAG, "modo robô ligado recusado: ${failure.javaClass.simpleName}")
+        return false
+    }
+
+    /**
+     * Para o serviço (robô desligado de vez ou licença acabou). Nunca lança.
+     *
+     * Com um início ainda pendente NÃO chama `stopService`: o serviço, assim que cumpre o `startForeground`, confere
+     * sozinho se o robô ainda deve rodar e se desliga (por `stopSelfResult(startId)`). Todo chamador daqui só para
+     * quando o robô NÃO deve rodar, então a conferência dele chega à mesma conclusão sem a corrida.
+     */
+    fun stop(context: Context) {
+        if (!enabled()) return
+        val app = context.applicationContext
+        synchronized(startStopLock) {
+            if (isStartPending()) {
+                Log.i(TAG, "início do modo robô ligado pendente: o serviço se desliga sozinho depois do startForeground")
+                return
+            }
+            try {
+                app.stopService(Intent(app, RoboLigadoService::class.java))
+            } catch (error: Exception) {
+                Log.w(TAG, "não consegui parar o modo robô ligado: ${error.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** Liga se o robô deve rodar, para se não deve. Lê a licença: chamar só fora da thread principal. */
+    fun reconcile(context: Context) {
+        val app = context.applicationContext
+        val state = RobotWatchState(app)
+        if (!enabled()) {
+            state.keepAliveStartRefused = false
+            return
+        }
+        if (robotShouldRun(app)) {
+            val stoppedForLicense = state.keepAliveStoppedForLicense ||
+                RobotAlerts.isActivationKind(state.activeAlertKind)
+            if (stoppedForLicense && !licenseConfirmed(app)) return
+            // Limpa ANTES de start(): se o serviço subir já sem licença e religar a marca (RoboLigadoService), não a apaga.
+            state.keepAliveStoppedForLicense = false
+            start(app)
+        } else {
+            state.keepAliveStartRefused = false
+            state.keepAliveStoppedForLicense = MessagingSettings(app).operationalEnabled
+            stop(app)
+        }
+    }
+
+    internal const val EXTRA_START_TOKEN = "com.mototaxiemdia.app.extra.KEEP_ALIVE_START_TOKEN"
+    private const val TAG = "KeepAlive"
+    private const val PENDING_TTL_MS = 10_000L
+    private const val MAX_PENDING_TOKENS = 16
+}
+
+/**
+ * Lê a licença do robô na ativação local (arquivo; sem rede). Separada da costura para o teste chamar o padrão.
+ *
+ * "Não consegui LER" conta como licença VÁLIDA para tudo que usa [robotShouldRun]: o vigia e o aviso, mas também o
+ * [RoboLigadoService] e o [KeepAlive.reconcile]. `ActivationController` nunca lança: uma falha de disco ou a falta de
+ * identificador do aparelho vira `ActivationView(problem = STORAGE | NO_DEVICE_ID)` com `automationAllowed = false`, e
+ * tratar isso como "licença acabou" cancelaria o vigia e pararia o serviço para sempre por um erro passageiro. Só uma
+ * ativação que FOI lida e não vale (nunca ativada, código inválido, de outro aparelho) desliga as coisas. A porta
+ * real do robô (`automationAllowed` no processador de respostas) segue fechada se a licença de fato não vale.
+ */
+internal fun readLicenseFromActivation(context: Context): Boolean =
+    try {
+        runBlocking {
+            val activation = ActivationRuntime.get(context)
+            activation.initialize()
+            val view = activation.view()
+            when (view.problem) {
+                ActivationProblem.STORAGE, ActivationProblem.NO_DEVICE_ID -> {
+                    Log.w("KeepAlive", "licença ilegível (${view.problem}), mantendo o vigia")
+                    true
+                }
+                else -> view.automationAllowed
+            }
+        }
+    } catch (error: Exception) {
+        Log.w("KeepAlive", "licença ilegível, mantendo o vigia: ${error.javaClass.simpleName}")
+        true
+    }
+
+/** Costura de teste: a licença do robô. */
+@Volatile
+internal var robotLicenseProvider: (Context) -> Boolean = ::readLicenseFromActivation
+
+/**
+ * Confirma que a ativação está válida de verdade (separa licença ativa de erro passageiro de leitura).
+ * Quando um teste troca [robotLicenseProvider], confia na costura (quem chama já passou por ela).
+ */
+internal fun licenseConfirmed(context: Context): Boolean {
+    if (robotLicenseProvider != ::readLicenseFromActivation) return true
+    return try {
+        runBlocking {
+            val activation = ActivationRuntime.get(context)
+            activation.initialize()
+            activation.view().automationAllowed
+        }
+    } catch (error: Exception) {
+        Log.w("KeepAlive", "não consegui confirmar a licença: ${error.javaClass.simpleName.ifBlank { "Exception" }}")
+        false
+    }
+}
+
+/**
+ * Apagar os dados locais ou restaurar uma cópia desliga o robô: o aviso de parada, o modo "robô ligado" e o vigia
+ * não podem ficar na bandeja/rodando até o próximo alarme. Cada passo nunca lança. Chamar DEPOIS de `clearLocalData`,
+ * por [clearLocalDataAndStopRobotExtras] (e nunca de dentro de uma trava de `MessagingSettings`).
+ */
+internal fun stopRobotExtras(context: Context) {
+    val app = context.applicationContext
+    try {
+        RobotAlerts(app).clear()
+        RobotWatchState(app).apply {
+            keepAliveStoppedForLicense = false
+            keepAliveStartRefused = false
+        }
+    } catch (error: RuntimeException) {
+        Log.w("KeepAlive", "não consegui limpar o aviso: ${error.javaClass.simpleName}")
+    }
+    // Avisos de cliente e de pedido são dado de cliente: não ficam na bandeja depois de apagar ou restaurar.
+    OwnerNoticeDelivery.cancelAll(app)
+    BatteryReminder.cancel(app)
+    RobotWatchdog.cancel(app)
+    KeepAlive.stop(app)
+    DataMaintenanceLock.notifyMaintenanceReset()
+}
+
+/**
+ * Apagar os dados ou restaurar uma cópia: limpa as preferências do robô e DEPOIS para os extras (aviso, vigia, modo
+ * "robô ligado"). A ordem importa: [KeepAlive.stop] não para um serviço cujo início ainda está pendente (derrubaria o
+ * processo no Android 10 e 11) e confia que o serviço, ao subir, confira [robotShouldRun] e se desligue. Com as
+ * preferências ainda sujas essa conferência dava "deve rodar" e o aviso fixo "Robô ligado" ficava preso na barra de
+ * status. O `finally` garante que os extras param mesmo que a limpeza falhe (o erro continua subindo).
+ */
+internal fun clearLocalDataAndStopRobotExtras(context: Context, clearLocalData: () -> Unit) {
+    try {
+        clearLocalData()
+    } finally {
+        stopRobotExtras(context)
+    }
+}
+
+/**
+ * Abrir o app ou voltar a ele (primeiro plano) é o momento certo para religar o modo "robô ligado" e garantir o alarme
+ * do vigia. Lê a licença: chamar fora da thread principal. Nunca lança.
+ */
+internal fun reconcileRobotExtras(context: Context) {
+    val app = context.applicationContext
+    try {
+        KeepAlive.reconcile(app)
+    } catch (error: RuntimeException) {
+        Log.w("KeepAlive", "não consegui conferir o modo robô ligado: ${error.javaClass.simpleName}")
+    }
+    RobotWatchdog.ensureArmed(app)
+}
+
+/** O robô deve estar rodando? A dona ligou (consentimento) e a licença vale. Pausado NÃO desliga: o vigia segue. */
+internal fun robotShouldRun(context: Context): Boolean {
+    val app = context.applicationContext
+    return MessagingSettings(app).operationalEnabled && robotLicenseProvider(app)
+}

@@ -1,0 +1,557 @@
+package com.mototaxiemdia.core
+
+private val PRICE_PAIR_SPLIT = Regex("(?i)\\b(?:do|da|de)\\s+(.+?)\\s+(?:para|pra|pro|no|na|ate|até)\\s+(.+)$")
+
+internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    val options = reviewOptions(state.draft, state.shownPriceCents)
+    // Checa opções da tela antes de comandos globais para que "Mandar para a atendente" grave QUOTE.
+    matchOption(text, options, FirstOption.CLEAR_YES)?.let { action ->
+        return executeReviewAction(state, action, ctx)
+    }
+
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val extraChange = u.changeForCents ?: extractChangeFallback(text)
+    val corrected = correctedDraft(state.draft, u, extraChange, ctx)
+    whenStillOpen(state.copy(editing = true), corrected ?: state.draft, u, ctx)?.let { return it }
+    if (u.intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)
+    if (u.intent == Understanding.Intent.CANCEL) return handleCancelCommand(state, ctx)
+    if (corrected != null) {
+        // O resumo volta com o que mudou: nada é gravado sem a pessoa confirmar de novo.
+        return enterReview(state.copy(draft = corrected, misses = 0), ctx)
+    }
+    if (extraChange != null) {
+        val newDraft = state.draft.copy(changeForCents = extraChange)
+        val next = state.copy(draft = newDraft, misses = 0)
+        val prefix = "💵 *Anotei: troco para ${formatChangeMoney(extraChange)}.*"
+        return TalkTurn(state = next, reply = reviewPrompt(newDraft, state.shownPriceCents, ctx, prefix = prefix))
+    }
+
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+    return notUnderstood(state, ctx)
+}
+
+/** "Na verdade é pro hospital", com o resumo na tela. `null` = a frase não mudou endereço, hora nem motos. */
+private fun correctedDraft(draft: RideDraft, u: Understanding, extraChange: Long?, ctx: TalkContext): RideDraft? {
+    if (u.pickup == null && u.dropoff == null && u.bikes == null && u.scheduledAt == null) return null
+    val bikes = u.bikes?.takeIf { it in 1..MAX_BIKES }
+    val at = validateScheduled(u.scheduledAt, ctx).validAt
+    val moved = applyExtras(draft, extraChange, bikes, u.dropoff, u.roundTrip, at)
+    val pickup = u.pickup ?: return moved.takeIf { it != draft }
+    return moved.copy(pickup = pickup.text, pickupPlaceId = pickup.place?.id.orEmpty(), pickupFromLast = false)
+}
+
+private fun executeReviewAction(state: TalkState, action: ReviewAction, ctx: TalkContext): TalkTurn = when (action) {
+    ReviewAction.CONFIRM -> {
+        val lateReason = state.draft.scheduledAt?.takeIf { it <= ctx.now }?.let { validateScheduled(it, ctx).rejectedReason }
+        if (!isDraftComplete(state.draft, ctx)) {
+            advanceOrder(state.copy(editing = true, misses = 0), ctx)
+        } else if (lateReason != null) {
+            TalkTurn(
+                state = state.copy(step = TalkStep.ASK_WHEN, editing = true, misses = 0),
+                reply = "$lateReason\nEscolha outro horário para marcar.",
+            )
+        } else if (state.draft.scheduledAt == null && !Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
+            val nextOpen = Hours.nextOpening(ctx.hours, ctx.settings.zoneId, ctx.now)
+            val openInfo = nextOpen?.let {
+                val (line, _) = formatOpeningLabel(it, ctx.now, ctx.settings.zoneId)
+                "\n🕕 $line"
+            }.orEmpty()
+            TalkTurn(
+                state = state.copy(step = TalkStep.ASK_WHEN, editing = true, misses = 0),
+                reply = "🕕 *A base fechou agora.*$openInfo\n📅 Para qual dia e hora você quer marcar esta corrida?",
+            )
+        } else {
+            val key = state.orderKey.ifBlank { ctx.newKey() }
+            // Congela sempre o valor que o resumo mostrou, mesmo que a lista ou o horário tenha mudado.
+            val effect = TalkEffect.CreateRides(draft = state.draft, priceCents = state.shownPriceCents, orderKey = key)
+            val reply = afterCreateReply(state.draft, state.shownPriceCents, emptyList(), ctx.freeDrivers, ctx)
+            // Nenhuma lista numerada ficou na tela: um segundo "1" não pode escolher nada.
+            TalkTurn(state = TalkState(step = TalkStep.START), reply = reply, effects = listOf(effect))
+        }
+    }
+
+    ReviewAction.EDIT -> TalkTurn(
+        state = state.copy(step = TalkStep.EDIT_MENU, misses = 0),
+        reply = editMenuPrompt(state.draft),
+    )
+
+    ReviewAction.SCHEDULE -> TalkTurn(
+        state = state.copy(step = TalkStep.ASK_WHEN, editing = true, misses = 0),
+        reply = askWhenPrompt(),
+    )
+
+    ReviewAction.CANCEL -> abandonDraft(ctx)
+}
+
+internal fun handleEditMenu(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    val options = editMenuOptions(state.draft)
+    matchOption(text, options)?.let { action ->
+        return executeEditAction(state, action, ctx)
+    }
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+    return notUnderstood(state, ctx)
+}
+
+private fun executeEditAction(state: TalkState, action: EditAction, ctx: TalkContext): TalkTurn {
+    // Preserva o rascunho atual durante a edição para que "voltar" restaure o resumo intacto.
+    val base = state.copy(editing = true, shownPriceCents = null, misses = 0)
+    return when (action) {
+        EditAction.PARCEL_WHAT -> TalkTurn(state = base.copy(step = TalkStep.PARCEL_WHAT), reply = parcelWhatPrompt())
+        EditAction.PICKUP -> TalkTurn(state = base.copy(step = TalkStep.ASK_PICKUP), reply = askPickupPrompt(base.draft, ctx))
+        EditAction.DROPOFF -> TalkTurn(state = base.copy(step = TalkStep.ASK_DROPOFF), reply = askDropoffPrompt(base.draft))
+        EditAction.PARCEL_RECEIVER -> TalkTurn(state = base.copy(step = TalkStep.PARCEL_RECEIVER), reply = parcelReceiverPrompt())
+        EditAction.PARCEL_PAYER -> TalkTurn(state = base.copy(step = TalkStep.PARCEL_PAYER), reply = parcelPayerPrompt())
+        EditAction.WHEN -> TalkTurn(state = base.copy(step = TalkStep.ASK_WHEN), reply = askWhenPrompt())
+        EditAction.BACK -> enterReview(state.copy(editing = false, misses = 0), ctx)
+    }
+}
+
+internal fun handleRoundTrip(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    val options = roundTripOptions(state.draft.dropoff)
+    matchOption(text, options)?.let { action ->
+        return when (action) {
+            RoundTripAction.SEND_ATTENDANT -> advanceOrder(
+                state = state.copy(draft = state.draft.copy(roundTrip = true), misses = 0),
+                ctx = ctx,
+            )
+
+            RoundTripAction.ONE_WAY -> {
+                val oneWayDraft = state.draft.copy(roundTrip = false)
+                advanceOrder(
+                    state = state.copy(draft = oneWayDraft, misses = 0),
+                    ctx = ctx,
+                    checkDropoffArea = oneWayDraft.dropoff.isNotBlank() && oneWayDraft.dropoffPlaceId.isBlank(),
+                )
+            }
+
+            RoundTripAction.CANCEL -> abandonDraft(ctx)
+        }
+    }
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+    return notUnderstood(state, ctx)
+}
+
+internal fun handlePriceAsk(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    val active = activePlaces(ctx.places)
+    val placeNames = active.map { it.name }
+    handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
+    if (isLaughOnly(text)) return notUnderstood(state, ctx)
+
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    return handlePriceFromUnderstanding(state, text, u, ctx)
+}
+
+internal fun handlePriceShown(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
+    val options = priceShownOptions(isOpen)
+    matchOption(text, options)?.let { action ->
+        return when (action) {
+            PriceShownAction.ORDER -> {
+                val nextDraft = state.draft.copy(kind = RideKind.PASSENGER, pickup = "", pickupFromLast = false)
+                if (!isOpen) {
+                    TalkTurn(state = TalkState(step = TalkStep.ASK_WHEN, draft = nextDraft), reply = askWhenPrompt())
+                } else {
+                    advanceOrder(TalkState(step = TalkStep.PRICE_SHOWN, draft = nextDraft), ctx)
+                }
+            }
+
+            PriceShownAction.ATTENDANT -> callAttendant(state, ctx)
+        }
+    }
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+
+    val active = activePlaces(ctx.places)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    if (u.intent == Understanding.Intent.PRICE || (u.pickup?.place != null && u.dropoff?.place != null)) {
+        return handlePriceFromUnderstanding(TalkState(step = TalkStep.PRICE_ASK), text, u, ctx)
+    }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+    return notUnderstood(state, ctx)
+}
+
+internal fun handlePriceFromUnderstanding(state: TalkState, text: String, u: Understanding, ctx: TalkContext): TalkTurn {
+    val active = activePlaces(ctx.places)
+    val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
+    val existing = activePlaceById(state.draft.pickupPlaceId, ctx.places)
+        ?: activePlaceById(state.draft.dropoffPlaceId, ctx.places)
+
+    var from = u.pickup?.place
+    var to = u.dropoff?.place
+
+    if (from == null || to == null) {
+        val (partA, partB) = splitTwoPlaces(text)
+        if (partA != null && partB != null) {
+            from = from ?: findUniquePlace(partA, active)
+            to = to ?: findUniquePlace(partB, active)
+        }
+    }
+
+    if (from == null && to == null) {
+        val single = findUniquePlace(stripLeadingGreeting(text, active.map { it.name }), active)
+        if (single != null) {
+            if (existing != null) {
+                from = existing
+                to = single
+            } else if (ctx.settings.priceRule == PriceRule.DESTINATION) {
+                from = single
+                to = single
+            } else {
+                val next = TalkState(step = TalkStep.PRICE_ASK, draft = RideDraft(pickupPlaceId = single.id))
+                return TalkTurn(state = next, reply = priceAskPrompt(next.draft, ctx))
+            }
+        }
+    } else if (from != null && to == null && existing != null && existing.id != from.id) {
+        to = from
+        from = existing
+    } else if (to != null && from == null && existing != null && existing.id != to.id) {
+        from = existing
+    }
+
+    if (from != null && to != null) {
+        val draft = RideDraft(pickupPlaceId = from.id, dropoff = to.name, dropoffPlaceId = to.id)
+        val next = TalkState(step = TalkStep.PRICE_SHOWN, draft = draft)
+        return TalkTurn(state = next, reply = priceShownPrompt(from, to, ctx, isOpen))
+    }
+
+    val hasAnyPlaceText = u.pickup != null || u.dropoff != null || splitTwoPlaces(text).first != null ||
+        (state.step == TalkStep.PRICE_ASK && isValidOpenText(text, active.map { it.name }))
+    if (hasAnyPlaceText) {
+        val next = TalkState(step = TalkStep.PRICE_ASK)
+        return TalkTurn(
+            state = next,
+            reply = "💰 *Esse lugar não está na tabela de preços.*\n" +
+                "A atendente combina o valor com você.\n" +
+                "Escreva *atendente* para falar com ela, ou informe outros dois bairros.",
+        )
+    }
+
+    val next = TalkState(step = TalkStep.PRICE_ASK)
+    return TalkTurn(state = next, reply = priceAskPrompt(next.draft, ctx))
+}
+
+internal fun handleRideOpen(
+    state: TalkState,
+    text: String,
+    ctx: TalkContext,
+    menuWasShown: Boolean = true,
+): TalkTurn {
+    val group = primaryOpenGroup(ctx.openRides)
+    val stay = if (menuWasShown) TalkStep.RIDE_OPEN else TalkStep.START
+    // Só o que está gravado vale: se a base decidiu manter a corrida, o pedido de cancelamento acabou.
+    val cancelAlreadyAsked = group.any { it.ride.cancelAskedAt != null }
+
+    if (cancelAlreadyAsked && !isLaughOnly(text)) {
+        val smallTalk = smallTalkOnly(text, yesCounts = true)
+        if (smallTalk == SmallTalkKind.ACK || smallTalk == SmallTalkKind.THANKS || smallTalk == SmallTalkKind.GOODBYE) {
+            return TalkTurn(
+                state = state.copy(step = stay, misses = 0),
+                reply = "👍 *Certo.* A atendente continua com você por aqui.",
+            )
+        }
+    }
+
+    val options = rideOpenOptions(cancelAlreadyAsked)
+    if (parseMenuNumber(text) != null) {
+        if (!menuWasShown) {
+            val status = rideOpenStatus(ctx.openRides, ctx)
+            return TalkTurn(state = state.copy(step = TalkStep.RIDE_OPEN), reply = status.text, effects = status.effects)
+        }
+        val action = matchOption(text, options) ?: return notUnderstood(state, ctx)
+        return when (action) {
+            RideOpenAction.ATTENDANT -> callAttendant(state, ctx)
+            RideOpenAction.CANCEL -> handleCancelCommand(state, ctx)
+        }
+    }
+
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    if (isLaughOnly(text)) return notUnderstood(state, ctx)
+
+    val active = activePlaces(ctx.places)
+    val placeNames = active.map { it.name }
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+
+    if (u.intent == Understanding.Intent.CANCEL) return handleCancelCommand(state, ctx)
+    if (u.intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)
+    if (u.intent == Understanding.Intent.ERASE) return openEraseConfirm(state, ctx)
+    if (u.intent == Understanding.Intent.PRICE) return handlePriceFromUnderstanding(TalkState(step = TalkStep.PRICE_ASK), text, u, ctx)
+    if (asksForAnotherRide(text, u)) {
+        return startOrderFromUnderstanding(TalkState(step = TalkStep.START), text, u, ctx, fromStart = true)
+    }
+
+    matchOption(text, options)?.let { action ->
+        return when (action) {
+            RideOpenAction.ATTENDANT -> callAttendant(state, ctx)
+            RideOpenAction.CANCEL -> handleCancelCommand(state, ctx)
+        }
+    }
+
+    if (u.intent == Understanding.Intent.WHERE_IS_IT) {
+        val status = rideOpenStatus(ctx.openRides, ctx)
+        return TalkTurn(state = state.copy(step = TalkStep.RIDE_OPEN, misses = 0), reply = status.text, effects = status.effects)
+    }
+
+    val smallTalk = smallTalkOnly(text, names = placeNames, yesCounts = true)
+    if (smallTalk != null) {
+        return when (smallTalk) {
+            SmallTalkKind.GREETING, SmallTalkKind.ACK -> {
+                val status = rideOpenStatus(ctx.openRides, ctx)
+                TalkTurn(state = state.copy(step = TalkStep.RIDE_OPEN, misses = 0), reply = status.text, effects = status.effects)
+            }
+
+            SmallTalkKind.THANKS -> TalkTurn(
+                state = state.copy(step = stay, misses = 0),
+                reply = "😊 *Por nada!* Qualquer coisa, é só chamar.",
+            )
+
+            SmallTalkKind.GOODBYE -> TalkTurn(
+                state = state.copy(step = stay, misses = 0),
+                reply = "👋 *Até mais!* Qualquer coisa, é só chamar.",
+            )
+        }
+    }
+
+    return notUnderstood(state, ctx)
+}
+
+private val ORDER_WORDS = setOf(
+    "quero", "queria", "preciso", "gostaria", "manda", "mandar", "mande", "pedir", "chama", "chamar", "marcar", "agendar",
+    "outra", "outro", "mais", "nova", "novo",
+)
+
+/** Com corrida aberta, "tô na frente da padaria" é recado para quem vem buscar, e não um pedido novo. */
+private fun asksForAnotherRide(text: String, u: Understanding): Boolean {
+    val hasRoute = (u.pickup != null || u.pickupIsHome) && u.dropoff != null
+    val named = u.intent == Understanding.Intent.RIDE || u.intent == Understanding.Intent.PARCEL
+    return hasRoute || (named && (u.dropoff != null || wordsOf(text).any { it in ORDER_WORDS }))
+}
+
+internal fun handleCancelConfirm(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    if (state.cancelGroupKey.isEmpty()) return handleCancelChoice(state, text, ctx)
+    val group = groupByKeyOrPrimary(ctx.openRides, state.cancelGroupKey)
+    val first = group.first().ride
+    val scheduled = first.status == RideStatus.SCHEDULED && first.scheduledAt != null
+    val options = cancelConfirmOptions(scheduled)
+
+    matchOption(text, options, FirstOption.EXACT)?.let { action ->
+        return when (action) {
+            CancelConfirmAction.YES -> {
+                // Se o motoqueiro foi chamado entre a pergunta e o "sim", pede cancelamento à atendente.
+                if (group.any { it.isBeingFetched() }) {
+                    TalkTurn(
+                        state = TalkState(step = TalkStep.START, cancelGroupKey = first.groupKey),
+                        reply = driverAlreadyCalledCancelReply(group),
+                        effects = listOf(TalkEffect.AskCancel(first.groupKey)),
+                    )
+                } else {
+                    TalkTurn(
+                        state = TalkState(step = TalkStep.START),
+                        reply = "✅ *Corrida cancelada.*\nQuando precisar, é só chamar.",
+                        effects = listOf(TalkEffect.CancelRides(first.groupKey)),
+                    )
+                }
+            }
+
+            CancelConfirmAction.NO -> {
+                val kept = if (scheduled) {
+                    "👍 *Certo, a corrida continua marcada.*"
+                } else {
+                    "👍 *Certo, sua corrida continua na lista.*"
+                }
+                TalkTurn(state = TalkState(step = TalkStep.START), reply = kept)
+            }
+        }
+    }
+
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+    return notUnderstood(state, ctx)
+}
+
+internal fun handleEraseConfirm(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    val options = eraseConfirmOptions()
+    matchOption(text, options, FirstOption.EXACT)?.let { action ->
+        return when (action) {
+            EraseConfirmAction.YES -> if (ctx.openRides.isNotEmpty()) {
+                openEraseConfirm(state, ctx)
+            } else {
+                TalkTurn(
+                    state = TalkState(step = TalkStep.START),
+                    reply = "🔒 *Seus dados foram apagados.*\nQuando precisar, é só chamar.",
+                    effects = listOf(TalkEffect.ErasePassenger),
+                )
+            }
+
+            EraseConfirmAction.NO -> TalkTurn(
+                state = TalkState(step = TalkStep.START),
+                reply = "🔒 *Tudo bem, seus dados continuam guardados.*",
+            )
+        }
+    }
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+    return notUnderstood(state, ctx)
+}
+
+internal fun handleGlobalCommand(state: TalkState, text: String, ctx: TalkContext): TalkTurn? {
+    val cmd = detectGlobalCommand(text) ?: return null
+    return when (cmd) {
+        GlobalCommand.ATTENDANT -> callAttendant(state, ctx)
+        GlobalCommand.ERASE -> openEraseConfirm(state, ctx)
+        GlobalCommand.MENU -> openMenuScreen(ctx)
+        GlobalCommand.BACK -> goBack(state, ctx)
+        GlobalCommand.CANCEL -> handleCancelCommand(state, ctx)
+    }
+}
+
+internal fun handleCancelCommand(state: TalkState, ctx: TalkContext): TalkTurn {
+    val inDraftFlow = state.step in setOf(
+        TalkStep.ASK_NAME, TalkStep.ASK_PICKUP, TalkStep.ASK_PICKUP_AREA,
+        TalkStep.ASK_DROPOFF, TalkStep.ASK_DROPOFF_AREA, TalkStep.PARCEL_WHAT,
+        TalkStep.PARCEL_RECEIVER, TalkStep.PARCEL_PAYER, TalkStep.ASK_WHEN,
+        TalkStep.REVIEW, TalkStep.EDIT_MENU, TalkStep.ROUND_TRIP,
+        TalkStep.PRICE_ASK, TalkStep.PRICE_SHOWN,
+    )
+    if (inDraftFlow) return abandonDraft(ctx)
+
+    if (ctx.openRides.isEmpty()) {
+        val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
+        val next = TalkState(step = if (isOpen) TalkStep.MENU else TalkStep.CLOSED_MENU)
+        val (prompt, effects) = screenPromptFor(next, ctx, prefix = "ℹ️ *Você não tem nenhuma corrida aberta agora.*")
+        return TalkTurn(state = next, reply = prompt, effects = effects)
+    }
+
+    val groups = ctx.openRides.groupBy { it.ride.groupKey }
+    if (groups.size > 1) {
+        return TalkTurn(state = TalkState(step = TalkStep.CANCEL_CONFIRM), reply = cancelChoicePrompt(ctx))
+    }
+    return askToCancel(groups.values.first(), ctx)
+}
+
+/** Mais de uma corrida aberta: primeiro, qual delas. */
+private fun handleCancelChoice(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    matchOption(text, cancelChoiceOptions(ctx))?.let { groupKey ->
+        if (groupKey.isEmpty()) return TalkTurn(state = TalkState(step = TalkStep.START), reply = "👍 *Certo, nada foi cancelado.*")
+        return askToCancel(ctx.openRides.filter { it.ride.groupKey == groupKey }, ctx)
+    }
+    handleGlobalCommand(state, text, ctx)?.let { return it }
+    handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+    return notUnderstood(state, ctx)
+}
+
+private fun askToCancel(group: List<OpenRide>, ctx: TalkContext): TalkTurn {
+    val groupKey = group.first().ride.groupKey
+    if (group.any { it.isBeingFetched() }) {
+        return TalkTurn(
+            state = TalkState(step = TalkStep.START, cancelGroupKey = groupKey),
+            reply = driverAlreadyCalledCancelReply(group),
+            effects = listOf(TalkEffect.AskCancel(groupKey)),
+        )
+    }
+    return TalkTurn(
+        state = TalkState(step = TalkStep.CANCEL_CONFIRM, cancelGroupKey = groupKey),
+        reply = cancelConfirmPrompt(group, ctx),
+    )
+}
+
+internal fun goBack(state: TalkState, ctx: TalkContext): TalkTurn {
+    if (state.editing && state.step != TalkStep.ASK_PICKUP_AREA && state.step != TalkStep.ASK_DROPOFF_AREA) {
+        // Endereço apagado no meio da troca: volta para a pergunta que falta, e não para um resumo vazio.
+        return if (isDraftComplete(state.draft, ctx)) enterReview(state.copy(editing = false, misses = 0), ctx) else advanceOrder(state, ctx)
+    }
+    val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
+    return when (state.step) {
+        TalkStep.START, TalkStep.MENU, TalkStep.CLOSED_MENU, TalkStep.ASK_NAME, TalkStep.PARCEL_WHAT -> openMenuScreen(ctx)
+        TalkStep.ASK_PICKUP -> when {
+            state.draft.kind == RideKind.PARCEL -> TalkTurn(
+                state = state.copy(step = TalkStep.PARCEL_WHAT, draft = state.draft.copy(parcelWhat = ""), misses = 0),
+                reply = parcelWhatPrompt(),
+            )
+
+            !isOpen -> TalkTurn(
+                state = state.copy(step = TalkStep.ASK_WHEN, draft = state.draft.copy(scheduledAt = null), misses = 0),
+                reply = askWhenPrompt(),
+            )
+
+            else -> openMenuScreen(ctx)
+        }
+
+        TalkStep.ASK_PICKUP_AREA -> {
+            val cleared = state.draft.copy(pickup = "", pickupPlaceId = "", pickupFromLast = false)
+            TalkTurn(state = state.copy(step = TalkStep.ASK_PICKUP, draft = cleared, misses = 0), reply = askPickupPrompt(cleared, ctx))
+        }
+
+        TalkStep.ASK_DROPOFF -> {
+            val cleared = state.draft.copy(pickup = "", pickupPlaceId = "", pickupFromLast = false)
+            TalkTurn(state = state.copy(step = TalkStep.ASK_PICKUP, draft = cleared, misses = 0), reply = askPickupPrompt(cleared, ctx))
+        }
+
+        TalkStep.ASK_DROPOFF_AREA -> {
+            val cleared = state.draft.copy(dropoff = "", dropoffPlaceId = "")
+            TalkTurn(state = state.copy(step = TalkStep.ASK_DROPOFF, draft = cleared, misses = 0), reply = askDropoffPrompt(cleared))
+        }
+
+        TalkStep.PARCEL_RECEIVER -> {
+            val cleared = state.draft.copy(dropoff = "", dropoffPlaceId = "")
+            TalkTurn(state = state.copy(step = TalkStep.ASK_DROPOFF, draft = cleared, misses = 0), reply = askDropoffPrompt(cleared))
+        }
+
+        TalkStep.PARCEL_PAYER -> TalkTurn(
+            state = state.copy(step = TalkStep.PARCEL_RECEIVER, draft = state.draft.copy(parcelReceiver = ""), misses = 0),
+            reply = parcelReceiverPrompt(),
+        )
+
+        TalkStep.ASK_WHEN -> when {
+            state.draft.pickup.isNotBlank() && state.draft.dropoff.isNotBlank() -> enterReview(state.copy(misses = 0), ctx)
+            !isOpen -> openClosedMenu(ctx)
+            else -> openMenuScreen(ctx)
+        }
+
+        TalkStep.ROUND_TRIP -> {
+            val cleared = state.draft.copy(dropoff = "", dropoffPlaceId = "", roundTrip = false)
+            TalkTurn(state = state.copy(step = TalkStep.ASK_DROPOFF, draft = cleared, misses = 0), reply = askDropoffPrompt(cleared))
+        }
+
+        TalkStep.REVIEW -> if (state.draft.kind == RideKind.PARCEL) {
+            val cleared = state.draft.copy(parcelPayer = null)
+            TalkTurn(
+                state = state.copy(step = TalkStep.PARCEL_PAYER, draft = cleared, shownPriceCents = null, misses = 0),
+                reply = parcelPayerPrompt(),
+            )
+        } else {
+            val cleared = state.draft.copy(dropoff = "", dropoffPlaceId = "")
+            TalkTurn(
+                state = state.copy(step = TalkStep.ASK_DROPOFF, draft = cleared, shownPriceCents = null, misses = 0),
+                reply = askDropoffPrompt(cleared),
+            )
+        }
+
+        TalkStep.EDIT_MENU -> enterReview(state.copy(misses = 0), ctx)
+        TalkStep.PRICE_ASK -> openMenuScreen(ctx)
+        TalkStep.PRICE_SHOWN -> {
+            val next = TalkState(step = TalkStep.PRICE_ASK)
+            TalkTurn(state = next, reply = priceAskPrompt(next.draft, ctx))
+        }
+
+        TalkStep.RIDE_OPEN -> openMenuScreen(ctx)
+        TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM -> if (ctx.openRides.isNotEmpty()) {
+            val status = rideOpenStatus(ctx.openRides, ctx)
+            TalkTurn(state = TalkState(step = TalkStep.RIDE_OPEN), reply = status.text, effects = status.effects)
+        } else {
+            openMenuScreen(ctx)
+        }
+
+        TalkStep.HANDOFF -> TalkTurn(state = state, reply = null)
+    }
+}
+
+private fun splitTwoPlaces(text: String): Pair<String?, String?> {
+    val cleaned = text.trim(' ', '?', '!', '.')
+    PRICE_PAIR_SPLIT.find(cleaned)?.let { return it.groupValues[1].trim() to it.groupValues[2].trim() }
+    splitSimplePair(cleaned)?.let { return it.first to it.second }
+    return null to null
+}

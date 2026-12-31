@@ -1,0 +1,1412 @@
+package com.barberflow.app.contatos
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.room.withTransaction
+import com.barberflow.app.clientes.isValidClientPhone
+import com.barberflow.app.clientes.hasCompletePhoneKey
+import com.barberflow.app.clientes.phoneComparisonKey
+import com.barberflow.app.clientesconversas.ClientesAcoes
+import com.barberflow.app.clientesconversas.FotoBloqueio
+import com.barberflow.app.clientesconversas.ResultadoRemocao
+import com.barberflow.app.clientesconversas.ehProvisorioDoRobo
+import com.barberflow.app.data.AppDatabase
+import com.barberflow.app.data.ClientEntity
+import com.barberflow.app.data.DataMaintenanceLock
+import com.barberflow.app.data.InboundEventEntity
+import com.barberflow.app.data.MessagingBindingEntity
+import com.barberflow.app.data.OutboxEntity
+import java.util.UUID
+import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
+
+/** Por que um contato escolhido (ou um telefone a completar) ficou de fora. Nunca é erro: a tela de resultado diz qual foi. */
+internal enum class MotivoPulo {
+    /** O telefone do contato já é o de um cliente (ou o contato já virou cliente nesta importação). */
+    JA_E_CLIENTE,
+
+    /** Já está bloqueado antes de escrever: nem Cliente nem Bloquear se aplicam. */
+    TEM_MARCADOR,
+
+    /** A conversa dele está bloqueada pelo dono: marcar Cliente não desbloqueia ninguém em silêncio. */
+    CONVERSA_BLOQUEADA,
+
+    /** Bloquear pelo nome pegaria duas pessoas. */
+    NOME_REPETIDO,
+
+    /** O nome não serve para reconhecer ninguém (só número, "~", vazio): o bloqueio não pegaria. */
+    NOME_NAO_SERVE,
+
+    /** O telefone do contato não é um telefone que o cadastro de cliente aceita. */
+    TELEFONE_INVALIDO,
+
+    /** Completar telefone de contato com dois ou mais números: com dúvida, nunca liga. */
+    DOIS_NUMEROS,
+
+    /** Outro contato do mesmo cliente já completou o telefone (só um por cliente). */
+    MESMO_CLIENTE,
+
+    /** O contato mudou (ou sumiu) nos contatos do celular desde que a lista foi lida. */
+    MUDOU,
+}
+
+/** O que aconteceu com a conversa de quem virou cliente novo. */
+internal enum class ConversaDoNovo { NAO_ESCREVEU, LIGADA, NAO_LIGADA }
+
+/** Uma linha da tela de resultado (10). */
+internal sealed interface LinhaImportacao {
+    val nome: String
+
+    data class ClienteNovo(
+        override val nome: String,
+        val clientId: String,
+        val conversa: ConversaDoNovo,
+        val conversaNoWhatsApp: String? = null,
+    ) : LinhaImportacao
+    data class TelefoneCompletado(override val nome: String, val clientId: String, val telefone: String) : LinhaImportacao
+
+    /**
+     * [jaEstava]: já estava bloqueado antes desta importação (o desfazer não o desbloqueia).
+     * [outrosQueEscreveram]: outros contatos da agenda com número em comum que já têm conversa real aberta (o bloqueio pelo nome não a alcança).
+     */
+    data class Bloqueado(
+        override val nome: String,
+        val jaEstava: Boolean,
+        val outrosQueEscreveram: List<String> = emptyList(),
+    ) : LinhaImportacao
+    data class Pulado(override val nome: String, val motivo: MotivoPulo) : LinhaImportacao
+}
+
+/**
+ * Quantas manutenções do banco (restaurar cópia, apagar dados) já terminaram neste processo, contadas pelo mesmo gancho que o
+ * robô usa ([DataMaintenanceLock.addMaintenanceHook]: roda quando a manutenção acaba, e não roda se ela falhou antes de gravar).
+ * Quem guarda o número de ANTES e vê outro DEPOIS sabe que o banco que escolheu (ou que o recibo descreve) não é mais o de agora.
+ */
+internal object ManutencoesTerminadas {
+    private val total = AtomicInteger(0)
+
+    init {
+        DataMaintenanceLock.addMaintenanceHook { total.incrementAndGet() }
+    }
+
+    fun contar(): Int = total.get()
+}
+
+/**
+ * Um cliente como a importação o gravou: o desfazer só o remove se ele ainda estiver assim. [antes]: o cadastro provisório do robô que a
+ * importação confirmou (nulo: o cliente nasceu nela), com os ids dos [pedidosAntes] pedidos que já existiam antes da importação.
+ */
+internal class ClienteGravado(val cliente: ClientEntity, val antes: ClientEntity? = null, val pedidosAntes: Set<String> = emptySet())
+internal class TelefoneGravado(val clientId: String, val telefone: String)
+/** Marcador gravado na importação. [umNumeroSo]: o contato só tem um número, então apagar o marcador não solta "o outro número". */
+internal class MarcadorGravado(val id: String, val nomeContato: String, val umNumeroSo: Boolean)
+internal class BloqueioGravado(val nomeContato: String, val foto: FotoBloqueio)
+/** Marcador já existente cuja hora `marcado:` esta importação renovou: o Desfazer devolve [antesEm] (ou apaga) se ainda for [gravadoEm]. */
+internal class MarcadorRenovado(val id: String, val antesEm: Long?, val gravadoEm: Long, val nomesContato: Set<String>)
+/** Marca `junto:` criada por esta importação: o Desfazer só a apaga se continuar com [gravadoEm], preservando as anteriores. */
+internal class JuntoGravado(val marcadorId: String, val conversaId: String, val gravadoEm: Long)
+
+/**
+ * O que a importação fez, para a tela de resultado e para o Desfazer. Vive SÓ em memória (a foto de quem foi bloqueado
+ * nunca vai para o disco): quem fecha o app perde o Desfazer, e isso é o certo. Quem monta a tela guarda o recibo onde ele
+ * sobreviva à rotação (um holder fora da tela); aqui nada é gravado.
+ */
+internal class ReciboImportacao internal constructor(
+    val linhas: List<LinhaImportacao>,
+    internal val clientes: List<ClienteGravado> = emptyList(),
+    internal val telefones: List<TelefoneGravado> = emptyList(),
+    internal val marcadores: List<MarcadorGravado> = emptyList(),
+    internal val bloqueios: List<BloqueioGravado> = emptyList(),
+    internal val jaBloqueadasAoGravar: Set<String> = emptySet(),
+    internal val jaBloqueadasAlcancadas: Map<String, Set<String>> = emptyMap(),
+    internal val marcadoresRenovados: List<MarcadorRenovado> = emptyList(),
+    internal val juntosCriados: List<JuntoGravado> = emptyList(),
+) {
+    val clientesNovos: Int get() = linhas.count { it is LinhaImportacao.ClienteNovo }
+    val telefonesCompletados: Int get() = linhas.count { it is LinhaImportacao.TelefoneCompletado }
+    val bloqueados: Int get() = linhas.count { it is LinhaImportacao.Bloqueado }
+    val pulados: Int get() = linhas.count { it is LinhaImportacao.Pulado }
+
+    /**
+     * Preenchido quando o Desfazer deu certo: a tela volta a mostrar o que foi desfeito, mesmo depois de girar. É estado do Compose
+     * porque um giro no meio da gravação monta a tela nova ANTES de o Desfazer acabar: ela precisa ficar sabendo.
+     */
+    internal var desfeito: ResultadoDesfazer.Desfeito? by mutableStateOf(null)
+
+    /** O Desfazer confirmado está rodando: girar não libera os botões nem deixa rodar uma segunda vez. */
+    internal var desfazendo: Boolean by mutableStateOf(false)
+
+    /** O último Desfazer confirmado falhou (nada mudou). Mora aqui para a tela que nasceu com um giro no meio também contar isso. */
+    internal var desfazerFalhou: Boolean by mutableStateOf(false)
+
+    /** A pergunta do Desfazer estava aberta: girar não a fecha. Mora no recibo para morrer com ele e nunca abrir em outra importação. */
+    internal var perguntaAberta = false
+
+    /** Quantas manutenções do banco tinham terminado quando o recibo nasceu (dentro da transação que gravou): o desfazer só vale no mesmo banco. */
+    internal val manutencoesAoGravar: Int = ManutencoesTerminadas.contar()
+}
+
+/** O que o Desfazer faz (ou fez): quem sai, quem é desbloqueado e quem fica. Nomes como o dono os vê. */
+internal data class EfeitoDesfazer(
+    /** Clientes que saem de Clientes (nunca tiveram pedido nem conversa e não foram mexidos). */
+    val saem: List<String>,
+    /** Contatos que voltam a receber resposta do robô. */
+    val desbloqueados: List<String>,
+    /** Clientes que ficam (têm pedido ou conversa) e só perdem o telefone que veio dos contatos. */
+    val continuamSemTelefone: List<String>,
+    /** Clientes que o dono mexeu depois da importação (sem pedido nem conversa: o que foi mexido; com eles: o telefone): ficam como estão. */
+    val ficamComoEstao: List<String>,
+    /** Bloqueios que o desfazer não tocou porque a conversa mudou (ou o marcador não é mais deste contato). */
+    val seguemBloqueados: List<String>,
+    /** Quem só tinha escrito e a importação fez cliente: volta a ser só a conversa, como antes. */
+    val deixamDeSerCliente: List<String> = emptyList(),
+    /** Quem só tinha escrito, a importação fez cliente e pediu depois: deixa de ser cliente, mas a conversa e a corrida continuam. */
+    val deixamDeSerClienteComPedido: List<String> = emptyList(),
+    /** Contatos em que parte foi desbloqueada (o marcador sumiu), mas outra conversa segue bloqueada. */
+    val desbloqueadosEmParte: List<String> = emptyList(),
+)
+
+internal sealed interface ResultadoDesfazer {
+    data class Desfeito(val efeito: EfeitoDesfazer) : ResultadoDesfazer
+
+    /** Outra gravação ou outro desfazer está rodando: nada foi feito. */
+    object EmAndamento : ResultadoDesfazer
+
+    /** O banco recusou: NADA foi alterado e dá para tentar de novo. */
+    object Falhou : ResultadoDesfazer
+}
+
+internal sealed interface ResultadoGravacao {
+    data class Gravado(val recibo: ReciboImportacao) : ResultadoGravacao
+
+    /** Já há uma gravação rodando (o segundo toque em Salvar): nada foi feito, e quem chamou ignora. */
+    object EmAndamento : ResultadoGravacao
+
+    /** A permissão de contatos foi tirada: nada foi lido nem gravado. */
+    object SemPermissao : ResultadoGravacao
+
+    /** Os contatos não responderam ou o banco recusou: NADA foi gravado. */
+    object Falhou : ResultadoGravacao
+}
+
+private const val NOME_MAX = 120
+
+/**
+ * O cliente trazido dos contatos entra com o nome NÃO confirmado. Aqui o aviso LGPD ("usamos seu nome e endereço só para entregar
+ * seus pedidos...") sai junto da pergunta do nome; quem já tem o nome confirmado o recebe na pergunta dos 18 anos (0.4.22). Com `true`
+ * (como no Barber Flow) o cliente trazido dos contatos pularia a pergunta do nome. Decisão de produto sinalizada no inventário (5.1); o lado seguro é o fluxo de hoje.
+ */
+internal const val NOME_CONFIRMADO_AO_IMPORTAR = false
+
+/** O que o desfazer fez com UM bloqueio: voltou, continua bloqueado (a conversa mudou) ou não havia nada a fazer. */
+private enum class Desfecho { VOLTOU, SEGUE, NADA }
+
+/** O que o desfazer fez com um marcador: apagou ([voltou]) e/ou ficou alguém bloqueado com aquele nome ([segue]). */
+private class DesfechoMarcador(val voltou: Boolean, val segue: Boolean)
+
+/** Nomes de contatos que a importação bloqueou e que caem no mesmo cliente ou compartilham conversa: decidem juntos (F2). */
+private class GrupoDeNomes(
+    val nomes: MutableList<String> = ArrayList(),
+    val clientes: MutableSet<String> = HashSet(),
+    val conversas: MutableSet<String> = HashSet(),
+)
+
+/** Provisório achado pelo número em outro contato da agenda, com o nome como ele aparece no WhatsApp. */
+private class ProvisorioDeOutro(val cliente: ClientEntity, val nomeContato: String)
+
+/** Conversas alcançadas pelo bloqueio de um contato, separadas pelo jeito como casaram (nome ou telefone). */
+private class ConversasAlcancadas(
+    val peloNome: List<MessagingBindingEntity>,
+    val peloTelefone: List<MessagingBindingEntity>,
+) {
+    val todas: List<MessagingBindingEntity> =
+        if (peloTelefone.isEmpty()) peloNome
+        else (peloNome + peloTelefone).distinctBy { it.conversationId }.sortedBy { it.conversationId }
+}
+
+/**
+ * Salva o que a lista "Contatos do celular" escolheu ([ContatosEscolhas]) e desfaz a importação (T13). Nenhuma tabela nem coluna
+ * nova: só `clients`, `messaging_bindings` e o codec de `clients.source` ([origemTrazidaDoContato]).
+ *
+ * **Uma transação só.** Cada gravação lê o banco DE NOVO lá dentro (o dono ou o robô podem ter mexido desde que a lista foi
+ * montada) e refaz o reconhecimento dos contatos com a agenda lida na hora. A escolha só vale se o contato ainda existe, com o
+ * mesmo nome, e o número escolhido ainda está nele (pelo TEXTO do número, nunca pela posição). Falha no meio volta tudo atrás.
+ * O aviso do celular ("pediu atendimento") de quem foi bloqueado ou religado sai DEPOIS de a transação valer.
+ *
+ * O que cada escolha faz:
+ * - **Cliente:** cria o cliente com origem "contatos" e a chave do contato (é só por ela que a T14 o renomeia), telefone do
+ *   contato e `nameConfirmed = [NOME_CONFIRMADO_AO_IMPORTAR]` (falso aqui: o robô de pedidos continua perguntando o nome, com o
+ *   aviso LGPD, e a idade). O nome pendente (o que o robô casa na 1ª mensagem) só
+ *   existe se o contato nunca conversou, o nome é único na agenda, serve para reconhecer alguém e nenhum outro cliente
+ *   trazido dos contatos já o espera. Quem só tem o cadastro provisório do robô é CONFIRMADO nele mesmo (mesmo id): a origem passa a
+ *   "contatos" (é o que o tira do provisório) com o nome ainda por confirmar, e nada mais muda: pedidos, conversa, sessão, idade e
+ *   aviso LGPD ficam. Outro "já conversou": a conversa é religada ao novo cliente só se for UMA conversa, sem
+ *   cliente, e o nome for único; senão o cliente nasce e a conversa fica onde está. Conversa BLOQUEADA pelo dono: o contato
+ *   NÃO vira cliente (desbloquear em silêncio soltaria o robô para quem o dono calou, e criar o cliente sem desbloquear
+ *   deixaria um cliente com o robô calado); a tela de resultado diz o motivo.
+ * - **Telefone completado (D7):** só se o contato tem UM número, o telefone é válido e o cliente continua sem telefone. Dois
+ *   contatos de nomes diferentes para o mesmo cliente: vale UM só, o do nome que vem primeiro na ordem alfabética (chave do
+ *   nome, depois a chave do contato), qualquer que seja a ordem da lista. O cliente continua "cadastrado pelo robô".
+ * - **Bloquear:** bloqueia as conversas de verdade alcançadas pelo contato (as com o nome dele que não sejam provadas de outra
+ *   pessoa e as com rótulo de telefone igual, cada uma com a foto na mesma transação), e grava o marcador (semente = a chave do
+ *   contato) se nenhuma foi alcançada ou ainda faltam números. Nome repetido, nome que não serve e contato que já tem marcador
+ *   ficam de fora.
+ *
+ * **Repetir é seguro**: a segunda gravação reconhece o que a primeira fez (cliente com o telefone, marcador, conversa já
+ * bloqueada) e não cria nada. E o segundo toque DURANTE a gravação volta [ResultadoGravacao.EmAndamento] sem fazer nada.
+ * Quem monta a tela deve guardar UMA instância desta classe (a trava é por instância) e ignorar o resultado `EmAndamento`.
+ *
+ * Tudo roda em [io]; cancelamento é relançado e a trava solta. Cancelar no meio da transação nunca deixa a gravação pela metade:
+ * ou ela vale inteira ou não vale (o Room não suspende dentro da transação, então qual das duas depende de quando o
+ * cancelamento é visto).
+ */
+internal class ContatosImportacao(
+    private val db: AppDatabase,
+    private val fonte: ContatosFonte,
+    private val agora: () -> Long = System::currentTimeMillis,
+    private val novoId: () -> String = { UUID.randomUUID().toString() },
+    private val onLeftWaiting: (String) -> Unit = {},
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val onCancelledConfirmations: suspend (clientId: String?, confirmations: List<OutboxEntity>) -> Unit = { _, _ -> },
+) {
+    private val trava = Mutex()
+    private val dao get() = db.dao()
+    private val clientes get() = db.clientesDao()
+
+    /** As ações de dados de sempre, SEM aviso: o aviso do celular é daqui, depois de a transação valer. */
+    private val acoes = ClientesAcoes(db)
+
+    suspend fun gravar(escolhas: ContatosEscolhas): ResultadoGravacao {
+        if (!trava.tryLock()) return ResultadoGravacao.EmAndamento
+        // O número de manutenções do momento do toque: se outro for visto na hora de escrever, as escolhas eram de outro banco.
+        val manutencoesNoToque = ManutencoesTerminadas.contar()
+        try {
+            return withContext(io) { gravarComTrava(escolhas, manutencoesNoToque) }
+        } finally {
+            trava.unlock()
+        }
+    }
+
+    private suspend fun gravarComTrava(escolhas: ContatosEscolhas, manutencoesNoToque: Int): ResultadoGravacao {
+        if (escolhas.escolhas.isEmpty() && escolhas.completarTelefone.isEmpty()) return ResultadoGravacao.Gravado(ReciboImportacao(emptyList()))
+        val lidos = when (val leitura = fonte.ler()) {
+            is LeituraContatos.Lidos -> leitura
+            LeituraContatos.SemPermissao -> return ResultadoGravacao.SemPermissao
+            LeituraContatos.Falhou -> return ResultadoGravacao.Falhou
+        }
+        return try {
+            val gravacao = Gravacao(escolhas, lidos.contatos, lidos.truncado, agora())
+            // Mesma exclusão do robô: com restaurar cópia ou apagar dados em andamento nada se grava, e a manutenção que chegar
+            // no meio espera esta transação acabar. Uma que JÁ terminou depois do toque também aborta: a transação volta atrás.
+            val recibo = DataMaintenanceLock.withProcessingIfIdle {
+                db.withTransaction {
+                    check(ManutencoesTerminadas.contar() == manutencoesNoToque) { "os dados foram trocados depois do toque" }
+                    gravacao.executar()
+                }
+            }
+            if (recibo == null) {
+                ResultadoGravacao.Falhou
+            } else {
+                // O commit já valeu: os avisos externos precisam concluir mesmo se a tela fechar logo em seguida.
+                withContext(NonCancellable) {
+                    avisarOCelular(gravacao.avisos)
+                    avisarConfirmacoesCanceladas(gravacao.confirmacoesCanceladas)
+                }
+                ResultadoGravacao.Gravado(recibo)
+            }
+        } catch (cancelado: CancellationException) {
+            throw cancelado
+        } catch (_: RuntimeException) {
+            ResultadoGravacao.Falhou
+        }
+    }
+
+    /**
+     * Tira do celular o aviso de "pediu atendimento" de quem foi bloqueado ou religado. Roda DEPOIS de a transação valer: o que
+     * está gravado não volta atrás por causa de um aviso, então um erro aqui (o celular recusou, o serviço caiu) nunca vira
+     * [ResultadoGravacao.Falhou] e não impede o aviso das outras conversas (H4).
+     */
+    private fun avisarOCelular(ids: List<String>) {
+        for (id in ids) {
+            try {
+                onLeftWaiting(id)
+            } catch (cancelado: CancellationException) {
+                throw cancelado
+            } catch (_: RuntimeException) {
+                // Melhor esforço: o aviso que sobrar na bandeja some quando a dona abrir a conversa.
+            }
+        }
+    }
+
+    private suspend fun avisarConfirmacoesCanceladas(itens: List<Pair<String?, List<OutboxEntity>>>) {
+        for ((clientId, confirmations) in itens) {
+            try {
+                onCancelledConfirmations(clientId, confirmations)
+            } catch (cancelado: CancellationException) {
+                throw cancelado
+            } catch (_: RuntimeException) {
+                // Melhor esforço: o que já foi gravado no banco não volta atrás por falha no aviso.
+            }
+        }
+    }
+
+    /** A chave de um nome como ele fica GUARDADO em `clients.source` (cortado em 120), para comparar com o que está gravado. */
+    private fun chaveGravada(nome: String): String = contactNameKey(nomeParaOrigem(nome) ?: nome)
+
+    /** O rótulo como o marcador de bloqueio é GRAVADO: o nome limpo e cortado em 120. */
+    private fun rotuloGravado(nome: String): String = takeCodePointsSafe(contactDisplayName(nome), NOME_MAX)
+
+    /**
+     * As chaves pelas quais o marcador de um contato pode ser reconhecido de volta: a do nome inteiro (a conversa que o robô cria
+     * quando a pessoa escreve) e a do rótulo cortado que ficou gravado (H7: comparar só com o nome inteiro nunca achava o marcador
+     * de um nome com mais de 120 caracteres, e o desfazer o deixava no lugar).
+     */
+    private fun chavesDoMarcador(nome: String): Set<String> = setOf(contactNameKey(nome), contactNameKey(rotuloGravado(nome)))
+
+    private inner class Gravacao(
+        private val escolhas: ContatosEscolhas,
+        private val contatos: List<ContatoCelular>,
+        private val agendaTruncada: Boolean,
+        private val agoraMs: Long,
+    ) {
+        val avisos = ArrayList<String>()
+        val confirmacoesCanceladas = ArrayList<Pair<String?, List<OutboxEntity>>>()
+        /** Ações desta gravação: só coletam na memória; os avisos externos saem depois de a transação valer. */
+        private val acoesGravacao = ClientesAcoes(
+            db,
+            onCancelledConfirmations = { clientId, confirmations ->
+                confirmacoesCanceladas += clientId to confirmations
+            },
+        )
+        private val linhasClientes = ArrayList<LinhaImportacao>()
+        private val linhasTelefones = ArrayList<LinhaImportacao>()
+        private val linhasBloqueios = ArrayList<LinhaImportacao.Bloqueado>()
+        private val linhasPulos = ArrayList<LinhaImportacao>()
+        private val criados = ArrayList<ClienteGravado>()
+        private val completados = ArrayList<TelefoneGravado>()
+        private val marcadores = ArrayList<MarcadorGravado>()
+        private val marcadoresRenovados = LinkedHashMap<String, MarcadorRenovado>()
+        private val juntosCriados = ArrayList<JuntoGravado>()
+        private val bloqueios = ArrayList<BloqueioGravado>()
+        /** Fotos das conversas bloqueadas nesta importação: contatos que alcançam o mesmo telefone compartilham a foto. */
+        private val fotosPorConversa = HashMap<String, FotoBloqueio>()
+        private val jaBloqueadasPorNome = HashMap<String, Set<String>>()
+        /** Ids de todas as conversas reais que já estavam bloqueadas no início da importação. */
+        private lateinit var jaBloqueadasNoInicio: Set<String>
+        /** Bloqueios feitos nesta importação (posição em [linhasBloqueios] e o contato): conferidos no fim de [executar]. */
+        private val bloqueiosFeitos = ArrayList<Pair<Int, ContatoCelular>>()
+        /** Nomes (chave) já bloqueados nesta importação: dois contatos da mesma pessoa (mesmo nome e número) bloqueiam uma vez só. */
+        private val nomesBloqueados = HashSet<String>()
+
+        /**
+         * Os números que ESTA gravação já deu a alguém: um contato que traz o mesmo telefone não vira outro cliente. Guarda todas as
+         * formas do [NumeroContato] e não só o texto, para comparar como [mesmoTelefone] (com e sem +55, "015" da operadora, o
+         * número internacional que o celular sabe), igual a como os contatos repetidos são juntados na leitura; o índice evita
+         * varrer a lista inteira a cada contato, que gastava tempo ao quadrado com o número de marcados.
+         */
+        private val telefonesGravados = TelefonesVistos()
+
+        private fun jaGravado(numero: NumeroContato): Boolean = telefonesGravados.contem(numero)
+
+        private lateinit var todosClientes: List<ClientEntity>
+        private lateinit var conversas: List<MessagingBindingEntity>
+        /** Telefones com DDD (rótulo ou número informado pelo WhatsApp) de conversas reais bloqueadas. */
+        private lateinit var telefonesDeConversasBloqueadas: List<NumeroContato>
+        /** Conversas reais sem nome comparável (telefone, "~Apelido", etc.) com telefone com DDD informado pelo WhatsApp. */
+        private lateinit var conversasPorTelefone: List<Pair<MessagingBindingEntity, List<NumeroContato>>>
+        private lateinit var porChave: Map<String, ContatoReconhecido>
+        private lateinit var chavesRepetidas: Set<String>
+
+        /** Os contatos com conversa de verdade (e, entre eles, os números de quem tem provisório; ver [provisorioDoMesmoTelefone]). */
+        private lateinit var comConversa: List<ContatoReconhecido>
+        private val telefonesComProvisorio = TelefonesVistos()
+        /** Contatos válidos marcados (Cliente ou Bloquear) nesta importação, únicos pela chave do contato. */
+        private val contatosMarcados = ArrayList<ContatoCelular>()
+        /** Chaves dos contatos marcados Bloquear (e válidos na leitura de agora) nesta importação. */
+        private val chavesParaBloquear = HashSet<String>()
+        /** Conversas ligadas a um cliente novo nesta importação: não entram na exceção de bloqueio por conversa própria. */
+        private val conversasLigadas = HashSet<String>()
+        /** Nomes que viraram cliente nesta importação: Bloquear no outro contato da mesma pessoa não vence o Cliente. */
+        private val nomesQueViraramCliente = HashSet<String>()
+
+        suspend fun executar(): ReciboImportacao {
+            confirmacoesCanceladas.clear()
+            todosClientes = clientes.allClients()
+            conversas = clientes.allMessagingBindings()
+            jaBloqueadasNoInicio = conversas.filter { !isContactPreBlock(it) && it.blocked }.mapTo(HashSet()) { it.conversationId }
+            conversasPorTelefone = conversas.mapNotNull { conversa ->
+                // Conversa com nome comparável só entra pelo nome: usar detectedPhone aqui bloquearia outro contato com número em comum.
+                if (isContactPreBlock(conversa) || isMatchableLabel(conversa.displayLabel)) return@mapNotNull null
+                val telefones = telefonesComDddDaConversa(conversa, clienteDaConversa = null)
+                if (telefones.isEmpty()) return@mapNotNull null
+                conversa to telefones
+            }.sortedBy { it.first.conversationId }
+            telefonesDeConversasBloqueadas = conversas
+                .filter { !isContactPreBlock(it) && it.blocked }
+                .flatMap { telefonesComDddDaConversa(it, clienteDaConversa = null) }
+            val lista = reconhecerContatos(contatos, todosClientes, conversas, agendaTruncada)
+            porChave = lista.associateBy { it.chave }
+            chavesRepetidas = lista.groupingBy { it.chave }.eachCount().filterValues { it > 1 }.keys
+            comConversa = lista.filter { it.conversaId != null }
+            for (item in comConversa) {
+                if (item.provisorioId != null) item.contato.numeros.forEach { telefonesComProvisorio.adicionar(it) }
+            }
+
+            completarTelefones()
+            // Quem vira Cliente é decidido ANTES de quem é bloqueado: o telefone de um cliente novo vence o Bloquear de outro
+            // contato com o mesmo telefone, esteja ele antes ou depois na lista (F3), salvo quando o bloqueado tem provisório próprio.
+            // Entre os clientes, a ordem é a de [vez].
+            val ordenadas = escolhas.escolhas.map { it to vez(it) }.sortedBy { it.second }.map { it.first }
+            val vistosBloquear = HashSet<String>()
+            for (escolha in ordenadas) {
+                val pedido = escolha.contato
+                if (!vistosBloquear.add(pedido.chave)) continue
+                val atual = porChave[pedido.chave] ?: continue
+                if (pedido.chave in chavesRepetidas || contactNameKey(atual.contato.nome) != contactNameKey(pedido.contato.nome)) continue
+                contatosMarcados += atual.contato
+                if (escolha.tipo == TipoEscolha.BLOQUEAR) chavesParaBloquear += pedido.chave
+            }
+            val vistos = HashSet<String>()
+            for (escolha in ordenadas) {
+                val pedido = escolha.contato
+                if (!vistos.add(pedido.chave)) continue
+                val nome = pedido.contato.nome
+                val atual = porChave[pedido.chave]
+                // Contato que sumiu, que ficou com a chave repetida (não dá para saber qual é) ou com outro nome: a lista é velha.
+                if (atual == null || pedido.chave in chavesRepetidas || contactNameKey(atual.contato.nome) != contactNameKey(nome)) {
+                    pular(nome, MotivoPulo.MUDOU)
+                    continue
+                }
+                when (escolha.tipo) {
+                    TipoEscolha.CLIENTE -> virarCliente(escolha, atual)
+                    TipoEscolha.BLOQUEAR -> bloquear(atual)
+                }
+            }
+            anotarOutrosQueEscreveram()
+            return ReciboImportacao(
+                linhas = linhasClientes + linhasTelefones + linhasBloqueios + linhasPulos,
+                clientes = criados,
+                telefones = completados,
+                marcadores = marcadores,
+                bloqueios = bloqueios,
+                jaBloqueadasAoGravar = jaBloqueadasNoInicio,
+                jaBloqueadasAlcancadas = jaBloqueadasPorNome,
+                marcadoresRenovados = marcadoresRenovados.values.toList(),
+                juntosCriados = juntosCriados,
+            )
+        }
+
+        /**
+         * A mesma pessoa salva duas vezes nos contatos, com o mesmo número, vira UM cliente: o primeiro a gravar, e o outro é pulado.
+         * Por isso vai antes quem tem o cadastro provisório do robô (a conversa e o que ele anotou estão nele), depois quem já
+         * conversou com conversa ligável ([conversaParaLigar]), e só então o resto. Dentro de cada grupo fica a ordem da lista.
+         */
+        private suspend fun vez(escolha: EscolhaContato): Int {
+            val atual = porChave[escolha.contato.chave]
+            return when {
+                escolha.tipo != TipoEscolha.CLIENTE -> 3
+                atual == null -> 2
+                atual.provisorioId != null -> 0
+                atual.reconhecimento is Reconhecimento.JaConversou && conversaParaLigar(atual, conversasDoNome(atual.contato)) != null -> 1
+                else -> 2
+            }
+        }
+
+        private fun pular(nome: String, motivo: MotivoPulo) {
+            linhasPulos += LinhaImportacao.Pulado(nome, motivo)
+        }
+
+        // ---- telefone completado (D7)
+
+        private suspend fun completarTelefones() {
+            // Só quem AINDA é "pelo WhatsApp" na leitura de agora; os outros já foram resolvidos por outra via e ficam calados.
+            val candidatos = escolhas.completarTelefone.map { it.chave }.distinct()
+                .mapNotNull { porChave[it] }
+                .filter { it.chave !in chavesRepetidas && it.reconhecimento is Reconhecimento.JaEClientePeloWhatsApp }
+                .sortedWith(compareBy({ contactNameKey(it.contato.nome) }, { it.chave }))
+            val porCliente = LinkedHashMap<String, MutableList<ContatoReconhecido>>()
+            for (candidato in candidatos) {
+                val clientId = (candidato.reconhecimento as Reconhecimento.JaEClientePeloWhatsApp).clientId
+                porCliente.getOrPut(clientId) { ArrayList() } += candidato
+            }
+            for ((clientId, doCliente) in porCliente) {
+                var completou = false
+                var chaveNomeCompletado: String? = null
+                var numeroCompletado: NumeroContato? = null
+                for (candidato in doCliente) {
+                    val nome = candidato.contato.nome
+                    val numeroParaCompletar = candidato.contato.numeros.singleOrNull() ?: candidato.numeroDoRotulo
+                    when {
+                        completou -> {
+                            val primeiroNumero = numeroCompletado
+                            val numeroAtual = candidato.contato.numeros.singleOrNull()
+                            val mesmaDuplicata = chaveNomeCompletado == contactNameKey(nome) &&
+                                primeiroNumero != null &&
+                                numeroAtual != null &&
+                                mesmoTelefone(numeroAtual, primeiroNumero)
+                            if (!mesmaDuplicata) pular(nome, MotivoPulo.MESMO_CLIENTE)
+                        }
+                        numeroParaCompletar == null -> pular(nome, MotivoPulo.DOIS_NUMEROS)
+                        else -> {
+                            val telefone = numeroParaCompletar.numero.trim()
+                            val cliente = dao.client(clientId)
+                            when {
+                                !isValidClientPhone(telefone) || telefone.isEmpty() -> pular(nome, MotivoPulo.TELEFONE_INVALIDO)
+                                jaGravado(numeroParaCompletar) -> pular(nome, MotivoPulo.JA_E_CLIENTE)
+                                cliente == null || cliente.anonymizedAt != null || cliente.phone.isNotBlank() -> Unit
+                                else -> {
+                                    check(clientes.updateClientPhone(clientId, telefone) == 1) { "telefone não gravado" }
+                                    telefonesGravados.adicionar(numeroParaCompletar)
+                                    completados += TelefoneGravado(clientId, telefone)
+                                    linhasTelefones += LinhaImportacao.TelefoneCompletado(nome, clientId, telefone)
+                                    completou = true
+                                    chaveNomeCompletado = contactNameKey(nome)
+                                    numeroCompletado = numeroParaCompletar
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- Cliente
+
+        /** As conversas de verdade (não marcadores) com o nome do contato, na ordem do id. Nome que não serve nunca casa. */
+        private fun conversasDoNome(nome: String): List<MessagingBindingEntity> {
+            if (!isMatchableLabel(nome)) return emptyList()
+            val chave = contactNameKey(nome)
+            return conversas.filter { !isContactPreBlock(it) && isMatchableLabel(it.displayLabel) && contactNameKey(it.displayLabel) == chave }
+                .sortedBy { it.conversationId }
+        }
+
+        /** As conversas de verdade com o nome de [contato], ignorando as provadas de outra pessoa. */
+        private suspend fun conversasDoNome(contato: ContatoCelular): List<MessagingBindingEntity> =
+            conversasDoNome(contato.nome).filterNot { provadaDeOutraPessoa(contato, it) }
+
+        /**
+         * Há marcador de "bloquear antes de escrever" com o NOME deste contato, seja qual for a semente do id (H6)? O robô (T8) casa o
+         * marcador pelo nome, e [ContatoReconhecido.marcadorId] só conhece `preBlockId(chave do contato)` e `cliente:<id>` do cliente
+         * achado pelo telefone: um marcador que ficou sem cliente (cliente bloqueado antes de escrever e depois removido) tem outra
+         * semente e passaria. Virar cliente assim faria a 1ª mensagem dele nascer bloqueada, com o robô calado para um cliente.
+         */
+        private fun marcadorDoNome(nome: String): Boolean {
+            if (!isMatchableLabel(nome)) return false
+            val chaves = setOf(contactNameKey(nome), chaveGravada(nome))
+            return conversas.any { isContactPreBlock(it) && contactNameKey(it.displayLabel) in chaves }
+        }
+
+        /** Algum cliente trazido dos contatos já espera este nome (o robô o casaria com os dois)? */
+        private fun nomePendenteDeOutro(nome: String): Boolean {
+            val chave = chaveGravada(nome)
+            return todosClientes.any { cliente ->
+                val origem = decodeOrigem(cliente.source) as? OrigemCliente.Contatos
+                listOfNotNull(origem?.nomeNoWhatsApp, origem?.apelido).any { chaveGravada(it) == chave }
+            }
+        }
+
+        /**
+         * Só liga a conversa se não há dúvida de quem é: nome único na agenda, UMA conversa, e ela sem cliente (nunca se
+         * tira a conversa de quem já é cliente).
+         */
+        private suspend fun conversaParaLigar(
+            atual: ContatoReconhecido,
+            doNome: List<MessagingBindingEntity>,
+        ): MessagingBindingEntity? =
+            doNome.singleOrNull()?.takeIf { !atual.nomeRepetido && semCliente(it) }
+
+        /**
+         * O provisório da mesma pessoa salva com OUTRO nome nos contatos: a dona escolheu "Amigo João", e quem escreveu foi o "João",
+         * com o mesmo número. Sem isto nascia um segundo cadastro, e a conversa e os pedidos ficavam no provisório. Cliente apagado
+         * (LGPD) nunca chega aqui: o reconhecimento não o vê, e o apagar lhe tira a origem.
+         *
+         * Na dúvida não é ninguém: agenda cortada no teto, só um dos dois números com DDD, outro contato com conversa de verdade no
+         * mesmo número (mesmo sem provisório), o contato do provisório marcado Bloquear nesta importação, a conversa dele bloqueada,
+         * marcador dele, ou o contato dele com mais de um número (o fixo da casa é também o da mãe, e o cadastro do João viraria o
+         * dela). Dois cadastros a dona percebe; o cadastro de um dado a outro, não. O índice evita varrer a lista a cada contato.
+         */
+        private suspend fun provisorioDoMesmoTelefone(numero: NumeroContato): ProvisorioDeOutro? {
+            if (agendaTruncada || !telefonesComProvisorio.contem(numero)) return null
+            val noNumero = comConversa.filter { item -> item.contato.numeros.any { mesmoTelefone(it, numero) } }
+            val provisorioId = noNumero.map { it.provisorioId }.distinct().singleOrNull() ?: return null
+            val todosDoDono = comConversa.filter { it.provisorioId == provisorioId }
+            val dono = todosDoDono.firstOrNull() ?: return null
+            val nome = dono.contato.nome
+            if (todosDoDono.any { it.chave in chavesParaBloquear || it.doisNumeros || it.marcadorId != null }) return null
+            if (marcadorDoNome(nome) || conversasDoNome(dono.contato).any { it.blocked } || clientes.bindingsOfClientAll(provisorioId).any { it.blocked }) return null
+            val numerosDoDono = ArrayList<NumeroContato>(1)
+            for (item in todosDoDono) item.contato.numeros.forEach { juntarNumero(numerosDoDono, it) }
+            val numeroDoDono = numerosDoDono.singleOrNull() ?: return null
+            if (!mesmoTelefoneSemDuvidaDeDdd(numero, numeroDoDono)) return null
+            val cliente = dao.client(provisorioId)?.takeIf { it.anonymizedAt == null && it.ehProvisorioDoRobo() } ?: return null
+            return ProvisorioDeOutro(cliente, nome)
+        }
+
+        private suspend fun virarCliente(escolha: EscolhaContato, atual: ContatoReconhecido) {
+            val contato = atual.contato
+            val nome = contato.nome
+            // Regra: quem tem marcador de bloqueio nunca vira cliente sem desfazer o marcador antes. Aqui não se desfaz: pula.
+            if (atual.marcadorId != null || marcadorDoNome(nome)) return pular(nome, MotivoPulo.TEM_MARCADOR)
+            when (atual.reconhecimento) {
+                is Reconhecimento.JaECliente, is Reconhecimento.JaEClientePeloWhatsApp -> return pular(nome, MotivoPulo.JA_E_CLIENTE)
+                is Reconhecimento.JaConversou, Reconhecimento.Livre -> Unit
+            }
+            // O número vale pelo TEXTO: a posição que a tela guardou pode ter mudado de lugar nos contatos.
+            val pedido = escolha.numero ?: return pular(nome, MotivoPulo.MUDOU)
+            val numero = contato.numeros.firstOrNull { it.numero == pedido.numero } ?: return pular(nome, MotivoPulo.MUDOU)
+            val telefone = numero.numero.trim()
+            if (telefone.isEmpty() || !isValidClientPhone(telefone)) return pular(nome, MotivoPulo.TELEFONE_INVALIDO)
+            if (jaGravado(numero)) return pular(nome, MotivoPulo.JA_E_CLIENTE)
+
+            val doNome = conversasDoNome(contato)
+            val conversaDoContato = atual.conversaId?.let { dao.messagingBinding(it) }
+            // Achado só pelo telefone da conversa (rótulo ou número informado pelo WhatsApp), o vínculo é de quem usa
+            // AQUELE número. Escolhido o outro número do contato, a conversa pode ser da mãe, e o cadastro com os pedidos dela viraria o dele.
+            val provisorioEhDoNumero = doNome.isNotEmpty() ||
+                (conversaDoContato != null && telefonesComDddDaConversa(conversaDoContato, null).any { mesmoTelefoneSemDuvidaDeDdd(numero, it) })
+            // Conversa bloqueada com este número (no rótulo ou informado pelo WhatsApp) nem sempre entra em `atual.conversaId`, mas é o mesmo WhatsApp, mesmo de pai e filho.
+            val bloqueadaPeloTelefone = telefonesDeConversasBloqueadas.any { mesmoTelefoneSemDuvidaDeDdd(numero, it) }
+            if (doNome.any { it.blocked } || conversaDoContato?.blocked == true || bloqueadaPeloTelefone) {
+                return pular(nome, MotivoPulo.CONVERSA_BLOQUEADA)
+            }
+            val conversaParaLigar = conversaParaLigar(atual, doNome)
+            val antesProprio = atual.provisorioId?.takeIf { provisorioEhDoNumero }
+                ?.let { dao.client(it) }
+                ?.takeIf { it.anonymizedAt == null && it.ehProvisorioDoRobo() }
+            val provisorioDeOutro = if (antesProprio == null && doNome.isEmpty()) provisorioDoMesmoTelefone(numero) else null
+            val antes = antesProprio ?: provisorioDeOutro?.cliente
+            // Quem é confirmado no provisório já tem a conversa: não há nome a esperar.
+            val nomePendente = if (antes == null && doNome.isEmpty() && !atual.nomeRepetido && isMatchableLabel(nome) && !nomePendenteDeOutro(nome)) nomeParaOrigem(nome) else null
+
+            val id = antes?.id ?: novoId()
+            check(antes != null || dao.client(id) == null) { "id de passageiro repetido" }
+            val nomeGravado = nomeDoCliente(nome, telefone)
+            val origem = encodeOrigem(origemTrazidaDoContato(contato, nomePendente))
+            // Nunca `age18ConfirmedAt` nem `lgpdNoticeShownAt`: quem grava esses dois é o robô de pedidos, ao perguntar a idade e ao mostrar o
+            // aviso. No provisório confirmado o `copy` mantém o que o robô já tinha anotado.
+            val novo = antes?.copy(name = nomeGravado, phone = telefone, source = origem, nameConfirmed = NOME_CONFIRMADO_AO_IMPORTAR)
+                ?: ClientEntity(id = id, name = nomeGravado, phone = telefone, source = origem, nameConfirmed = NOME_CONFIRMADO_AO_IMPORTAR)
+            dao.saveClient(novo)
+            nomesQueViraramCliente += contactNameKey(nome)
+            telefonesGravados.adicionar(numero)
+            criados += ClienteGravado(novo, antes, pedidosAntes = if (antes == null) emptySet() else clientes.orderIds(id).toSet())
+            val conversa = when {
+                // Confirmado no próprio cadastro: a conversa já é dele. Pedido em andamento, espera pela loja e aviso continuam.
+                antes != null -> ConversaDoNovo.LIGADA
+                doNome.isEmpty() -> ConversaDoNovo.NAO_ESCREVEU
+                conversaParaLigar != null && acoesGravacao.religarELimpar(conversaParaLigar.conversationId, id, agoraMs) -> {
+                    conversasLigadas += conversaParaLigar.conversationId
+                    avisos += conversaParaLigar.conversationId
+                    ConversaDoNovo.LIGADA
+                }
+                else -> ConversaDoNovo.NAO_LIGADA
+            }
+            val conversaNoWhatsApp = provisorioDeOutro?.nomeContato?.takeIf { contactNameKey(it) != contactNameKey(nome) }
+            linhasClientes += LinhaImportacao.ClienteNovo(nome, id, conversa, conversaNoWhatsApp)
+        }
+
+        private suspend fun semCliente(conversa: MessagingBindingEntity): Boolean {
+            val dono = conversa.clientId ?: return true
+            // A conversa de um cliente apagado (LGPD) conta como sem cliente: nada se liga de volta à linha apagada.
+            return dao.client(dono).let { it == null || it.anonymizedAt != null }
+        }
+
+        private fun nomeDoCliente(nome: String, telefone: String): String =
+            takeCodePointsSafe(contactDisplayName(nome), NOME_MAX).trimEnd().ifBlank { telefone }
+
+        // ---- Bloquear
+
+        private suspend fun bloquear(atual: ContatoReconhecido) {
+            val contato = atual.contato
+            val nome = contato.nome
+            val chaveDoNome = contactNameKey(nome)
+            if (chaveDoNome in nomesBloqueados) return
+            when (atual.reconhecimento) {
+                is Reconhecimento.JaECliente, is Reconhecimento.JaEClientePeloWhatsApp -> return pular(nome, MotivoPulo.JA_E_CLIENTE)
+                is Reconhecimento.JaConversou, Reconhecimento.Livre -> Unit
+            }
+            // Um contato que traz o telefone de um cliente que ESTA importação acabou de criar também já é cliente: o reconhecimento
+            // da lista foi feito antes e não o viu (H3). Os clientes novos já foram criados (ver [executar]), então a ordem da lista
+            // não muda a resposta (F3). Exceção: quando este contato continua dono de um cadastro provisório não confirmado (porque
+            // [provisorioDoMesmoTelefone] recusou dá-lo ao outro contato) ou tem conversa própria aberta não ligada a cliente
+            // confirmado (nem ligada nesta importação), o bloqueio pedido nele continua valendo.
+            val aindaProvisorio = atual.provisorioId?.let { dao.client(it)?.ehProvisorioDoRobo() } == true
+            if (!aindaProvisorio && !temConversaPropriaAberta(atual) && atual.contato.numeros.any { jaGravado(it) }) {
+                return pular(nome, MotivoPulo.JA_E_CLIENTE)
+            }
+            if (atual.nomeRepetido) return pular(nome, MotivoPulo.NOME_REPETIDO)
+            val rotulo = rotuloGravado(nome)
+            if (!isMatchableLabel(rotulo)) return pular(nome, MotivoPulo.NOME_NAO_SERVE)
+            val alcancadas = alcancadasParaBloquear(contato)
+            val reais = alcancadas.todas
+            if (reais.isEmpty()) {
+                val id = preBlockId(contato.chave)
+                // Já existe um marcador com este NOME (de outra semente, por exemplo o de um cliente removido): reaproveita-o em vez de
+                // criar um segundo, que a 1ª mensagem da pessoa não saberia consumir junto e deixaria um bloqueio fantasma.
+                if (atual.marcadorId != null || dao.messagingBinding(id) != null || marcadorDoNome(nome)) {
+                    renovarMarcadores(nome, listOfNotNull(atual.marcadorId, id))
+                    return pular(nome, MotivoPulo.TEM_MARCADOR)
+                }
+                gravarMarcador(id, rotulo, contato, variosNumeros = numerosDistintos(contato).size > 1)
+                bloqueiosFeitos += linhasBloqueios.size to contato
+                linhasBloqueios += LinhaImportacao.Bloqueado(nome, jaEstava = false)
+                nomesBloqueados += chaveDoNome
+            } else {
+                val idsParaBloquear = reais.map { it.conversationId }.filter { it !in fotosPorConversa }
+                // Foto e bloqueio numa transação só (esta): uma mensagem entre os dois não some no desfazer.
+                val novasFotos = if (idsParaBloquear.isEmpty()) emptyList() else acoesGravacao.bloquearComFotos(idsParaBloquear)
+                for (foto in novasFotos) {
+                    fotosPorConversa[foto.binding.conversationId] = foto
+                    avisos += foto.binding.conversationId
+                }
+                val fotosDoContato = reais.mapNotNull { fotosPorConversa[it.conversationId] }
+                for (foto in fotosDoContato) {
+                    bloqueios += BloqueioGravado(nome, foto)
+                }
+                val jaBloqueadas = reais.filter { it.conversationId in jaBloqueadasNoInicio }.mapTo(HashSet()) { it.conversationId }
+                // Se o contato tem mais números distintos do que conversas alcançadas, quem escrever por um número ainda
+                // sem conversa chega como conversa nova com o nome: o marcador é que a bloqueia.
+                val id = preBlockId(contato.chave)
+                val faltando = numerosSemConversaAlcancada(contato, reais)
+                val faltaOutroNumero = faltando > 0 &&
+                    atual.marcadorId == null && dao.messagingBinding(id) == null && !marcadorDoNome(nome)
+                if (faltaOutroNumero) {
+                    gravarMarcador(id, rotulo, contato, variosNumeros = faltando > 1)
+                } else {
+                    renovarMarcadores(nome, listOfNotNull(atual.marcadorId, id))
+                }
+                // O marcador deste contato e as conversas dele são a mesma pessoa: desbloquear à mão solta os dois.
+                if (dao.messagingBinding(id)?.let { isContactPreBlock(it) } == true) {
+                    // A que a dona já tinha bloqueado antes desta importação fica de fora: sem a ligação, o marcador fica quando ela a solta.
+                    for (conversa in conversasParaJunto(contato, id, alcancadas).filter { it.conversationId !in jaBloqueadas }) {
+                        if (dao.insertEvent(InboundEventEntity(juntoEventKey(id, conversa.conversationId), agoraMs)) != -1L) {
+                            juntosCriados += JuntoGravado(id, conversa.conversationId, agoraMs)
+                        }
+                    }
+                }
+                val mudou = fotosDoContato.isNotEmpty() || faltaOutroNumero
+                if (mudou) {
+                    if (jaBloqueadas.isNotEmpty()) jaBloqueadasPorNome[nome] = jaBloqueadas
+                    bloqueiosFeitos += linhasBloqueios.size to contato
+                }
+                linhasBloqueios += LinhaImportacao.Bloqueado(nome, jaEstava = !mudou)
+                nomesBloqueados += chaveDoNome
+            }
+        }
+
+        private suspend fun gravarMarcador(id: String, rotulo: String, contato: ContatoCelular, variosNumeros: Boolean) {
+            dao.saveMessagingBinding(
+                MessagingBindingEntity(
+                    conversationId = id, displayLabel = rotulo, clientId = null, paused = true, lastSeenAt = 0L,
+                    blocked = true, pausedAt = 0L,
+                ),
+            )
+            if (variosNumeros) {
+                dao.insertEvent(InboundEventEntity(variosEventKey(id), agoraMs))
+            } else {
+                dao.deleteInboundEvent(variosEventKey(id))
+            }
+            gravarEscolhaDoDono(dao, marcadoEventKey(id), agoraMs)
+            marcadores += MarcadorGravado(id, contato.nome, umNumeroSo = numerosDistintos(contato).size <= 1)
+        }
+
+        /** O dono pediu o bloqueio de novo e o marcador já existia: vale a hora de agora, mais nova que qualquer desbloqueio à mão. */
+        private suspend fun renovarMarcadores(nome: String, ids: List<String>) {
+            val chavesDoNome = chavesDoMarcador(nome)
+            val doNome = conversas.filter { isContactPreBlock(it) && contactNameKey(it.displayLabel) in chavesDoNome }
+            for (id in (ids + doNome.map { it.conversationId }).distinct()) {
+                val marcador = dao.messagingBinding(id) ?: continue
+                if (!isContactPreBlock(marcador)) continue
+                val chave = marcadoEventKey(id)
+                val existente = marcadoresRenovados[id]
+                // Se renovado mais de uma vez na mesma importação, preserva a hora original e acumula os nomes que o renovaram.
+                val antesEm = if (existente != null) existente.antesEm else dao.inboundEventAt(chave)
+                val nomes = if (existente != null) existente.nomesContato + nome else setOf(nome)
+                gravarEscolhaDoDono(dao, chave, agoraMs)
+                val gravadoEm = dao.inboundEventAt(chave) ?: continue
+                marcadoresRenovados[id] = MarcadorRenovado(id, antesEm, gravadoEm, nomes)
+            }
+        }
+
+        private fun numerosDistintos(contato: ContatoCelular): List<NumeroContato> {
+            val distintos = ArrayList<NumeroContato>(contato.numeros.size)
+            for (numero in contato.numeros) juntarNumero(distintos, numero)
+            return distintos
+        }
+
+        /**
+         * Quantos números distintos do contato ficaram sem conversa alcançada em [alcancadas]. Conversas casadas pelo
+         * telefone (rótulo ou `detectedPhone`) cobrem os números a que correspondem; conversas pelo nome cobrem até a
+         * própria quantidade (não se sabe de qual número vieram), menos as de telefone diferente ([telefoneDiferente]):
+         * essas continuam bloqueadas, mas podem ser de outra pessoa com o mesmo nome, e a escolhida ficaria sem bloqueio nenhum.
+         * Acima de 1, o marcador ganha a marca `varios:` para continuar valendo para os outros números.
+         */
+        private suspend fun numerosSemConversaAlcancada(
+            contato: ContatoCelular,
+            alcancadas: List<MessagingBindingEntity>,
+        ): Int {
+            val distintos = numerosDistintos(contato)
+            val idsAlcancados = alcancadas.mapTo(HashSet()) { it.conversationId }
+            val comTelefone = conversasPorTelefone.filter { (conversa, _) -> conversa.conversationId in idsAlcancados }
+            val idsComTelefone = comTelefone.mapTo(HashSet()) { (conversa, _) -> conversa.conversationId }
+            val numerosAlcancados = comTelefone.flatMap { (_, numeros) -> numeros }
+            val semTelefoneAlcancado = distintos.count { numero ->
+                numerosAlcancados.none { alcancado -> mesmoTelefoneSemDuvidaDeDdd(numero, alcancado) }
+            }
+            val peloNome = alcancadas.count { it.conversationId !in idsComTelefone && !telefoneDiferente(contato, it) }
+            return (semTelefoneAlcancado - peloNome).coerceAtLeast(0)
+        }
+
+        /**
+         * O [numero] pode ser usado para achar conversas com rótulo de telefone ao bloquear? Só com DDD, e só quando nenhum
+         * outro contato marcado nesta importação tem esse mesmo número — salvo se todos os marcados com esse número são
+         * Bloquear ou são a mesma pessoa (mesmo nome e [saoMesmaPessoa]).
+         */
+        private fun telefoneSemConflitoNosMarcados(numero: NumeroContato): Boolean {
+            if (!numero.temDdd()) return false
+            val comONumero = contatosMarcados.filter { marcado -> marcado.numeros.any { mesmoTelefone(it, numero) } }
+            if (comONumero.size <= 1) return true
+            if (comONumero.all { it.chave in chavesParaBloquear }) return true
+            return comONumero.map { contactNameKey(it.nome) }.distinct().size == 1 && saoMesmaPessoa(comONumero)
+        }
+
+        /**
+         * As conversas reais (não marcadores) que o bloqueio deste contato alcança: as com o nome dele, menos as provadas de outra
+         * pessoa ([provadaDeOutraPessoa]: bloquear calaria o robô para uma freguesa e gastaria o bloqueio), e as sem nome
+         * comparável cujo telefone informado pelo WhatsApp (rótulo ou `detectedPhone`) é igual a um número dele com DDD dos
+         * dois lados ([mesmoTelefoneSemDuvidaDeDdd]), sem conflito entre contatos marcados que não sejam a mesma pessoa.
+         */
+        private suspend fun alcancadasParaBloquear(contato: ContatoCelular): ConversasAlcancadas {
+            val peloNome = conversasDoNome(contato)
+            // Antes de olhar os marcados: sem conversa casável por telefone não há o que comparar (a conta seria ao quadrado).
+            if (conversasPorTelefone.isEmpty()) return ConversasAlcancadas(peloNome, emptyList())
+            val casadas = conversasPorTelefone.mapNotNull { (conversa, telefonesDaConversa) ->
+                val numeros = contato.numeros.filter { numero ->
+                    telefonesDaConversa.any { mesmoTelefoneSemDuvidaDeDdd(numero, it) }
+                }
+                if (numeros.isEmpty()) null else conversa to numeros
+            }
+            if (casadas.isEmpty()) return ConversasAlcancadas(peloNome, emptyList())
+            val semConflito = HashMap<NumeroContato, Boolean>()
+            val peloTelefone = casadas.mapNotNull { (conversa, numeros) ->
+                conversa.takeIf { numeros.any { n -> semConflito.getOrPut(n) { telefoneSemConflitoNosMarcados(n) } } }
+            }
+            return ConversasAlcancadas(peloNome, peloTelefone)
+        }
+
+        private suspend fun conversasParaBloquear(contato: ContatoCelular): List<MessagingBindingEntity> =
+            alcancadasParaBloquear(contato).todas
+
+        /**
+         * Quais conversas ganham `junto:` com [marcadorId]: as casadas pelo telefone e, só pelo nome, a única com esse nome na
+         * base, sem outro marcador igual e sem cliente ou conversa cujo telefone não seja deste contato. Homônimo sem cadastro e
+         * fora da agenda ainda passaria: o WhatsApp mostra o número de quem não está salvo, e o contrário prenderia o 2º número da mesma pessoa.
+         */
+        private suspend fun conversasParaJunto(
+            contato: ContatoCelular,
+            marcadorId: String,
+            alcancadas: ConversasAlcancadas,
+        ): List<MessagingBindingEntity> {
+            val unica = alcancadas.peloNome.singleOrNull() ?: return alcancadas.peloTelefone
+            val chaves = chavesDoMarcador(contato.nome)
+            if (clientes.contactPreBlocks().any { it.conversationId != marcadorId && contactNameKey(it.displayLabel) in chaves }) {
+                return alcancadas.peloTelefone
+            }
+            return if (telefoneDiferente(contato, unica)) alcancadas.peloTelefone else alcancadas.peloTelefone + unica
+        }
+
+        /** A conversa tem telefone conhecido (do cadastro ou do WhatsApp) e nenhum é deste contato? O do cadastro pode estar velho. */
+        private suspend fun telefoneDiferente(contato: ContatoCelular, conversa: MessagingBindingEntity): Boolean {
+            val cliente = conversa.clientId?.let { dao.client(it) }?.takeIf { it.anonymizedAt == null }
+            val telefone = cliente?.phone.orEmpty()
+            val telefones = buildList(4) {
+                addAll(telefonesComDddDaConversa(conversa, cliente))
+                if (telefone.isNotBlank()) add(NumeroContato(telefone, null, 0, null))
+            }
+            return telefones.isNotEmpty() && contato.numeros.none { n -> telefones.any { mesmoTelefone(n, it) } }
+        }
+
+        /**
+         * A conversa de mesmo nome é PROVADA de outra pessoa: o próprio WhatsApp informou o número dela, e nem ele nem o do cadastro
+         * são deste contato. Só o telefone do cadastro não basta (pode estar velho ou errado): na dúvida, bloqueia.
+         */
+        private suspend fun provadaDeOutraPessoa(contato: ContatoCelular, conversa: MessagingBindingEntity): Boolean {
+            if (telefonesComDddDaConversa(conversa, clienteDaConversa = null).isEmpty()) return false
+            val cliente = conversa.clientId?.let { dao.client(it) }?.takeIf { it.anonymizedAt == null }
+            return conversaProvadaDeOutraPessoa(contato, conversa, cliente)
+        }
+
+        /**
+         * Este contato tem conversa real aberta (não marcador) que não foi ligada a um cliente nesta importação nem pertence a
+         * um cliente confirmado? Com nome repetido não há conversa própria.
+         * Se a mesma pessoa (mesmo nome) virou cliente nesta importação, a conversa é dela: Cliente vence Bloquear.
+         */
+        private suspend fun temConversaPropriaAberta(atual: ContatoReconhecido): Boolean {
+            if (atual.nomeRepetido || contactNameKey(atual.contato.nome) in nomesQueViraramCliente) return false
+            val abertas = conversasParaBloquear(atual.contato).mapNotNull { conversa ->
+                // Conversa já bloqueada por outro contato marcado Bloquear nesta mesma importação ainda era própria aberta.
+                fotosPorConversa[conversa.conversationId]?.binding
+                    ?: dao.messagingBinding(conversa.conversationId)?.takeIf { !isContactPreBlock(it) && !it.blocked }
+            }
+            if (abertas.isEmpty()) return false
+            return abertas.all { conversa ->
+                if (conversa.conversationId in conversasLigadas) return@all false
+                val dono = conversa.clientId?.let { dao.client(it) }
+                dono == null || dono.ehProvisorioDoRobo()
+            }
+        }
+
+        /**
+         * Depois de toda a importação, avisa cada bloqueio feito (marcador ou conversa própria) se outro contato da agenda tem
+         * número em comum e conversa de verdade ainda aberta: o bloqueio pelo nome não alcança essa conversa.
+         */
+        private suspend fun anotarOutrosQueEscreveram() {
+            if (bloqueiosFeitos.isEmpty()) return
+            // Relê as conversas do banco dentro da mesma transação para enxergar bloqueios feitos nesta importação.
+            conversas = clientes.allMessagingBindings()
+            val chavesAbertas = conversas
+                .filter { !isContactPreBlock(it) && !it.blocked && isMatchableLabel(it.displayLabel) }
+                .mapTo(HashSet()) { contactNameKey(it.displayLabel) }
+            if (chavesAbertas.isEmpty()) return
+            val comConversaAberta = comConversa
+                .filter { !it.nomeRepetido && isMatchableLabel(it.contato.nome) && contactNameKey(it.contato.nome) in chavesAbertas }
+                .map { it.contato }
+            if (comConversaAberta.isEmpty()) return
+            // Indexa os contatos com conversa aberta pelos 8 últimos dígitos da chave de comparação (mesma partição de
+            // TelefonesVistos), evitando varrer todos os contatos com conversa aberta para cada bloqueio feito (O(N×M)).
+            val comDddPorSufixo = HashMap<String, ArrayList<Int>>()
+            val semDddDeQuemTemDddPorSufixo = HashMap<String, ArrayList<Int>>()
+            val deQuemNaoTemDddPorSufixo = HashMap<String, ArrayList<Int>>()
+            for (pos in comConversaAberta.indices) {
+                val outro = comConversaAberta[pos]
+                for (numero in outro.numeros) {
+                    val formas = numero.formasParaComparar()
+                    if (formas.isEmpty()) continue
+                    val temDdd = formas.any(::hasCompletePhoneKey)
+                    for (forma in formas) {
+                        val key = phoneComparisonKey(forma)
+                        if (key.isEmpty()) continue
+                        val destino = when {
+                            !temDdd -> deQuemNaoTemDddPorSufixo
+                            hasCompletePhoneKey(forma) -> comDddPorSufixo
+                            else -> semDddDeQuemTemDddPorSufixo
+                        }
+                        val balde = destino.getOrPut(key.takeLast(8)) { ArrayList(1) }
+                        if (balde.lastOrNull() != pos) balde += pos
+                    }
+                }
+            }
+
+            for ((indice, bloqueado) in bloqueiosFeitos) {
+                val keyDoBloqueado = contactNameKey(bloqueado.nome)
+                var aceitosSet: HashSet<Int>? = null
+                var aceitosLista: ArrayList<Int>? = null
+                for (numero in bloqueado.numeros) {
+                    val formas = numero.formasParaComparar()
+                    if (formas.isEmpty()) continue
+                    val temDdd = formas.any(::hasCompletePhoneKey)
+                    var testadosNesteNumero: HashSet<Int>? = null
+                    fun conferir(balde: ArrayList<Int>?) {
+                        if (balde == null) return
+                        for (pos in balde) {
+                            if (aceitosSet?.contains(pos) == true) continue
+                            val testados = testadosNesteNumero ?: HashSet<Int>(4).also { testadosNesteNumero = it }
+                            if (!testados.add(pos)) continue
+                            val outro = comConversaAberta[pos]
+                            if (outro.chave == bloqueado.chave) continue
+                            if (contactNameKey(outro.nome) == keyDoBloqueado) continue
+                            if (outro.numeros.any { mesmoTelefone(numero, it) }) {
+                                (aceitosSet ?: HashSet<Int>(4).also { aceitosSet = it }) += pos
+                                (aceitosLista ?: ArrayList<Int>(4).also { aceitosLista = it }) += pos
+                            }
+                        }
+                    }
+                    for (forma in formas) {
+                        val key = phoneComparisonKey(forma)
+                        if (key.isEmpty()) continue
+                        val sufixo = key.takeLast(8)
+                        if (temDdd) {
+                            if (hasCompletePhoneKey(forma)) conferir(comDddPorSufixo[sufixo])
+                            conferir(deQuemNaoTemDddPorSufixo[sufixo])
+                        } else {
+                            conferir(comDddPorSufixo[sufixo])
+                            conferir(semDddDeQuemTemDddPorSufixo[sufixo])
+                            conferir(deQuemNaoTemDddPorSufixo[sufixo])
+                        }
+                    }
+                }
+                val encontrados = aceitosLista ?: continue
+                if (encontrados.size > 1) encontrados.sort()
+                val nomesVistos = HashSet<String>(encontrados.size * 2)
+                val outros = ArrayList<String>(encontrados.size)
+                for (pos in encontrados) {
+                    val contato = comConversaAberta[pos]
+                    if (nomesVistos.add(contactNameKey(contato.nome))) {
+                        outros += contato.nome
+                    }
+                }
+                if (outros.isNotEmpty()) {
+                    linhasBloqueios[indice] = linhasBloqueios[indice].copy(outrosQueEscreveram = outros)
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------
+    // Desfazer
+    // ------------------------------------------------------------------------------------------------------------------
+
+    /** O que o Desfazer faria agora, sem mudar nada (a pergunta 10b). Lê numa transação só, para os números fecharem entre si. */
+    suspend fun preverDesfazer(recibo: ReciboImportacao): EfeitoDesfazer = withContext(io) {
+        db.withTransaction { Desfazimento(recibo, agora(), executar = false).rodar() }
+    }
+
+    /**
+     * Desfaz a importação, numa transação só, olhando o banco DE AGORA:
+     * - cliente criado que nunca teve pedido nem conversa: SAI, mas só se continua exatamente como foi gravado (nome, telefone,
+     *   confirmação e origem, e sem endereço salvo). Se a dona mexeu em qualquer um deles, fica como está (é dela);
+     * - cliente criado (ou completado) COM pedido ou conversa: fica, e só perde o telefone que veio dos contatos, se ainda for o
+     *   mesmo (nome e o resto não se tocam). Se o telefone já é outro (a dona o corrigiu), fica exatamente como está;
+     * - cadastro provisório do robô confirmado pela importação: nunca é apagado (já existia). Se ninguém mexeu nele (nem ganhou
+     *   endereço), voltam o nome, o telefone, a origem e a confirmação de antes, e o pedido feito depois fica; o que o robô anotou
+     *   (idade, aviso LGPD) também. Se a dona mudou algum dos quatro, ele é dela: vale a regra de cima;
+     * - marcador: desbloqueado (apagado) só se o NOME do marcador é o do contato; se o robô já o transformou em conversa de
+     *   verdade (T8), NADA é desbloqueado: não há como provar que a conversa veio do marcador e não de um bloqueio feito à mão com o
+     *   mesmo nome, então ela continua bloqueada e o nome vai para "seguem bloqueados". Conversa que já estava bloqueada ao gravar
+     *   nunca é solta, nem a do contato com mais de um número cujo marcador nasceu para o outro número;
+     * - conversas que a importação bloqueou: voltam como estavam (foto), TODAS as da mesma pessoa juntas ou nenhuma; se alguma
+     *   mudou desde então (desbloqueada e bloqueada de novo, outro cliente, cliente apagado), a pessoa continua bloqueada.
+     * [preverDesfazer] aplica as mesmas regras sem gravar, então o aviso de antes de desfazer é o que o desfazer faz.
+     * Repetir é seguro. Falha no meio: nada muda e [ResultadoDesfazer.Falhou]. É também [ResultadoDesfazer.Falhou] (sem escrever) quando
+     * uma manutenção do banco (restaurar cópia, apagar dados) está rodando ou terminou depois da importação: o recibo é de outro banco.
+     */
+    suspend fun desfazer(recibo: ReciboImportacao): ResultadoDesfazer {
+        recibo.desfeito?.let { return it }
+        if (!trava.tryLock()) return ResultadoDesfazer.EmAndamento
+        try {
+            // NonCancellable: girar cancela quem chamou, e um cancelamento logo depois do commit deixava o banco desfeito e o recibo sem
+            // saber. Confirmado o Desfazer, ele vai até o fim e o recibo sempre conta o que aconteceu.
+            return withContext(io + NonCancellable) {
+                recibo.desfeito?.let { return@withContext it }
+                try {
+                    // Mesma regra da gravação: nada se desfaz durante uma manutenção, nem com o recibo de um banco que ela trocou.
+                    val efeito = DataMaintenanceLock.withProcessingIfIdle {
+                        db.withTransaction {
+                            check(ManutencoesTerminadas.contar() == recibo.manutencoesAoGravar) { "os dados foram trocados depois da importação" }
+                            Desfazimento(recibo, agora(), executar = true).rodar()
+                        }
+                    }
+                    if (efeito == null) {
+                        ResultadoDesfazer.Falhou.also { recibo.desfazerFalhou = true }
+                    } else {
+                        ResultadoDesfazer.Desfeito(efeito).also {
+                            recibo.desfeito = it
+                            recibo.desfazerFalhou = false
+                        }
+                    }
+                } catch (cancelado: CancellationException) {
+                    throw cancelado
+                } catch (_: RuntimeException) {
+                    ResultadoDesfazer.Falhou.also { recibo.desfazerFalhou = true }
+                }
+            }
+        } finally {
+            trava.unlock()
+        }
+    }
+
+    private inner class Desfazimento(
+        private val recibo: ReciboImportacao,
+        private val agoraMs: Long,
+        private val executar: Boolean,
+    ) {
+        private val saem = ArrayList<String>()
+        private val desbloqueados = ArrayList<String>()
+        private val continuam = ArrayList<String>()
+        private val ficam = ArrayList<String>()
+        private val seguem = ArrayList<String>()
+        private val parciais = ArrayList<String>()
+        private val voltam = ArrayList<String>()
+        private val voltamComPedido = ArrayList<String>()
+        private val conversasDesfeitas = HashSet<String>()
+
+        suspend fun rodar(): EfeitoDesfazer {
+            for (gravado in recibo.clientes) desfazerCliente(gravado)
+            for (gravado in recibo.telefones) desfazerTelefone(gravado)
+            desfazerBloqueios()
+            if (executar) {
+                desfazerMarcadoresRenovados()
+                desfazerJuntosCriados()
+            }
+            return EfeitoDesfazer(saem, desbloqueados, continuam, ficam, seguem, voltam, voltamComPedido, parciais)
+        }
+
+        private suspend fun desfazerJuntosCriados() {
+            for (gravado in recibo.juntosCriados) {
+                if (gravado.conversaId !in conversasDesfeitas &&
+                    dao.messagingBinding(gravado.marcadorId)?.let { isContactPreBlock(it) } == true
+                ) {
+                    continue
+                }
+                val evento = juntoEventKey(gravado.marcadorId, gravado.conversaId)
+                if (dao.inboundEventAt(evento) == gravado.gravadoEm) dao.deleteInboundEvent(evento)
+            }
+        }
+
+        private suspend fun desfazerMarcadoresRenovados() {
+            val nomesDesbloqueados = desbloqueados.toHashSet()
+            for (renovado in recibo.marcadoresRenovados) {
+                if (renovado.nomesContato.isEmpty() || !renovado.nomesContato.all { it in nomesDesbloqueados }) continue
+                val atual = dao.messagingBinding(renovado.id) ?: continue
+                if (!isContactPreBlock(atual)) continue
+                val chave = marcadoEventKey(renovado.id)
+                if (dao.inboundEventAt(chave) != renovado.gravadoEm) continue
+                if (renovado.antesEm != null) {
+                    gravarMarcaComHora(dao, chave, renovado.antesEm)
+                } else {
+                    dao.deleteInboundEvent(chave)
+                }
+            }
+        }
+
+        private suspend fun perderTelefone(clientId: String) {
+            if (executar) check(clientes.updateClientPhone(clientId, "") == 1) { "telefone não apagado" }
+        }
+
+        private suspend fun desfazerCliente(gravado: ClienteGravado) {
+            val criado = gravado.cliente
+            // Apagado (LGPD) depois da importação: não é mais cliente, o desfazer não o toca nem o lista.
+            val atual = dao.client(criado.id)?.takeIf { it.anonymizedAt == null } ?: return
+            val pedidos = clientes.orderRowCount(atual.id)
+            val temPedido = pedidos > 0
+            val temConversa = clientes.bindingsOfClientAll(atual.id).isNotEmpty() || clientes.sessionCountOfClient(atual.id) > 0
+            val comoFoiGravado = atual.name == criado.name && atual.phone == criado.phone &&
+                atual.nameConfirmed == criado.nameConfirmed && atual.source == criado.source
+            // A dona digitou um endereço para este cliente depois da importação: é dado dela, o cliente não sai (só perde o telefone
+            // que veio dos contatos, como quem ganhou pedido ou conversa). A importação nunca grava endereço, então qualquer um é dela.
+            val ganhouEndereco = atual.savedAddress != criado.savedAddress || atual.savedReference != criado.savedReference ||
+                atual.savedNeighborhoodId != criado.savedNeighborhoodId
+            val antes = gravado.antes
+            when {
+                antes != null && comoFoiGravado && !ganhouEndereco -> {
+                    if (executar) {
+                        dao.saveClient(atual.copy(name = antes.name, phone = antes.phone, source = antes.source, nameConfirmed = antes.nameConfirmed))
+                    }
+                    val temPedidoNovo = clientes.activeOrderIds(atual.id).any { it !in gravado.pedidosAntes }
+                    if (temPedidoNovo) voltamComPedido += atual.name else voltam += atual.name
+                }
+                temPedido || temConversa || ganhouEndereco -> when {
+                    // O telefone que o provisório já tinha não veio dos contatos: volta ele, nunca o vazio.
+                    antes != null && antes.phone.isNotBlank() && atual.phone == criado.phone -> {
+                        if (executar) check(clientes.updateClientPhone(atual.id, antes.phone) == 1) { "telefone não devolvido" }
+                        ficam += atual.name
+                    }
+                    atual.phone == criado.phone -> {
+                        perderTelefone(atual.id)
+                        continuam += atual.name
+                    }
+                    atual.phone.isBlank() -> Unit
+                    else -> ficam += atual.name
+                }
+                !comoFoiGravado -> ficam += atual.name
+                !executar -> saem += atual.name
+                // A mesma regra de quem pode sair: sem pedido. Aqui a transação é a nossa, então o pedido não aparece no meio.
+                acoes.removerCliente(atual.id, agoraMs) == ResultadoRemocao.Removido -> saem += atual.name
+                else -> ficam += atual.name
+            }
+        }
+
+        private suspend fun desfazerTelefone(gravado: TelefoneGravado) {
+            val atual = dao.client(gravado.clientId)?.takeIf { it.anonymizedAt == null } ?: return
+            when {
+                atual.phone == gravado.telefone -> {
+                    perderTelefone(atual.id)
+                    continuam += atual.name
+                }
+                atual.phone.isBlank() -> Unit
+                else -> ficam += atual.name
+            }
+        }
+
+        private suspend fun desfazerBloqueios() {
+            val idsComFoto = recibo.bloqueios.mapTo(HashSet()) { it.foto.binding.conversationId }
+            val marcadorDoNome = recibo.marcadores.associateBy { it.nomeContato }
+            val fotosDoNome = recibo.bloqueios.groupBy { it.nomeContato }
+            val desfechoDasConversas = desfazerConversasPorGrupo(fotosDoNome)
+            // Conversas reais que já estavam bloqueadas antes da importação nunca são soltas; relê uma vez só.
+            val aindaBloqueadasDoInicio = if (recibo.jaBloqueadasAoGravar.isEmpty()) {
+                emptyList()
+            } else {
+                clientes.allMessagingBindings().filter { !isContactPreBlock(it) && it.blocked && it.conversationId in recibo.jaBloqueadasAoGravar }
+            }
+            val idsAindaBloqueadas = aindaBloqueadasDoInicio.mapTo(HashSet()) { it.conversationId }
+            val chavesAindaBloqueadas = aindaBloqueadasDoInicio
+                .filter { isMatchableLabel(it.displayLabel) }
+                .mapTo(HashSet()) { contactNameKey(it.displayLabel) }
+            // Na ordem das linhas da tela de resultado. "Já estava bloqueado" nunca é desbloqueado.
+            for (linha in recibo.linhas) {
+                if (linha !is LinhaImportacao.Bloqueado || linha.jaEstava) continue
+                val nome = linha.nome
+                var voltou = false
+                var seguiu = false
+                val marcador = marcadorDoNome[nome]
+                val soApagaMarcador = marcador?.umNumeroSo == true && dao.messagingBinding(marcador.id) != null
+                marcador?.let {
+                    val desfecho = desfazerMarcador(it, idsComFoto)
+                    if (desfecho.voltou) voltou = true
+                    if (desfecho.segue) seguiu = true
+                }
+                when (desfechoDasConversas[nome] ?: Desfecho.NADA) {
+                    Desfecho.VOLTOU -> voltou = true
+                    Desfecho.SEGUE -> seguiu = true
+                    Desfecho.NADA -> Unit
+                }
+                if (voltou && !seguiu) {
+                    val alcancadaSegue = recibo.jaBloqueadasAlcancadas[nome].orEmpty().any { it in idsAindaBloqueadas }
+                    val peloNomeSegue = chavesDoMarcador(nome).any { it in chavesAindaBloqueadas }
+                    if (alcancadaSegue || peloNomeSegue) seguiu = true
+                }
+                when {
+                    // Um número só e a conversa dele segue bloqueada: apagar o marcador não faz ninguém voltar a ser atendido.
+                    voltou && seguiu && !soApagaMarcador -> parciais += nome
+                    seguiu -> seguem += nome
+                    voltou -> desbloqueados += nome
+                }
+            }
+        }
+
+        private suspend fun desfazerMarcador(marcador: MarcadorGravado, idsComFoto: Set<String>): DesfechoMarcador {
+            val chavesDoNome = chavesDoMarcador(marcador.nomeContato)
+            val atual = dao.messagingBinding(marcador.id)
+            var apagouMarcador = false
+            if (atual != null) {
+                // Antes de apagar: tem de ser mesmo um marcador, e o nome dele tem de ser o do contato.
+                if (!isContactPreBlock(atual) || contactNameKey(atual.displayLabel) !in chavesDoNome) {
+                    return DesfechoMarcador(voltou = false, segue = true)
+                }
+                val tinhaVarios = dao.inboundEventCount(variosEventKey(marcador.id)) > 0
+                // Com a marca `varios:` e duas ou mais conversas do nome bloqueadas, os outros números do contato podem ainda não
+                // ter escrito: o marcador fica, que é o que o resultado promete ("continua bloqueado").
+                if (tinhaVarios && parecidasBloqueadas(chavesDoNome, idsComFoto) >= 2) {
+                    return DesfechoMarcador(voltou = false, segue = true)
+                }
+                if (executar) check(acoes.desbloquearMarcador(marcador.id)) { "marcador não apagado" }
+                apagouMarcador = true
+                // Sem a marca `varios:`, o marcador ainda intacto não gerou conversa: apagar o marcador já desfaz tudo.
+                if (!tinhaVarios) return DesfechoMarcador(voltou = true, segue = false)
+            }
+            // O robô pode já ter transformado o marcador em conversa de verdade, nascida bloqueada (T8). Mas nada no banco prova que ESTA
+            // conversa veio do marcador: uma que a dona bloqueou à mão com o mesmo nome tem exatamente os mesmos campos (o marcador
+            // nasce sem cliente e a conversa nascida dele também). Sem prova, o desfazer não mexe: a conversa continua bloqueada
+            // e o nome vai para "seguem bloqueados". Soltar a errada devolveria o robô a quem a dona calou. Fora as que esta
+            // importação bloqueou (têm foto), que voltam pelo grupo, com a prova que a foto dá.
+            val parecidas = parecidasBloqueadas(chavesDoNome, idsComFoto)
+            // Com duas ou mais, os números do contato podem já estar todos entre elas: não se promete que algum volta a ser atendido.
+            return DesfechoMarcador(voltou = apagouMarcador && parecidas < 2, segue = parecidas > 0)
+        }
+
+        /** Conversas de verdade bloqueadas com este nome que esta importação não fotografou. */
+        private suspend fun parecidasBloqueadas(chavesDoNome: Set<String>, idsComFoto: Set<String>): Int =
+            clientes.allMessagingBindings().count {
+                !isContactPreBlock(it) && it.blocked && it.conversationId !in idsComFoto &&
+                    isMatchableLabel(it.displayLabel) && contactNameKey(it.displayLabel) in chavesDoNome
+            }
+
+        /**
+         * O que o desfazer faz com as conversas bloqueadas, por nome de contato. Os nomes que caem no MESMO cliente ou
+         * compartilham conversa formam UM grupo (F2): "Marcos Pereira" e "Marcos Trabalho" são duas conversas de um cliente só, e
+         * a regra de [ClientesAcoes] só deixa uma voltar se nenhuma outra conversa ativa do cliente ficou de fora do grupo. Dois
+         * contatos marcados Bloquear que alcançaram o mesmo telefone compartilham a mesma conversa e precisam soltá-la uma vez só.
+         * Aqui a prévia e o desfazer decidem o grupo inteiro de uma vez, pela mesma conta.
+         */
+        private suspend fun desfazerConversasPorGrupo(fotosDoNome: Map<String, List<BloqueioGravado>>): Map<String, Desfecho> {
+            val grupos = LinkedHashSet<GrupoDeNomes>()
+            val grupoPorCliente = HashMap<String, GrupoDeNomes>()
+            val grupoPorConversa = HashMap<String, GrupoDeNomes>()
+            for ((nome, bloqueios) in fotosDoNome) {
+                val donos = bloqueios.mapNotNullTo(HashSet()) { it.foto.binding.clientId }
+                val ids = bloqueios.mapTo(HashSet()) { it.foto.binding.conversationId }
+                val ligados = LinkedHashSet<GrupoDeNomes>()
+                for (dono in donos) grupoPorCliente[dono]?.let { ligados += it }
+                for (id in ids) grupoPorConversa[id]?.let { ligados += it }
+                val destino = if (ligados.isEmpty()) {
+                    GrupoDeNomes().also { grupos += it }
+                } else {
+                    var maior = ligados.first()
+                    for (candidato in ligados) {
+                        if (candidato.clientes.size + candidato.conversas.size > maior.clientes.size + maior.conversas.size) {
+                            maior = candidato
+                        }
+                    }
+                    for (outro in ligados) {
+                        if (outro === maior) continue
+                        maior.nomes += outro.nomes
+                        maior.clientes += outro.clientes
+                        maior.conversas += outro.conversas
+                        for (c in outro.clientes) grupoPorCliente[c] = maior
+                        for (id in outro.conversas) grupoPorConversa[id] = maior
+                        grupos.remove(outro)
+                    }
+                    maior
+                }
+                destino.nomes += nome
+                destino.clientes += donos
+                destino.conversas += ids
+                for (c in donos) grupoPorCliente[c] = destino
+                for (id in ids) grupoPorConversa[id] = destino
+            }
+            val desfechos = HashMap<String, Desfecho>()
+            for (grupo in grupos) {
+                val aindaBloqueadas = HashMap<String, List<FotoBloqueio>>()
+                for (nome in grupo.nomes) {
+                    val fotos = fotosDoNome.getValue(nome).map { it.foto }.filter { dao.messagingBinding(it.binding.conversationId)?.blocked == true }
+                    if (fotos.isNotEmpty()) aindaBloqueadas[nome] = fotos
+                }
+                val todas = aindaBloqueadas.values.flatten().distinctBy { it.binding.conversationId }
+                val desfecho = desfazerConversas(todas)
+                for (nome in aindaBloqueadas.keys) desfechos[nome] = desfecho
+            }
+            return desfechos
+        }
+
+        /**
+         * As conversas que a importação bloqueou para UMA pessoa, ou para as pessoas de um mesmo cliente (ver
+         * [desfazerConversasPorGrupo]): voltam juntas ou nenhuma (H5). A foto só volta se a conversa continua exatamente como o
+         * bloqueio a deixou ([ClientesAcoes.podeDesfazerBloqueios]); senão a pessoa continua bloqueada. A pergunta de antes de
+         * desfazer usa a MESMA regra, para não anunciar o que o desfazer vai recusar. Recebe só as que ainda estão bloqueadas.
+         */
+        private suspend fun desfazerConversas(fotos: List<FotoBloqueio>): Desfecho {
+            if (fotos.isEmpty()) return Desfecho.NADA
+            if (!acoes.podeDesfazerBloqueios(fotos)) return Desfecho.SEGUE
+            if (!executar) return Desfecho.VOLTOU
+            if (!acoes.desfazerBloqueios(fotos, agoraMs)) return Desfecho.SEGUE
+            fotos.mapTo(conversasDesfeitas) { it.binding.conversationId }
+            return Desfecho.VOLTOU
+        }
+    }
+}
+
+/**
+ * A entrada para a tela: monta o importador com a agenda de verdade (só leitura) e o aviso do celular. Quem chama guarda UMA
+ * instância (o [ContatosFluxo] guarda uma por banco): a trava do duplo toque é por instância.
+ */
+internal fun importacaoDosContatos(
+    context: android.content.Context,
+    db: AppDatabase,
+    onLeftWaiting: (String) -> Unit = {},
+    io: CoroutineDispatcher = Dispatchers.IO,
+    onCancelledConfirmations: suspend (clientId: String?, confirmations: List<OutboxEntity>) -> Unit = { _, _ -> },
+): ContatosImportacao =
+    ContatosImportacao(
+        db,
+        AndroidContatosFonte(context.applicationContext.contentResolver, io),
+        onLeftWaiting = onLeftWaiting,
+        io = io,
+        onCancelledConfirmations = onCancelledConfirmations,
+    )

@@ -1,0 +1,277 @@
+
+## Pedir uma moto
+Passageiro novo. São 4 perguntas até a corrida.
+PASSAGEIRO: Boa noite
+
+ROBO: 🌙 *Boa noite! Aqui é a Mototáxi Central.*
+Do que você precisa?
+1. 🏍️ Pedir uma moto
+2. 📦 Mandar uma encomenda
+3. 💰 Saber o preço
+4. 💬 Falar com a atendente
+✍️ Responda o número ou escreva do seu jeito.
+
+PASSAGEIRO: 1
+
+ROBO: 👤 *Qual é o seu nome?*
+
+PASSAGEIRO: Ana
+
+ROBO: 📍 *Ana, onde a moto te busca?*
+Escreva a rua, o número e o bairro.
+
+PASSAGEIRO: rua goias 120 centro
+
+ROBO: 🏁 *Para onde você vai?*
+Escreva o endereço ou o nome do lugar.
+
+PASSAGEIRO: rodoviaria
+
+ROBO: 📋 *Confira a corrida:*
+📍 Buscar em: Rua Goiás, 120, Centro
+🏁 Ir para: Rodoviária
+💰 Valor: R$ 10,00
+💵 Você paga ao motoqueiro, em dinheiro ou Pix.
+1. ✅ Confirmar
+2. ✏️ Mudar alguma coisa
+3. 📅 Marcar para outra hora
+4. ❌ Desistir
+
+PASSAGEIRO: sim
+
+ROBO: 📝 *Corrida 14 anotada!*
+🏍️ A atendente vai chamar o próximo motoqueiro livre.
+❌ Para desistir, escreva *cancelar*.
+
+
+## Do jeito solto, e quem já é da casa
+O robô entende tudo numa frase só, lembra do endereço e responde “cadê a moto?”.
+PASSAGEIRO: manda uma moto aqui em casa pra ir no hospital
+
+ROBO: 📋 *Ana, confira a corrida:*
+📍 Buscar em: Rua Goiás, 120, Centro (o da última vez)
+🏁 Ir para: Hospital
+💰 Valor: R$ 10,00
+💵 Você paga ao motoqueiro, em dinheiro ou Pix.
+1. ✅ Confirmar
+2. ✏️ Mudar alguma coisa
+3. 📅 Marcar para outra hora
+4. ❌ Desistir
+
+PASSAGEIRO: isso
+
+ROBO: 📝 *Corrida 27 anotada!*
+⏳ Agora não tem motoqueiro livre no ponto. A atendente chama assim que um voltar.
+❌ Para desistir, escreva *cancelar*.
+
+PASSAGEIRO: cade a moto?
+
+ROBO: ⏳ *Sua corrida 27 está na lista.*
+Nenhum motoqueiro foi chamado ainda.
+1. 💬 Falar com a atendente
+2. ❌ Desistir da corrida
+
+PASSAGEIRO: e agora?
+
+ROBO: 🏍️ *A base chamou o João às 14:12 para te buscar.*
+1. 💬 Falar com a atendente
+2. ❌ Desistir da corrida
+
+
+## Mandar uma encomenda
+
+PASSAGEIRO: 2
+
+ROBO: 📦 *O que é a encomenda?*
+Precisa caber na moto. Não levamos gás, combustível nem nada inflamável.
+
+PASSAGEIRO: um documento
+
+ROBO: 📍 *Onde o motoqueiro pega?*
+Escreva a rua, o número e o bairro.
+
+PASSAGEIRO: av brasil 300 centro
+
+ROBO: 🏁 *Onde ele entrega?*
+Escreva a rua, o número e o bairro.
+
+PASSAGEIRO: rua bahia 45 santa rita
+
+ROBO: 👤 *Quem vai receber lá?*
+Escreva o nome e, se tiver, o telefone.
+
+PASSAGEIRO: Paulo
+
+ROBO: 💵 *Quem paga o motoqueiro?*
+1. 🙋 Quem manda
+2. 🏠 Quem recebe
+
+PASSAGEIRO: 1
+
+ROBO: 📋 *Confira a entrega:*
+📦 Documento
+📍 Pegar em: Avenida Brasil, 300, Centro
+🏁 Entregar em: Rua Bahia, 45, Santa Rita
+👤 Quem recebe: Paulo
+💰 Valor: R$ 10,00, pago por quem manda
+1. ✅ Confirmar
+2. ✏️ Mudar alguma coisa
+3. 📅 Marcar para outra hora
+4. ❌ Desistir
+
+
+## Marcar para outra hora e desistir
+
+PASSAGEIRO: quero uma moto amanha 7 da manha
+
+ROBO: 📅 *Amanhã, quinta, às 07:00.*
+📍 Onde a moto te busca?
+Escreva a rua, o número e o bairro, ou responda 1.
+1. 📍 Rua Goiás, 120, Centro
+
+PASSAGEIRO: 1
+
+ROBO: 🏁 *Para onde você vai?*
+Escreva o endereço ou o nome do lugar.
+
+PASSAGEIRO: rua das flores 80 boa vista
+
+ROBO: 📋 *Confira a corrida:*
+📅 Amanhã, quinta, às 07:00
+📍 Buscar em: Rua Goiás, 120, Centro
+🏁 Ir para: Rua das Flores, 80, Boa Vista
+💰 Valor: R$ 12,00
+💵 Você paga ao motoqueiro, em dinheiro ou Pix.
+1. ✅ Confirmar
+2. ✏️ Mudar alguma coisa
+3. ❌ Desistir
+
+PASSAGEIRO: 1
+
+ROBO: 📝 *Corrida 31 marcada: amanhã, quinta, às 07:00.*
+🔔 A atendente recebe um aviso antes dessa hora.
+❌ Para desistir, escreva *cancelar*.
+
+PASSAGEIRO: cancelar
+
+ROBO: ⚠️ *Cancelar a corrida de amanhã, às 07:00?*
+1. ❌ Sim, cancelar
+2. ↩️ Não, deixar marcada
+
+PASSAGEIRO: 1
+
+ROBO: ✅ *Corrida cancelada.*
+Quando precisar, é só chamar.
+
+
+## Preço, lugar que não está na lista e atendente
+Na dúvida, o robô pergunta ou passa para a atendente. Nunca inventa preço.
+PASSAGEIRO: quanto fica do centro no santa rita
+
+ROBO: 💰 *Do Centro para Santa Rita: R$ 10,00.*
+🌙 Das 22h às 6h: R$ 13,00.
+1. 🏍️ Pedir essa corrida
+2. 💬 Falar com a atendente
+
+PASSAGEIRO: 1
+
+ROBO: 📍 *Onde a moto te busca, no Centro?*
+Escreva a rua e o número.
+
+PASSAGEIRO: rua goias 120, e na verdade vou pra fazenda do seu ze
+
+ROBO: 📋 *Confira a corrida:*
+📍 Buscar em: Rua Goiás, 120, Centro
+🏁 Ir para: Fazenda do seu Zé
+💰 Valor: a atendente vai combinar com você
+1. 📩 Mandar para a atendente
+2. ✏️ Mudar alguma coisa
+3. ❌ Desistir
+
+PASSAGEIRO: 1
+
+ROBO: 💬 *Pronto, passei o seu pedido para a atendente.*
+Ela combina o valor com você por aqui. A moto só sai depois disso.
+
+
+## Coisas que aparecem no meio
+
+PASSAGEIRO: preciso de 2 motos, eu e minha filha
+
+ROBO: 🏍️🏍️ *São 2 motos, uma pessoa em cada.*
+📍 Onde elas buscam vocês?
+Escreva a rua, o número e o bairro.
+
+PASSAGEIRO: to na frente da padaria do ze
+
+ROBO: 📍 *Em frente à padaria do Zé.*
+Qual é o bairro?
+
+PASSAGEIRO: centro. tem troco pra 50?
+
+ROBO: 💵 *Anotei: troco para R$ 50.*
+🏁 Para onde vocês vão?
+Escreva o endereço ou o nome do lugar.
+
+PASSAGEIRO: banco, espera 5 min e volta
+
+ROBO: ⏳ *Com espera e volta, a atendente combina o valor.*
+1. 📩 Mandar para a atendente
+2. 🏍️ Só a ida ao banco
+3. ❌ Desistir
+
+
+## Quando o motoqueiro já foi chamado
+A corrida fica em destaque na tela da secretária.
+PASSAGEIRO: cancela, peguei carona
+
+ROBO: ⚠️ *O João já foi chamado.*
+Passei o seu cancelamento para a atendente avisar ele.
+
+PASSAGEIRO: ok
+
+ROBO: 👍 *Certo.* A atendente continua com você por aqui.
+
+
+## Fora do horário e mensagem que ele não entende
+
+PASSAGEIRO: 🎤 (áudio)
+
+ROBO: 🔇 *Ainda não consigo ouvir áudio.*
+Escreva para mim ou responda o número:
+1. 🏍️ Pedir uma moto
+2. 📦 Mandar uma encomenda
+3. 💰 Saber o preço
+4. 💬 Falar com a atendente
+
+PASSAGEIRO: kkkk
+
+ROBO: 🤔 *Não entendi. Do que você precisa?*
+1. 🏍️ Pedir uma moto
+2. 📦 Mandar uma encomenda
+3. 💰 Saber o preço
+4. 💬 Falar com a atendente
+
+PASSAGEIRO: oi (às 2 da manhã, base fechada)
+
+ROBO: 🌙 *Boa noite! A Mototáxi Central está fechada agora.*
+🕕 Abrimos às 06:00.
+1. 📅 Marcar uma corrida para depois das 06:00
+2. 💰 Saber o preço
+
+
+## Mensagem pronta: Para o motoqueiro
+A secretária toca em “WhatsApp de João”. O WhatsApp abre com isto escrito e ela toca em enviar.
+🏍️ *João, corrida 14*
+📍 Buscar em: Rua Goiás, 120, Centro
+🏁 Levar para: Rodoviária
+👤 Quem vai: Ana
+📱 (34) 90000-0014
+💰 Receber: R$ 10,00 (dinheiro ou Pix)
+🗺️ Mapa: maps.google.com/...
+
+## Mensagem pronta: Para a passageira
+Ela toca em “WhatsApp de Ana” e em enviar.
+🏍️ *Ana, o João está indo te buscar!*
+📍 Rua Goiás, 120, Centro
+💰 R$ 10,00, em dinheiro ou Pix

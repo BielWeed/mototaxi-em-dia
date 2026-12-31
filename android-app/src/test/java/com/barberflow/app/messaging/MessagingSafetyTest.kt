@@ -1,0 +1,1022 @@
+package com.barberflow.app.messaging
+
+import android.content.Context
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.launch
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.json.JSONArray
+import org.json.JSONObject
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class MessagingSafetyTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    @Before fun reset() { context.getSharedPreferences("messaging_safety", 0).edit().clear().commit() }
+    private fun event(id: String = "event", chat: String = "chat") = IncomingMessage(id, chat, "Passageiro", "teste mototaxi em dia", 1000)
+
+    @Test fun `default paused and consent disabled`() {
+        val settings = MessagingSettings(context)
+        assertTrue(settings.paused)
+        assertFalse(settings.testRepliesEnabled)
+        assertFalse(settings.operationalEnabled)
+    }
+
+    @Test fun `switching modes pauses and disables the previous consent`() {
+        val settings = enabled()
+        settings.operationalEnabled = true
+        assertTrue(settings.paused)
+        assertFalse(settings.testRepliesEnabled)
+        settings.paused = false
+        settings.testRepliesEnabled = true
+        assertTrue(settings.paused)
+        assertFalse(settings.operationalEnabled)
+        settings.clearLocalData()
+        assertFalse(settings.operationalEnabled)
+    }
+    @Test fun `operational rate limit persists across instances and isolates conversations`() {
+        val settings = MessagingSettings(context)
+        repeat(20) { assertTrue(settings.claimOperationalReply("chat", 1000L + it)) }
+        assertFalse(MessagingSettings(context).claimOperationalReply("chat", 2000))
+        assertTrue(settings.claimOperationalReply("other", 2000))
+        assertFalse(settings.claimOperationalReply("chat", 999))
+        assertTrue(settings.claimOperationalReply("chat", 61000))
+    }
+    @Test(timeout = 30_000) fun `a normal long order of 25 replies at 3 seconds apart is never cut by the per conversation limits`() {
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val base = 10_000L
+        // Caso medido no celular (17/12): o cliente escolheu o bairro e o robô calou. Um pedido de adega
+        // passa de 12 respostas num minuto; 3 s entre respostas respeita o espaçamento mínimo de 2,5 s.
+        repeat(25) { i ->
+            assertEquals(
+                "resposta $i de um pedido normal não pode ser barrada",
+                OperationalQuotaResult.ALLOWED,
+                settings.claimOperationalReplyOutcome("pedido", base + i * 3_000L, generation = 1L),
+            )
+        }
+        assertNull(settings.conversationPauseReason("pedido"))
+        assertFalse(settings.paused)
+    }
+    @Test(timeout = 30_000) fun `a long conversation of 45 replies in 4 and a half minutes is never cut by the per conversation limits`() {
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val base = 10_000L
+        // 45 respostas a cada 6 s = 10 por minuto: não toca no limite por minuto, mas passava das 30 por hora antigas.
+        repeat(45) { i ->
+            assertEquals(
+                "resposta $i de um pedido longo não pode ser barrada",
+                OperationalQuotaResult.ALLOWED,
+                settings.claimOperationalReplyOutcome("pedido-longo", base + i * 6_000L, generation = 1L),
+            )
+        }
+        assertNull(settings.conversationPauseReason("pedido-longo"))
+    }
+    @Test fun `per conversation limits are 20 per minute and 120 per hour while the store cap is 600`() {
+        assertEquals(20, MessagingSettings.MAX_CONVERSATION_MINUTE_REPLIES)
+        assertEquals(120, MessagingSettings.MAX_CONVERSATION_HOURLY_REPLIES)
+        assertEquals(600, MessagingSettings.MAX_HOURLY_REPLIES)
+    }
+    @Test fun `four runaway conversations still fit in the store hourly cap`() {
+        assertTrue(
+            "quatro conversas no teto (${MessagingSettings.MAX_CONVERSATION_HOURLY_REPLIES * 4}) devem caber no limite da base (${MessagingSettings.MAX_HOURLY_REPLIES})",
+            MessagingSettings.MAX_CONVERSATION_HOURLY_REPLIES * 4 <= MessagingSettings.MAX_HOURLY_REPLIES,
+        )
+    }
+    @Test(timeout = 30_000) fun `100 replies at 10 per minute in one conversation are allowed`() {
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val base = 10_000L
+        // 10 minutos x 10 respostas/min = 100 respostas na mesma conversa (falha com o teto antigo de 90).
+        for (minute in 0 until 10) {
+            for (i in 0 until 10) {
+                val at = base + minute * MessagingSettings.MINUTE_WINDOW_MS + i
+                assertEquals(
+                    "resposta ${minute * 10 + i + 1} na mesma conversa não pode ser barrada",
+                    OperationalQuotaResult.ALLOWED,
+                    settings.claimOperationalReplyOutcome("pedido-festa", at, generation = 1L),
+                )
+            }
+        }
+        assertFalse(settings.paused)
+        assertNull(settings.conversationPauseReason("pedido-festa"))
+    }
+    @Test(timeout = 30_000) fun `global hourly cap pauses automation with safety diagnostic and resets after one hour`() {
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val base = 10_000L
+        assertEquals(600, MessagingSettings.MAX_HOURLY_REPLIES)
+        repeat(MessagingSettings.MAX_HOURLY_REPLIES) { index ->
+            val chat = "chat-${index / 10}"
+            assertTrue("claim $index should succeed", settings.claimOperationalReply(chat, base + index))
+        }
+        assertFalse(settings.paused)
+        assertFalse(settings.claimOperationalReply("chat-extra", base + MessagingSettings.MAX_HOURLY_REPLIES))
+        assertTrue("Global hourly cap must pause automation", settings.paused)
+        assertEquals("Muitas respostas em pouco tempo; robô pausado por segurança.", settings.lastDiagnostic)
+        settings.recordOperationalResult(SendResult.Unavailable("Vínculo ou autorização alterados"))
+        assertEquals("Muitas respostas em pouco tempo; robô pausado por segurança.", settings.lastDiagnostic)
+        settings.paused = false
+        assertTrue(settings.claimOperationalReply("chat-extra", base + 3_600_000L))
+    }
+    @Test(timeout = 30_000) fun `hourly window resets to now when clock moves backwards`() {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        assertTrue(
+            prefs.edit()
+                .putLong("op_hour_window", 500_000L)
+                .putInt("op_hour_count", MessagingSettings.MAX_HOURLY_REPLIES)
+                .commit(),
+        )
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+
+        val now = 10_000L
+        assertTrue("Relógio voltando deve abrir janela nova em now", settings.claimOperationalReply("chat-back", now))
+        assertFalse(settings.paused)
+        assertEquals(now, prefs.getLong("op_hour_window", -1L))
+        assertEquals(1, prefs.getInt("op_hour_count", -1))
+
+        repeat(MessagingSettings.MAX_HOURLY_REPLIES - 1) { index ->
+            assertTrue("claim ${index + 1} na janela nova deve passar", settings.claimOperationalReply("chat-n-${index / 10}", now + 1 + index))
+        }
+        assertFalse(settings.claimOperationalReply("chat-over", now + MessagingSettings.MAX_HOURLY_REPLIES))
+        assertTrue(settings.paused)
+        settings.paused = false
+        assertTrue(settings.claimOperationalReply("chat-after-hour", now + 3_600_000L))
+        assertEquals(now + 3_600_000L, prefs.getLong("op_hour_window", -1L))
+    }
+    @Test(timeout = 30_000) fun `per conversation hourly cap blocks only that conversation without global pause and resets on resume or after one hour`() {
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val base = 10_000L
+        // 120 replies in 12 minutes (10 per minute: below 20/min, hits 120/h per conversation).
+        for (minute in 0 until 12) {
+            for (i in 0 until 10) {
+                val at = base + minute * 60_000L + i
+                assertEquals(
+                    OperationalQuotaResult.ALLOWED,
+                    settings.claimOperationalReplyOutcome("busy", at, generation = 1L),
+                )
+            }
+        }
+        val afterLimit = base + 720_000L
+        assertEquals(
+            OperationalQuotaResult.CONVERSATION_HOURLY_LIMIT,
+            settings.checkOperationalQuota("busy", afterLimit, generation = 1L),
+        )
+        assertEquals(
+            OperationalQuotaResult.CONVERSATION_HOURLY_LIMIT,
+            settings.claimOperationalReplyOutcome("busy", afterLimit, generation = 1L),
+        )
+        assertFalse("Per-conversation cap must never pause the robot globally", settings.paused)
+        assertEquals(MessagingSettings.CONVERSATION_HOURLY_PAUSE_REASON, settings.conversationPauseReason("busy"))
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.claimOperationalReplyOutcome("other", afterLimit, generation = 1L),
+        )
+
+        // Operator resume advances automationSince (generation) and clears only that conversation's quota.
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.checkOperationalQuota("busy", afterLimit + 1_000L, generation = 2L),
+        )
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.claimOperationalReplyOutcome("busy", afterLimit + 1_000L, generation = 2L),
+        )
+        assertNull(settings.conversationPauseReason("busy"))
+
+        // Without generation bump, per-conversation hourly cap naturally resets after 1 hour.
+        // Total global na janela fica em 242 (120 + 1 + 1 + 120), ainda abaixo do teto de 600/h.
+        for (minute in 0 until 12) {
+            for (i in 0 until 10) {
+                val at = base + minute * 60_000L + i
+                assertEquals(OperationalQuotaResult.ALLOWED, settings.claimOperationalReplyOutcome("slow", at))
+            }
+        }
+        assertEquals(OperationalQuotaResult.CONVERSATION_HOURLY_LIMIT, settings.checkOperationalQuota("slow", afterLimit))
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.claimOperationalReplyOutcome("slow", base + MessagingSettings.HOUR_WINDOW_MS),
+        )
+    }
+    @Test(timeout = 30_000) fun `quota unavailable results never increment operational failures or pause robot`() {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val reasons = listOf(
+            MessagingSettings.CONVERSATION_MINUTE_PAUSE_REASON,
+            MessagingSettings.CONVERSATION_HOURLY_PAUSE_REASON,
+            MessagingSettings.RATE_LIMIT_UNAVAILABLE_REASON,
+        )
+        repeat(5) {
+            for (reason in reasons) {
+                settings.recordOperationalResult(SendResult.Unavailable(reason))
+            }
+        }
+        assertFalse("Rate-limit unavailability must never trigger global pause", settings.paused)
+        assertEquals(0, prefs.getInt("op_failures", 0))
+    }
+
+    @Test(timeout = 30_000) fun `per conversation quota recovers after ahead clock is corrected with or without generation reset`() {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val realNow = 10_000_000L
+        val ahead = realNow + 86_400_000L
+
+        // Parte 1: conversa respondeu com relógio adiantado; após corrigir o relógio e acionar resume/relink/unblock/separate,
+        // nextGeneration puxa automationSince de volta para realNow (< storedGen) e a cota por conversa precisa destravar.
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.claimOperationalReplyOutcome("chat-resume", ahead, generation = ahead),
+        )
+        val pulledBackGen = nextGeneration(current = ahead, now = realNow)
+        assertEquals(realNow, pulledBackGen)
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.checkOperationalQuota("chat-resume", realNow + 5_000L, generation = pulledBackGen),
+        )
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.claimOperationalReplyOutcome("chat-resume", realNow + 5_000L, generation = pulledBackGen),
+        )
+        val resumeDigest = NotificationParser.digest("chat-resume")
+        assertEquals(realNow + 5_000L, prefs.getLong("op_window_$resumeDigest", -1L))
+        assertEquals(pulledBackGen, prefs.getLong("op_chat_gen_$resumeDigest", -1L))
+
+        // Parte 2: mesmo sem trocar geração, relógio corrigido > FUTURE_GENERATION_TOLERANCE_MS reabre a janela de minuto em now.
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.claimOperationalReplyOutcome("chat-clock", ahead, generation = 1L),
+        )
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.checkOperationalQuota("chat-clock", realNow + 5_000L, generation = 1L),
+        )
+        assertEquals(
+            OperationalQuotaResult.ALLOWED,
+            settings.claimOperationalReplyOutcome("chat-clock", realNow + 5_000L, generation = 1L),
+        )
+        // Pequeno recuo dentro da tolerância continua rejeitado.
+        assertEquals(
+            OperationalQuotaResult.REJECTED,
+            settings.checkOperationalQuota("chat-clock", realNow + 4_999L, generation = 1L),
+        )
+    }
+
+    @Test(timeout = 30_000) fun `diagnostic writes do not overwrite hourly limit pause or break unavailable failure protection`() {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        settings.pauseForGlobalHourlyLimit()
+        assertTrue(settings.paused)
+        assertEquals(MessagingSettings.HOURLY_LIMIT_DIAGNOSTIC, settings.lastDiagnostic)
+
+        settings.diagnostic("Notificação sem metadados seguros; nenhuma corrida processada.")
+        assertEquals(MessagingSettings.HOURLY_LIMIT_DIAGNOSTIC, settings.lastDiagnostic)
+
+        settings.recordOperationalResult(SendResult.Unavailable("Vínculo ou autorização alterados"))
+        assertEquals(0, prefs.getInt("op_failures", 0))
+        assertEquals(MessagingSettings.HOURLY_LIMIT_DIAGNOSTIC, settings.lastDiagnostic)
+
+        // Depois que o operador despausa o robô, diagnóstico e contabilização de falhas voltam ao normal.
+        settings.paused = false
+        settings.diagnostic("Robô retomado.")
+        assertEquals("Robô retomado.", settings.lastDiagnostic)
+        settings.recordOperationalResult(SendResult.Unavailable("Sem ação de resposta"))
+        assertEquals(1, prefs.getInt("op_failures", 0))
+    }
+    @Test fun `resuming after three failures needs three new failures to pause again`() {
+        val settings = enabled()
+        repeat(3) { settings.recordOperationalResult(SendResult.Failed("internal detail")) }
+        assertTrue(settings.paused)
+        settings.paused = false
+        settings.recordOperationalResult(SendResult.Failed("internal detail"))
+        assertFalse("uma falha logo depois de religar nao pode pausar o robo de novo", settings.paused)
+        repeat(2) { settings.recordOperationalResult(SendResult.Failed("internal detail")) }
+        assertTrue(settings.paused)
+    }
+
+    @Test fun `three operational failures protect diagnostic from subsequent paused diagnostics until resumed`() {
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        repeat(3) { settings.recordOperationalResult(SendResult.Failed("erro")) }
+        assertTrue(settings.paused)
+        assertEquals(MessagingSettings.FAILURE_PAUSE_DIAGNOSTIC, settings.lastDiagnostic)
+
+        // Próxima mensagem durante a pausa não pode apagar a causa da pausa por 3 falhas.
+        settings.diagnostic("Robô desligado; não respondeu (Passageiro)")
+        assertEquals(MessagingSettings.FAILURE_PAUSE_DIAGNOSTIC, settings.lastDiagnostic)
+
+        settings.recordOperationalResult(SendResult.Unavailable("Sem ação de resposta"))
+        assertEquals(MessagingSettings.FAILURE_PAUSE_DIAGNOSTIC, settings.lastDiagnostic)
+
+        // Religar limpa a proteção e volta a permitir novos diagnósticos.
+        settings.paused = false
+        settings.diagnostic("Robô retomado.")
+        assertEquals("Robô retomado.", settings.lastDiagnostic)
+
+        // Pausar manualmente depois de religar não reativa a trava de pausa por falhas.
+        settings.paused = true
+        settings.diagnostic("Robô desligado; não respondeu (Outro)")
+        assertEquals("Robô desligado; não respondeu (Outro)", settings.lastDiagnostic)
+    }
+
+    @Test fun `dismissed confirmation warning persists across later sent replies and clears only on acknowledge`() {
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val warningJoao =
+            "A resposta da corrida de João já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+        val warningMaria =
+            "A resposta da corrida de Maria já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+
+        settings.recordDismissedConfirmationWarning(warningJoao, 1_700_000_001_000L)
+        settings.diagnostic(warningJoao)
+        assertEquals(listOf(DismissedConfirmationWarning(warningJoao, 1_700_000_001_000L)), settings.dismissedConfirmationWarnings)
+
+        // Próximo Sent de outro cliente sobrescreve lastDiagnostic, mas o aviso persistente continua lá.
+        settings.recordOperationalResult(SendResult.Sent)
+        assertEquals("Resposta encaminhada à ação Android; entrega não confirmada.", settings.lastDiagnostic)
+        assertEquals(listOf(DismissedConfirmationWarning(warningJoao, 1_700_000_001_000L)), settings.dismissedConfirmationWarnings)
+
+        // Religar também não apaga o aviso pendente de conferência.
+        settings.paused = true
+        settings.paused = false
+        assertEquals(1, settings.dismissedConfirmationWarnings.size)
+
+        // Novo aviso é mantido em lista curta (mais recente primeiro), sem apagar o anterior.
+        settings.recordDismissedConfirmationWarning(warningMaria, 1_700_000_002_000L)
+        assertEquals(
+            listOf(
+                DismissedConfirmationWarning(warningMaria, 1_700_000_002_000L),
+                DismissedConfirmationWarning(warningJoao, 1_700_000_001_000L),
+            ),
+            MessagingSettings(context).dismissedConfirmationWarnings,
+        )
+
+        // Só some quando a dona toca "Já conferi" (clearDismissedConfirmationWarnings).
+        assertEquals(2, settings.clearDismissedConfirmationWarnings())
+        assertTrue(settings.dismissedConfirmationWarnings.isEmpty())
+        assertEquals("Resposta encaminhada à ação Android; entrega não confirmada.", settings.lastDiagnostic)
+
+        // Quando lastDiagnostic ainda era o próprio aviso dispensado, conferir limpa ambos.
+        settings.recordDismissedConfirmationWarning(warningJoao, 1_700_000_003_000L)
+        settings.diagnostic(warningJoao)
+        assertEquals(1, settings.clearDismissedConfirmationWarnings())
+        assertTrue(settings.dismissedConfirmationWarnings.isEmpty())
+        assertEquals("Nenhum evento", settings.lastDiagnostic)
+        assertEquals(0L, settings.lastDiagnosticAt)
+    }
+    @Test fun `operational repeated failures pause and successful send resets failures`() {
+        val settings = enabled()
+        repeat(2) { settings.recordOperationalResult(SendResult.Failed("internal detail")) }
+        assertFalse(settings.paused)
+        settings.recordOperationalResult(SendResult.Sent)
+        repeat(2) { settings.recordOperationalResult(SendResult.Failed("internal detail")) }
+        assertFalse(settings.paused)
+        settings.recordOperationalResult(SendResult.Failed("internal detail"))
+        assertTrue(settings.paused)
+        assertFalse(settings.lastDiagnostic.contains("internal detail"))
+    }
+
+    @Test fun `single unavailable message exhausting all retries counts only one operational failure and does not pause robot`() = runTest {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val chat = "wa:" + "a".repeat(64)
+        val batch = OperationalBatch(
+            identityHash = chat,
+            identitySource = OperationalIdentitySource.SHORTCUT,
+            displayLabel = "Passageiro",
+            events = listOf(OperationalEvent("m1", "oi", 1_000L, own = false)),
+        )
+        val unavailable = SendResult.Unavailable("Sem ação de resposta")
+
+        // Tentativa 0: retry agendado -> não contabiliza falha.
+        val retry0 = finalizeOperationalAttempt(
+            result = unavailable,
+            work = QueuedOperationalWork(batch, "key-1", attempt = 0),
+            settings = settings,
+            canRetry = { true },
+            findPendingRetryAt = { 2_000L },
+        )
+        assertEquals(RetryDirective(2_000L), retry0)
+        assertEquals(0, prefs.getInt("op_failures", 0))
+        assertFalse(settings.paused)
+
+        // Tentativa 1: retry agendado -> ainda não contabiliza falha.
+        val retry1 = finalizeOperationalAttempt(
+            result = unavailable,
+            work = QueuedOperationalWork(batch, "key-1", attempt = 1),
+            settings = settings,
+            canRetry = { true },
+            findPendingRetryAt = { 7_000L },
+        )
+        assertEquals(RetryDirective(7_000L), retry1)
+        assertEquals(0, prefs.getInt("op_failures", 0))
+        assertFalse(settings.paused)
+
+        // Tentativa 2 (MAX_RETRIES): resultado terminal -> contabiliza exatamente 1 falha e mantém robô ativo.
+        val retry2 = finalizeOperationalAttempt(
+            result = unavailable,
+            work = QueuedOperationalWork(batch, "key-1", attempt = OperationalEventDispatcher.MAX_RETRIES),
+            settings = settings,
+            canRetry = { true },
+            findPendingRetryAt = { 12_000L },
+        )
+        assertNull(retry2)
+        assertEquals(1, prefs.getInt("op_failures", 0))
+        assertFalse("Uma única mensagem falhando todas as tentativas não pode pausar o robô", settings.paused)
+    }
+
+    @Test fun `terminal results count at most one failure per message reset on sent and pause only after three terminal failures`() = runTest {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context).apply {
+            operationalEnabled = true
+            paused = false
+        }
+        val chat = "wa:" + "b".repeat(64)
+        fun work(eventId: String, attempt: Int) = QueuedOperationalWork(
+            batch = OperationalBatch(
+                identityHash = chat,
+                identitySource = OperationalIdentitySource.SHORTCUT,
+                displayLabel = "Passageiro",
+                events = listOf(OperationalEvent(eventId, "oi", 1_000L, own = false)),
+            ),
+            notificationKey = "key-$eventId",
+            attempt = attempt,
+        )
+
+        // Mensagem 1: Failed é terminal imediatamente -> 1 falha.
+        assertNull(
+            finalizeOperationalAttempt(
+                result = SendResult.Failed("erro"),
+                work = work("f1", attempt = 0),
+                settings = settings,
+                canRetry = { true },
+                findPendingRetryAt = { 2_000L },
+            ),
+        )
+        assertEquals(1, prefs.getInt("op_failures", 0))
+        assertFalse(settings.paused)
+
+        // Mensagem 2: Unavailable sem nova tentativa pendente é terminal -> 2 falhas.
+        assertNull(
+            finalizeOperationalAttempt(
+                result = SendResult.Unavailable("Sem ação"),
+                work = work("f2", attempt = 0),
+                settings = settings,
+                canRetry = { true },
+                findPendingRetryAt = { null },
+            ),
+        )
+        assertEquals(2, prefs.getInt("op_failures", 0))
+        assertFalse(settings.paused)
+
+        // Mensagem 3: Unavailable na tentativa 0 com retry agendado não soma a 3ª falha nem pausa.
+        assertEquals(
+            RetryDirective(2_000L),
+            finalizeOperationalAttempt(
+                result = SendResult.Unavailable("Temporário"),
+                work = work("ok3", attempt = 0),
+                settings = settings,
+                canRetry = { true },
+                findPendingRetryAt = { 2_000L },
+            ),
+        )
+        assertEquals(2, prefs.getInt("op_failures", 0))
+        assertFalse(settings.paused)
+
+        // Mensagem 3 envia na tentativa 1 -> zera falhas.
+        assertNull(
+            finalizeOperationalAttempt(
+                result = SendResult.Sent,
+                work = work("ok3", attempt = 1),
+                settings = settings,
+                canRetry = { true },
+                findPendingRetryAt = { null },
+            ),
+        )
+        assertEquals(0, prefs.getInt("op_failures", 0))
+        assertFalse(settings.paused)
+
+        // Resultado null e Unavailable de cota nunca contam falha.
+        assertNull(
+            finalizeOperationalAttempt(
+                result = null,
+                work = work("n1", attempt = 0),
+                settings = settings,
+                canRetry = { false },
+                findPendingRetryAt = { null },
+            ),
+        )
+        assertNull(
+            finalizeOperationalAttempt(
+                result = SendResult.Unavailable(MessagingSettings.RATE_LIMIT_UNAVAILABLE_REASON),
+                work = work("q1", attempt = 0),
+                settings = settings,
+                canRetry = { true },
+                findPendingRetryAt = { 2_000L },
+            ),
+        )
+        assertEquals(0, prefs.getInt("op_failures", 0))
+
+        // Três mensagens distintas com falha terminal pausam o robô apenas na 3ª.
+        assertNull(
+            finalizeOperationalAttempt(
+                result = SendResult.Unavailable("Sem ação de resposta"),
+                work = work("t1", attempt = 0),
+                settings = settings,
+                canRetry = { false },
+                findPendingRetryAt = { 2_000L },
+            ),
+        )
+        assertEquals(1, prefs.getInt("op_failures", 0))
+        assertFalse(settings.paused)
+
+        assertNull(
+            finalizeOperationalAttempt(
+                result = SendResult.Failed("erro"),
+                work = work("t2", attempt = 0),
+                settings = settings,
+                canRetry = { true },
+                findPendingRetryAt = { 2_000L },
+            ),
+        )
+        assertEquals(2, prefs.getInt("op_failures", 0))
+        assertFalse(settings.paused)
+
+        assertNull(
+            finalizeOperationalAttempt(
+                result = SendResult.Unavailable("Sem ação de resposta"),
+                work = work("t3", attempt = OperationalEventDispatcher.MAX_RETRIES),
+                settings = settings,
+                canRetry = { true },
+                findPendingRetryAt = { 2_000L },
+            ),
+        )
+        assertEquals(3, prefs.getInt("op_failures", 0))
+        assertTrue(settings.paused)
+    }
+
+    @Test fun `pause and consent each block replies`() = runTest {
+        val settings = MessagingSettings(context)
+        val adapter = FakeMessagingAdapter()
+        val processor = TestReplyProcessor(settings, adapter) { 2000L }
+        processor.process(event())
+        settings.paused = false
+        processor.process(event("second"))
+        assertTrue(adapter.sent.isEmpty())
+    }
+
+    @Test fun `dedup survives processor and settings recreation`() = runTest {
+        val settings = enabled()
+        val adapter = FakeMessagingAdapter()
+        TestReplyProcessor(settings, adapter) { 2000L }.process(event())
+        TestReplyProcessor(MessagingSettings(context), adapter) { 100000L }.process(event())
+        assertEquals(1, adapter.sent.size)
+        assertFalse(settings.lastDiagnostic.contains("Passageiro"))
+        assertFalse(settings.lastDiagnostic.contains("teste mototaxi em dia"))
+    }
+
+    @Test fun `only explicit test command replies and replies cannot cascade`() = runTest {
+        val settings = enabled()
+        val adapter = FakeMessagingAdapter()
+        val processor = TestReplyProcessor(settings, adapter) { 2000L }
+        assertEquals("Mototáxi em Dia: resposta de teste recebida. Nenhuma corrida foi criada.", TestReplyProcessor.REPLY)
+        processor.process(event().copy(body = "Olá"))
+        processor.process(event("echo").copy(body = TestReplyProcessor.REPLY))
+        assertTrue(adapter.sent.isEmpty())
+    }
+
+    @Test fun `per conversation cooldown preserves independent chats`() = runTest {
+        val adapter = FakeMessagingAdapter()
+        val processor = TestReplyProcessor(enabled(), adapter) { 2000L }
+        processor.process(event())
+        processor.process(event("second"))
+        processor.process(event("third", "other"))
+        assertEquals(2, adapter.sent.size)
+    }
+
+    @Test fun `three failures pause automatically and are not retried`() = runTest {
+        val settings = enabled()
+        val processor = TestReplyProcessor(settings, FakeMessagingAdapter(fail = true)) { 2000L }
+        repeat(3) { processor.process(event("e$it", "c$it")) }
+        assertTrue(settings.paused)
+    }
+
+    @Test fun `stale notification does not trigger delayed reply`() = runTest {
+        val adapter = FakeMessagingAdapter()
+        TestReplyProcessor(enabled(), adapter) { 600001L }.process(event())
+        assertTrue(adapter.sent.isEmpty())
+    }
+
+    @Test fun `clearing local data disables sending and removes consent`() = runTest {
+        val settings = enabled()
+        val adapter = FakeMessagingAdapter()
+        TestReplyProcessor(settings, adapter) { 2000L }.process(event())
+        settings.clearLocalData()
+        val reopened = MessagingSettings(context)
+        TestReplyProcessor(reopened, adapter) { 3000L }.process(event())
+        assertTrue(reopened.paused)
+        assertFalse(reopened.testRepliesEnabled)
+        assertEquals(1, adapter.sent.size)
+    }
+
+    @Test fun `concurrent consumers cannot send the same event twice`() = runTest {
+        val settings = enabled()
+        val adapter = FakeMessagingAdapter()
+        repeat(10) {
+            launch { TestReplyProcessor(settings, adapter) { 2000L }.process(event()) }
+        }
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, adapter.sent.size)
+    }
+
+    @Test fun `recordUnsentConfirmationWarningIfNew records once per outbox id and formats Adega wording`() {
+        val settings = MessagingSettings(context) { 1_700_000_010_000L }
+
+        assertFalse("lista vazia ou só espaços não grava aviso", settings.recordUnsentConfirmationWarningIfNew("João", listOf(" ", "")))
+        assertTrue(settings.dismissedConfirmationWarnings.isEmpty())
+
+        assertTrue(settings.recordUnsentConfirmationWarningIfNew("  Maria Souza ", listOf("reply:c1", "reply:c1")))
+        assertEquals(
+            listOf(
+                DismissedConfirmationWarning(
+                    "A resposta da corrida de Maria Souza já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp.",
+                    1_700_000_010_000L,
+                ),
+            ),
+            settings.dismissedConfirmationWarnings,
+        )
+        assertTrue(settings.isConfirmationWarningRecorded("reply:c1"))
+
+        // Repetir o mesmo outboxId não registra novamente, mesmo depois de a dona tocar "Já conferi".
+        assertFalse(settings.recordUnsentConfirmationWarningIfNew("Maria Souza", listOf("reply:c1")))
+        assertEquals(1, settings.clearDismissedConfirmationWarnings())
+        assertFalse(settings.recordUnsentConfirmationWarningIfNew("Maria Souza", listOf("reply:c1")))
+        assertTrue(settings.dismissedConfirmationWarnings.isEmpty())
+
+        // Sem nome de cliente usa "cliente" como padrão.
+        assertTrue(settings.recordUnsentConfirmationWarningIfNew(null, listOf("reply:c2"), atEpochMs = 1_700_000_020_000L))
+        assertEquals(
+            "A resposta da corrida de passageiro já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp.",
+            settings.dismissedConfirmationWarnings.single().message,
+        )
+        assertTrue(settings.isConfirmationWarningRecorded("reply:c2"))
+    }
+
+    @Test fun `clearDismissedConfirmationWarnings removes only displayed entries and preserves newer warnings`() {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context)
+        val warningJoao =
+            "A resposta da corrida de João já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+        val warningMaria =
+            "A resposta da corrida de Maria já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+        val joaoAtT1 = DismissedConfirmationWarning(warningJoao, 1_700_000_001_000L)
+        val mariaAtT2 = DismissedConfirmationWarning(warningMaria, 1_700_000_002_000L)
+        val mariaAtT3 = DismissedConfirmationWarning(warningMaria, 1_700_000_003_000L)
+
+        settings.recordDismissedConfirmationWarning(warningJoao, joaoAtT1.recordedAt)
+        settings.recordDismissedConfirmationWarning(warningMaria, mariaAtT2.recordedAt)
+        settings.diagnostic(warningJoao)
+
+        // Lista vazia exibida (ex.: HealthPanel só com outbox incerta) não pode apagar nada.
+        assertEquals(0, settings.clearDismissedConfirmationWarnings(emptyList()))
+        assertEquals(listOf(mariaAtT2, joaoAtT1), settings.dismissedConfirmationWarnings)
+        assertEquals(warningJoao, settings.lastDiagnostic)
+
+        // Remover apenas João mantém Maria e a chave no SharedPreferences; limpa o diagnostic de João.
+        assertEquals(1, settings.clearDismissedConfirmationWarnings(listOf(joaoAtT1)))
+        assertEquals(listOf(mariaAtT2), settings.dismissedConfirmationWarnings)
+        assertTrue(prefs.contains("op_dismissed_confirmations"))
+        assertEquals("Nenhum evento", settings.lastDiagnostic)
+
+        // Aviso novo com a mesma mensagem de Maria (timestamp mais novo) não é apagado pelo render antigo.
+        settings.recordDismissedConfirmationWarning(warningMaria, mariaAtT3.recordedAt)
+        settings.diagnostic(warningMaria)
+        assertEquals(0, settings.clearDismissedConfirmationWarnings(listOf(mariaAtT2)))
+        assertEquals(listOf(mariaAtT3), settings.dismissedConfirmationWarnings)
+        assertEquals(warningMaria, settings.lastDiagnostic)
+
+        // Limpar exatamente o aviso exibido remove a chave quando não resta mais nenhum.
+        assertEquals(1, settings.clearDismissedConfirmationWarnings(listOf(mariaAtT3)))
+        assertTrue(settings.dismissedConfirmationWarnings.isEmpty())
+        assertFalse(prefs.contains("op_dismissed_confirmations"))
+        assertEquals("Nenhum evento", settings.lastDiagnostic)
+    }
+
+    @Test fun `homonyms and multiple orders of the same client do not collide in warnings or diagnostic cleanup`() {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context) { 1_700_000_010_000L }
+        val warningJoao =
+            "A resposta da corrida de João já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+
+        // Homônimos sem orderId: cli-1 e cli-2 mantêm duas entradas distintas.
+        assertTrue(
+            settings.recordUnsentConfirmationWarningIfNew(
+                clientName = "João",
+                warnedOutboxIds = listOf("reply:h1"),
+                atEpochMs = 1_700_000_001_000L,
+                clientId = "cli-1",
+                conversationId = "conv-1",
+            ),
+        )
+        assertTrue(
+            settings.recordUnsentConfirmationWarningIfNew(
+                clientName = "João",
+                warnedOutboxIds = listOf("reply:h2"),
+                atEpochMs = 1_700_000_002_000L,
+                clientId = "cli-2",
+                conversationId = "conv-2",
+            ),
+        )
+        assertEquals("cli-2", prefs.getString("diagnostic_client_id", null))
+        assertEquals("conv-2", prefs.getString("diagnostic_conversation_id", null))
+        val w2 = DismissedConfirmationWarning(warningJoao, 1_700_000_002_000L, clientId = "cli-2", conversationId = "conv-2")
+        val w1 = DismissedConfirmationWarning(warningJoao, 1_700_000_001_000L, clientId = "cli-1", conversationId = "conv-1")
+        assertEquals(listOf(w2, w1), settings.dismissedConfirmationWarnings)
+
+        // Dispensar somente o aviso de cli-1 não apaga o diagnóstico de cli-2.
+        assertEquals(1, settings.clearDismissedConfirmationWarnings(listOf(w1)))
+        assertEquals(listOf(w2), settings.dismissedConfirmationWarnings)
+        assertEquals(warningJoao, settings.lastDiagnostic)
+        assertEquals("cli-2", prefs.getString("diagnostic_client_id", null))
+        assertEquals("conv-2", prefs.getString("diagnostic_conversation_id", null))
+
+        // Dispensar cli-2 limpa o diagnóstico e suas chaves de dono.
+        assertEquals(1, settings.clearDismissedConfirmationWarnings(listOf(w2)))
+        assertEquals("Nenhum evento", settings.lastDiagnostic)
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        // Dois pedidos distintos do mesmo cliente não colidem; repetir o mesmo orderId substitui.
+        settings.recordDismissedConfirmationWarning(
+            message = warningJoao,
+            atEpochMs = 1_700_000_003_000L,
+            clientId = "cli-1",
+            orderId = "ord-1",
+            conversationId = "conv-1",
+            orderNumber = 10,
+        )
+        settings.recordDismissedConfirmationWarning(
+            message = warningJoao,
+            atEpochMs = 1_700_000_004_000L,
+            clientId = "cli-1",
+            orderId = "ord-2",
+            conversationId = "conv-1",
+            orderNumber = 11,
+        )
+        settings.recordDismissedConfirmationWarning(
+            message = warningJoao,
+            atEpochMs = 1_700_000_005_000L,
+            clientId = "cli-1",
+            orderId = "ord-1",
+            conversationId = "conv-1",
+            orderNumber = 10,
+        )
+        assertEquals(
+            listOf(
+                DismissedConfirmationWarning(warningJoao, 1_700_000_005_000L, "cli-1", "ord-1", "conv-1", 10),
+                DismissedConfirmationWarning(warningJoao, 1_700_000_004_000L, "cli-1", "ord-2", "conv-1", 11),
+            ),
+            settings.dismissedConfirmationWarnings,
+        )
+
+        // Diagnóstico de outro tipo para o mesmo clientId não é apagado ao conferir aviso de confirmação.
+        settings.diagnostic("Robô desligado; não respondeu (João)", clientId = "cli-1", conversationId = "conv-1")
+        assertEquals(2, settings.clearDismissedConfirmationWarnings())
+        assertEquals("Robô desligado; não respondeu (João)", settings.lastDiagnostic)
+        assertEquals("cli-1", prefs.getString("diagnostic_client_id", null))
+
+        // Sem clientId/orderId, conversas distintas não colidem e clearDismissedConfirmationWarnings compara por conversationId.
+        val convWarning1 = DismissedConfirmationWarning(warningJoao, 1_700_000_006_000L, conversationId = "conv-a")
+        val convWarning2 = DismissedConfirmationWarning(warningJoao, 1_700_000_007_000L, conversationId = "conv-b")
+        settings.recordDismissedConfirmationWarning(convWarning1.message, convWarning1.recordedAt, conversationId = "conv-a")
+        settings.recordDismissedConfirmationWarning(convWarning2.message, convWarning2.recordedAt, conversationId = "conv-b")
+        assertEquals(listOf(convWarning2, convWarning1), settings.dismissedConfirmationWarnings)
+        settings.diagnostic(warningJoao, conversationId = "conv-b")
+        assertEquals(1, settings.clearDismissedConfirmationWarnings(listOf(convWarning2)))
+        assertEquals(listOf(convWarning1), settings.dismissedConfirmationWarnings)
+        assertEquals("Nenhum evento", settings.lastDiagnostic)
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        // diagnosticMatchesWarning não cruza dono ausente com dono presente (nem clientId vs conversationId).
+        settings.clearDismissedConfirmationWarnings()
+        val legacyWarning = DismissedConfirmationWarning(warningJoao, 1_700_000_008_000L)
+        val ownedWarning = DismissedConfirmationWarning(
+            warningJoao,
+            1_700_000_009_000L,
+            clientId = "cli-2",
+            orderId = "ord-2",
+            conversationId = "conv-2",
+            orderNumber = 2,
+        )
+        settings.recordDismissedConfirmationWarning(legacyWarning.message, legacyWarning.recordedAt)
+        settings.recordDismissedConfirmationWarning(
+            ownedWarning.message,
+            ownedWarning.recordedAt,
+            clientId = ownedWarning.clientId,
+            orderId = ownedWarning.orderId,
+            conversationId = ownedWarning.conversationId,
+            orderNumber = ownedWarning.orderNumber,
+        )
+        settings.diagnostic(warningJoao, clientId = "cli-2", conversationId = "conv-2")
+        assertEquals(1, settings.clearDismissedConfirmationWarnings(listOf(ownedWarning)))
+        assertEquals(listOf(legacyWarning), settings.dismissedConfirmationWarnings)
+        assertEquals("Nenhum evento", settings.lastDiagnostic)
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        settings.clearDismissedConfirmationWarnings()
+        val convOnlyWarning = DismissedConfirmationWarning(warningJoao, 1_700_000_010_000L, conversationId = "conv-1")
+        settings.recordDismissedConfirmationWarning(convOnlyWarning.message, convOnlyWarning.recordedAt, conversationId = "conv-1")
+        settings.diagnostic(warningJoao, clientId = "cli-2")
+        assertEquals(1, settings.clearDismissedConfirmationWarnings(listOf(convOnlyWarning)))
+        assertEquals(warningJoao, settings.lastDiagnostic)
+        assertEquals("cli-2", prefs.getString("diagnostic_client_id", null))
+
+        settings.recordDismissedConfirmationWarning(
+            ownedWarning.message,
+            ownedWarning.recordedAt,
+            clientId = ownedWarning.clientId,
+            orderId = ownedWarning.orderId,
+            conversationId = ownedWarning.conversationId,
+            orderNumber = ownedWarning.orderNumber,
+        )
+        settings.diagnostic(warningJoao)
+        assertEquals(1, settings.clearDismissedConfirmationWarnings(listOf(ownedWarning)))
+        assertEquals(warningJoao, settings.lastDiagnostic)
+    }
+
+    @Test fun `generic diagnostic writes always clear previous owner keys and legacy JSON stays readable`() {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context) { 10_000L }.apply {
+            operationalEnabled = true
+            paused = false
+        }
+
+        // 1. diagnostic() sem dono remove dono anterior.
+        settings.diagnostic("Aviso Ana", clientId = "cli-ana", conversationId = "conv-ana")
+        assertEquals("cli-ana", prefs.getString("diagnostic_client_id", null))
+        assertEquals("conv-ana", prefs.getString("diagnostic_conversation_id", null))
+        settings.diagnostic("Robô retomado.")
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        // 2. recordOperationalResult remove dono anterior.
+        settings.diagnostic("Aviso Ana", clientId = "cli-ana", conversationId = "conv-ana")
+        settings.recordOperationalResult(SendResult.Sent)
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        // 3. writeConversationPauseReason (via recordConversationQuotaPause) remove dono anterior.
+        settings.diagnostic("Aviso Ana", clientId = "cli-ana", conversationId = "conv-ana")
+        settings.recordConversationQuotaPause("conv-q", OperationalQuotaResult.CONVERSATION_MINUTE_LIMIT, generation = 1L)
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        // 4. pauseForGlobalHourlyLimit e releaseExpiredHourlyLimitPauseIfNeeded removem dono anterior.
+        settings.diagnostic("Aviso Ana", clientId = "cli-ana", conversationId = "conv-ana")
+        settings.pauseForGlobalHourlyLimit()
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+        assertTrue(
+            prefs.edit()
+                .putString("diagnostic_client_id", "cli-ana")
+                .putString("diagnostic_conversation_id", "conv-ana")
+                .commit(),
+        )
+        val futureSettings = MessagingSettings(context) { 10_000L + MessagingSettings.HOUR_WINDOW_MS + 1L }
+        assertFalse(futureSettings.paused)
+        assertEquals(MessagingSettings.HOURLY_LIMIT_RECOVERED_DIAGNOSTIC, futureSettings.lastDiagnostic)
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        // 5. claimOperationalReplyOutcome ao bater GLOBAL_HOURLY_LIMIT remove dono anterior.
+        settings.operationalEnabled = true
+        settings.paused = false
+        repeat(MessagingSettings.MAX_HOURLY_REPLIES) { index ->
+            assertEquals(OperationalQuotaResult.ALLOWED, settings.claimOperationalReplyOutcome("c-$index", 10_000L + index))
+        }
+        settings.diagnostic("Aviso Ana", clientId = "cli-ana", conversationId = "conv-ana")
+        assertEquals(
+            OperationalQuotaResult.GLOBAL_HOURLY_LIMIT,
+            settings.claimOperationalReplyOutcome("c-over", 10_000L + MessagingSettings.MAX_HOURLY_REPLIES),
+        )
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        // 6. JSON legado sem os 4 campos, com JSONObject.NULL e orderNumber <= 0 continua legível.
+        val legacyArray = JSONArray()
+            .put(JSONObject().put("message", "Aviso legado").put("recordedAt", 1_000L))
+            .put(
+                JSONObject()
+                    .put("message", "Aviso com nulos")
+                    .put("recordedAt", 2_000L)
+                    .put("clientId", JSONObject.NULL)
+                    .put("orderId", JSONObject.NULL)
+                    .put("conversationId", "  ")
+                    .put("orderNumber", 0),
+            )
+            .put(
+                JSONObject()
+                    .put("message", "Aviso completo")
+                    .put("recordedAt", 3_000L)
+                    .put("clientId", "cli-x")
+                    .put("orderId", "ord-x")
+                    .put("conversationId", "conv-x")
+                    .put("orderNumber", 42),
+            )
+        assertTrue(prefs.edit().putString("op_dismissed_confirmations", legacyArray.toString()).commit())
+        assertEquals(
+            listOf(
+                DismissedConfirmationWarning("Aviso legado", 1_000L),
+                DismissedConfirmationWarning("Aviso com nulos", 2_000L),
+                DismissedConfirmationWarning("Aviso completo", 3_000L, "cli-x", "ord-x", "conv-x", 42),
+            ),
+            settings.dismissedConfirmationWarnings,
+        )
+    }
+
+    @Test fun `clearErasedClientData removes only matching client or exclusive conversation without matching message text`() {
+        val prefs = context.getSharedPreferences("messaging_safety", Context.MODE_PRIVATE)
+        val settings = MessagingSettings(context) { 1_700_000_050_000L }
+        val warningAna =
+            "A resposta da corrida de Ana já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+        val warningBia =
+            "A resposta da corrida de Bia já foi gravada, mas não foi enviada. Confira a conversa no WhatsApp."
+
+        // Lista vazia ou só espaços não apaga nada (inclusive entradas com IDs nulos).
+        settings.recordDismissedConfirmationWarning(warningAna, 1_000L)
+        settings.recordDismissedConfirmationWarning(warningAna, 2_000L, clientId = "cli-ana", orderId = "ord-ana", conversationId = "conv-shared", orderNumber = 1)
+        settings.recordDismissedConfirmationWarning(warningAna, 3_000L, clientId = "cli-ana-2", orderId = "ord-ana-2", conversationId = "conv-ana-2", orderNumber = 2)
+        settings.recordDismissedConfirmationWarning(warningBia, 4_000L, clientId = "cli-bia", orderId = "ord-bia", conversationId = "conv-shared", orderNumber = 3)
+        settings.recordDismissedConfirmationWarning("Aviso exclusivo sem passageiro", 5_000L, conversationId = "conv-excl")
+        settings.diagnostic(warningAna, clientId = "cli-ana", conversationId = "conv-shared")
+
+        assertEquals(0, settings.clearErasedClientData(listOf("", "  "), listOf(" ")))
+        assertEquals(5, settings.dismissedConfirmationWarnings.size)
+
+        // Apagar cli-ana e conv-excl remove o aviso de cli-ana (mesmo em conversa compartilhada), o aviso de conv-excl e o diagnóstico de cli-ana;
+        // preserva homônimo legado sem IDs, homônimo cli-ana-2 e Bia na mesma conversa compartilhada.
+        assertEquals(3, settings.clearErasedClientData(listOf("cli-ana"), listOf("conv-excl")))
+        assertEquals(
+            listOf(
+                DismissedConfirmationWarning(warningBia, 4_000L, "cli-bia", "ord-bia", "conv-shared", 3),
+                DismissedConfirmationWarning(warningAna, 3_000L, "cli-ana-2", "ord-ana-2", "conv-ana-2", 2),
+                DismissedConfirmationWarning(warningAna, 1_000L),
+            ),
+            settings.dismissedConfirmationWarnings,
+        )
+        assertEquals("Nenhum evento", settings.lastDiagnostic)
+        assertFalse(prefs.contains("diagnostic_client_id"))
+        assertFalse(prefs.contains("diagnostic_conversation_id"))
+
+        // Idempotente ao rodar de novo.
+        assertEquals(0, settings.clearErasedClientData(listOf("cli-ana"), listOf("conv-excl")))
+
+        // Diagnóstico legado com mesmo texto de Ana (sem IDs) nunca é apagado por clearErasedClientData.
+        settings.diagnostic(warningAna)
+        assertEquals(1, settings.clearErasedClientData(listOf("cli-ana-2"), listOf("conv-ana-2")))
+        assertEquals(warningAna, settings.lastDiagnostic)
+
+        // Ao conferir todos os avisos (incluindo o legado sem IDs), a chave e o diagnóstico legado correspondente são limpos.
+        assertEquals(1, settings.dismissedConfirmationWarnings.count { it.clientId == null })
+        settings.clearDismissedConfirmationWarnings()
+        assertFalse(prefs.contains("op_dismissed_confirmations"))
+        assertEquals("Nenhum evento", settings.lastDiagnostic)
+    }
+
+    private fun enabled() = MessagingSettings(context).apply { paused = false; testRepliesEnabled = true }
+}
