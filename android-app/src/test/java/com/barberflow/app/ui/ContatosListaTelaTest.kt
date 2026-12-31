@@ -646,13 +646,21 @@ internal class ContatosListaTelaTest : ContatosListaHarness() {
     }
 
     @Test
+    fun `rows with names of one line are exactly 72dp apart`() {
+        val ana = contato("k-ana", "Ana Melo", num("(34) 90000-1010"))
+        val beto = contato("k-beto", "Beto Lima", num("(34) 90000-2020"))
+        abrir(leitura = lidos(listOf(ana, beto)), clientes = emptyList(), conversas = emptyList())
+        assertEquals(72f * density, seletor("Bloquear", "Beto Lima").boundsInRoot.center.y - seletor("Bloquear", "Ana Melo").boundsInRoot.center.y, 1.5f)
+    }
+
+    @Test
     fun `rows stay at 72dp and the selector sits at the right edge at normal letter size`() {
         abrir()
         val carlosTela = seletor("Bloquear", "Carlos Mendes").boundsInRoot
         val gelo = seletor("Bloquear", "Distribuidora Gelo").boundsInRoot
-        // "Distribuidora Gelo" ocupa duas linhas ao lado de "Passageiro": a linha cresce só o que o nome pede, nunca fica menor que 72 dp.
+        // "Distribuidora Gelo" ocupa duas linhas ao lado de "Passageiro": a linha cresce só o que o nome pede.
         val passo = (gelo.center.y - carlosTela.center.y) / density
-        assertTrue("linhas de 72 dp ou pouco mais: $passo", passo in 71f..84f)
+        assertTrue("linha de nome longo: $passo", passo in 71f..84f)
         assertEquals("o seletor termina a 24 dp + 16 dp da borda", (360f - 40f) * density, carlosTela.right, 1.5f)
     }
 

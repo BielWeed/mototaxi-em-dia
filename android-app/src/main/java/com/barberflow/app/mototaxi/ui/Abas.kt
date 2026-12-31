@@ -212,6 +212,8 @@ internal fun PassageirosAba(
     val context = LocalContext.current.applicationContext
     val pessoas = remember(db, context) { PassageiroAcoes(db, context) }
     val rows by remember(db) { db.passengers().passengers() }.collectAsState(initial = emptyList())
+    // Lida aqui, por fora das telas da aba: fechar uma ficha não faz o cartão "Pessoas sem cadastro" piscar.
+    val equipe = rememberConversasDaEquipe(db, data.messagingBindings)
     var busca by rememberSaveable { mutableStateOf("") }
     val esperando = remember(data.messagingBindings, data.conversations, data.clients, moto.agora) { esperandoResposta(data, moto.agora) }
     AbaMoto(
@@ -244,7 +246,7 @@ internal fun PassageirosAba(
         val lista = remember(rows, busca, bloqueados) {
             procurar(rows, busca).map { LinhaPassageiro(it.id, it.name, it.rides, it.lastAt, roboDesligado = it.id in bloqueados) }
         }
-        val semCadastro = pessoasSemCadastro(db, data, moto.agora, busca)
+        val semCadastro = pessoasSemCadastro(equipe, data, moto.agora, busca)
         PassageirosTela(
             ui = PassageirosUi(
                 busca = busca,
@@ -269,10 +271,9 @@ internal fun PassageirosAba(
 
 /** Quem escreveu e não é passageiro, pela mesma conta da página que o cartão abre: os dois nunca discordam. */
 @Composable
-private fun pessoasSemCadastro(db: AppDatabase, data: AppData, agora: Long, busca: String): List<ClienteLinhaModelo> {
+private fun pessoasSemCadastro(equipe: Set<String>?, data: AppData, agora: Long, busca: String): List<ClienteLinhaModelo> {
     val lidas = data.conversationsLoaded && !data.conversationsFailed
     // Antes de ler os passageiros, a conversa de cada um deles pareceria de alguém sem cadastro.
-    val equipe = rememberConversasDaEquipe(db, data.messagingBindings)
     val pronto = data.clientsLoaded && data.messagingBindingsLoaded && equipe != null
     val indice = remember(pronto, data.clients, data.messagingBindings, data.conversations, data.zone, lidas, data.conversationsFailed, equipe) {
         if (!pronto) null else prepararIndiceClientes(data.clients, data.messagingBindings, data.conversations, data.zone, data.conversationsFailed, lidas, equipe.orEmpty())

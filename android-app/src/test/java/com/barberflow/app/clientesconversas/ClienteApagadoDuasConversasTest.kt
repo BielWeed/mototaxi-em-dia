@@ -96,7 +96,8 @@ class ClienteApagadoDuasConversasTest {
         }
         for (chat in nomes.keys) {
             escreve(chat, "1", agora + 1_000L)
-            assertEquals("a conversa anda", "ASK_PICKUP", passo(chat))
+            // Cadastro novo não herda o nome do apagado: o pedido começa perguntando.
+            assertEquals("a conversa anda", "ASK_NAME", passo(chat))
         }
     }
 

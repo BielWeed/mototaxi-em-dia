@@ -58,6 +58,9 @@ internal const val CONFIRMATION_RIDE_MARKER = "|o:"
 /** Marca, na chave, a tela de confirmação que voltou porque a resposta da pessoa parecia mais velha que ela. */
 private const val SHOWN_AGAIN_PREFIX = "again:"
 
+/** Menos que isto depois de a tela sair, a resposta foi escrita antes de a pessoa ler. */
+private const val READING_MS = 3_000L
+
 /** Passos em que um número ou um "sim" gravam, cancelam ou apagam: só valem para a tela que a pessoa tem na frente. */
 private val COMMITTING = setOf(TalkStep.REVIEW, TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM)
 
@@ -171,7 +174,7 @@ class RideCoordinator(
             // Tela de escolha que ainda não saiu: o que a pessoa mandou não responde a ela. A mesma linha sai agora.
             if (screen == Screen.QUEUED && stored.state.step !in OPEN_QUESTIONS && !isCommand(turn, settings.zoneId)) {
                 // O "sim" já foi dado uma vez, e a tela que sai agora responde a ele: o próximo vale.
-                if (stored.state.step in COMMITTING && stored.state.misses > 0 && isAnswer(turn)) {
+                if (stored.state.step in COMMITTING && stored.state.misses > 0 && isYes(turn)) {
                     sessions.save(turn.conversationId, turn.clientId, stored.copy(state = stored.state.copy(misses = 0)), turn.now)
                 }
                 return@withTransaction silent.copy(outboxId = stored.screenOutboxId)
@@ -252,7 +255,7 @@ class RideCoordinator(
                 // Só esta chave passa pela trava de quem está com a atendente.
                 asked -> HumanWaiting.handoffKey(turn.conversationId, turn.now, turn.eventId)
                 confirmedGroup != null -> "$CONFIRMATION_DEDUP_PREFIX${turn.eventId}$CONFIRMATION_RIDE_MARKER$confirmedGroup"
-                !delivered && state.step in COMMITTING && next.state.step == state.step && isAnswer(turn) -> "$SHOWN_AGAIN_PREFIX$id"
+                !delivered && state.step in COMMITTING && next.understood && next.state.step == state.step && next.state.draft == state.draft -> "$SHOWN_AGAIN_PREFIX${turn.sentAt}:$id"
                 else -> id
             }
             check(dao.enqueue(OutboxEntity(id = id, conversationId = turn.conversationId, body = text, deduplicationKey = key)) != -1L) {
@@ -314,12 +317,15 @@ class RideCoordinator(
             ?: return false
         if (last.id != stored?.screenOutboxId || last.nextAttemptAt == OUTBOX_LEFT_BEHIND) return false
         if (last.state != "SENT" || last.nextAttemptAt <= 0L || turn.sentAt >= last.nextAttemptAt) return true
-        // Com o relógio da base adiantado, toda resposta parece mais velha que a tela. Depois de a tela voltar uma vez, o número vale.
-        return last.deduplicationKey.startsWith(SHOWN_AGAIN_PREFIX) && parseMenuNumber(turn.body) != null
+        // Com o relógio da base adiantado, toda resposta parece mais velha que a tela. Depois de a tela voltar uma vez, vale o tempo
+        // medido por cada relógio com ele mesmo: na base, desde que a tela saiu; na pessoa, desde a mensagem que fez a tela voltar.
+        if (!last.deduplicationKey.startsWith(SHOWN_AGAIN_PREFIX)) return false
+        val askedAt = last.deduplicationKey.removePrefix(SHOWN_AGAIN_PREFIX).substringBefore(':').toLongOrNull() ?: return false
+        return turn.now - last.nextAttemptAt >= READING_MS && turn.sentAt - askedAt >= READING_MS
     }
 
-    private fun isAnswer(turn: InboundTurn): Boolean =
-        turn.mediaKind == MediaKind.TEXT && (parseMenuNumber(turn.body) != null || isClearYes(turn.body))
+    private fun isYes(turn: InboundTurn): Boolean =
+        turn.mediaKind == MediaKind.TEXT && (parseMenuNumber(turn.body) == 1 || isClearYes(turn.body))
 
     private fun isCommand(turn: InboundTurn, zoneId: String): Boolean =
         RideUnderstanding.read(turn.body, emptyList(), turn.now, zoneId).intent != null

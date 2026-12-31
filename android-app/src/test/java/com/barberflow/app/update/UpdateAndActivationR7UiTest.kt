@@ -357,8 +357,8 @@ class UpdateAndActivationR7UiTest {
 
         shows(homeActivity, "+ Nova corrida", "O robô não está respondendo. Toque para ver o que falta")
         click(homeActivity, "O robô não está respondendo. Toque para ver o que falta")
-        shows(homeActivity, "Para o robô funcionar", "Ativação")
-        click(homeActivity, "Ativação")
+        shows(homeActivity, "Para o robô funcionar", "Ativar o aparelho")
+        click(homeActivity, "Ativar o aparelho")
         shows(homeActivity, "Código deste aparelho", "Código de ativação")
 
         // 2) Toque na notificação ATIVACAO com o app já aberto (onNewIntent) navega para Ativação e consome o extra.

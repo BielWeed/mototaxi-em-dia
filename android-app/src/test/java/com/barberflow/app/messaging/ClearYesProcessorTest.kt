@@ -174,6 +174,61 @@ class ClearYesProcessorTest : OwnerNoticeHarness() {
         assertEquals(1, orders())
     }
 
+    /** Relógio da base adiantado e resposta por escrito: a segunda, dada depois de ler, confirma. */
+    @Test
+    fun `written answers also get out of the summary with the store clock ahead`() = runBlocking<Unit> {
+        for (yes in listOf("ok", "sim", "confirmar")) {
+            db.close()
+            teardownOwnerNotices()
+            setupOwnerNotices()
+            t = 0L
+            say("Oi")
+            t += 60_000L
+            val seen = mutableListOf<OperationalEvent>()
+            for (body in listOf(RIDE_IN_ONE_MESSAGE, yes, yes)) {
+                assertEquals("$yes: $body", 0, orders())
+                t += 10_000L
+                seen += msg(body, t)
+                processor(now = { t + 90_000L }).process(batch(chat, *seen.toTypedArray()))
+            }
+            assertEquals(yes, 1, orders())
+        }
+    }
+
+    /** "2" (mudar) engolido com a resposta ao áudio ainda na fila: o "ok" seguinte não grava a corrida sem a mudança. */
+    @Test
+    fun `asking to change right after an audio is not confirmed over by the next ok`() = runBlocking<Unit> {
+        say("Oi")
+        toReview()
+        t += 60_000L
+        processor(now = { t + 4_000L }).process(batch(chat, msg(audio, t), msg("2", t + 1_000L)))
+        assertEquals("REVIEW", step())
+        t += 20_000L
+        say("ok")
+        assertEquals(0, orders())
+        assertTrue(last(), "onfira a corrida" in last())
+    }
+
+    /** Dois "1" escritos antes de a resposta à mudança chegar, entregues atrasados e separados: nenhum confirma. */
+    @Test
+    fun `late numbers written before the reply never confirm over the change`() = runBlocking<Unit> {
+        say("Oi")
+        toReview()
+        t += 60_000L
+        val seen = mutableListOf(msg(CHANGE, t))
+        processor(now = { t + 5_000L }).process(batch(chat, *seen.toTypedArray()))
+        seen += msg("1", t + 1_000L)
+        processor(now = { t + 6_000L }).process(batch(chat, *seen.toTypedArray()))
+        // Escrito junto com os outros, mas preso na internet: chega bem depois de o resumo voltar.
+        seen += msg("1", t + 2_000L)
+        processor(now = { t + 15_000L }).process(batch(chat, *seen.toTypedArray()))
+        assertEquals(0, orders())
+        assertTrue(last(), "onfira a corrida" in last())
+        t += 20_000L
+        say("1")
+        assertEquals(1, orders())
+    }
+
     @Test
     fun `a change too old to answer is not confirmed over`() = eachConfirmation { yes ->
         val change = msg(CHANGE, t)

@@ -286,12 +286,13 @@ internal fun ClientesScreen(
     )
 }
 
-/** As conversas dos motoqueiros da base. `null` enquanto a lista deles não foi lida. */
+/** As conversas dos motoqueiros da base. `null` enquanto a lista deles não foi lida; se a leitura falhar, ninguém é da equipe. */
 @Composable
 internal fun rememberConversasDaEquipe(db: AppDatabase, conversas: List<MessagingBindingEntity>): Set<String>? {
-    val motoqueiros by remember(db) { distinctSafeDatabaseFlow({ db.rides().driversFlow() }) }.collectAsState(initial = null)
-    return remember(motoqueiros, conversas) {
-        motoqueiros?.let { drivers ->
+    var falhou by remember(db) { mutableStateOf(false) }
+    val motoqueiros by remember(db) { distinctSafeDatabaseFlow({ db.rides().driversFlow() }, onFailure = { falhou = true }) }.collectAsState(initial = null)
+    return remember(motoqueiros, conversas, falhou) {
+        (motoqueiros ?: if (falhou) emptyList() else null)?.let { drivers ->
             if (drivers.isEmpty()) emptySet() else conversas.filter { isDriver(drivers, it.detectedPhone, it.displayLabel) }.mapTo(HashSet()) { it.conversationId }
         }
     }
@@ -450,7 +451,8 @@ internal fun ClientesTela(
     val equipeLida = rememberConversasDaEquipe(db, data.messagingBindings)
     val daEquipe = equipeLida.orEmpty()
     // Cada lista é lida à parte: sem os cadastros ou sem os motoqueiros, um deles pareceria sem cadastro por um instante.
-    val semCadastroCarregando = carregando || equipeLida == null
+    // As conversas não entram aqui: sem elas a lista já está certa, e a frase da página diz que ainda está vendo.
+    val semCadastroCarregando = !(data.clientsLoaded && data.messagingBindingsLoaded) || equipeLida == null
     val indiceClientes = remember(data.clients, data.messagingBindings, data.conversations, data.zone, data.conversationsFailed, conversasLidas, daEquipe) {
         prepararIndiceClientes(
             clients = data.clients,
@@ -1284,9 +1286,11 @@ private fun WaitingForStoreRow(
                 modifier = Modifier.size(40.dp).clip(CircleShape).background(BarberColors.WaitingAvatar),
                 contentAlignment = Alignment.Center,
             ) {
+                // A bolinha tem tamanho fixo: com a letra do celular grande, as iniciais param de crescer antes de sair dela.
+                val letra = with(LocalDensity.current) { minOf(15.sp.toDp(), 17.dp).toSp() }
                 Text(
                     text = initials,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = letra, lineHeight = letra * 1.3f, letterSpacing = 0.sp, fontWeight = FontWeight.Medium),
                     color = BarberColors.WaitingTitle,
                     maxLines = 1,
                     softWrap = false,
