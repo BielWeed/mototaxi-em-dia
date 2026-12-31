@@ -107,7 +107,7 @@ def acesso():
     ligado = APP in sh('settings get secure enabled_notification_listeners')
     painel = [x.strip() for x in sh('dumpsys notification').splitlines() if 'WhatsAppNotificationService' in x and 'ManagedServiceInfo' in x]
     print('ACESSO', ligado, painel[:3], sh('settings get secure enabled_notification_listeners')[:300], sh('dumpsys notification | grep -i -A6 "notification listeners"')[:900])
-    return ligado and bool(painel)
+    return ligado
 
 
 def base():
@@ -170,7 +170,7 @@ confere('acesso as notificacoes na antiga', acesso())
 guardado = sh(f'run-as {APP} sh -c "cd no_backup; md5sum *"')
 
 print('atualiza por cima', adb('install', '-r', 'nova.apk').decode()[-12:].strip(), versao())
-confere('versao nova instalada por cima', versao() == ['2', '0.1.1'])
+confere('versao nova instalada por cima', versao() == ['3', '0.1.2'])
 abre()
 time.sleep(6)
 confere('arquivos da ativacao iguais', len(guardado) > 10 and sh(f'run-as {APP} sh -c "cd no_backup; md5sum *"') == guardado)

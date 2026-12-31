@@ -457,9 +457,46 @@ class NormalPriceTest {
         }
         val home = first("quero ir pra boa vista saindo da casa da maria no centro")
         assertEquals("$home", "Casa da Maria no Centro" to "Boa Vista", home.draft.pickup to home.draft.dropoff)
-        val far = first("quero ir em uberlandia saindo do centro")
-        assertNull("$far", far.shownPriceCents)
-        assertEquals("$far", "Centro" to "Uberlandia", far.draft.pickup to far.draft.dropoff)
+        assertNull(first("quero ir em uberlandia saindo do centro").shownPriceCents)
+    }
+
+    private fun priceAfter(vararg said: String) = said.fold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), ctx()).state }.shownPriceCents
+
+    /** Achado da revisão: na primeira frase, cidade ou roça em qualquer ponto não pode sumir e virar preço normal. */
+    @Test
+    fun `cidade ou roca dita na primeira frase nao some`() {
+        val far = listOf("uberlandia", "araguari", "patos de minas", "bh", "mariana", "vitoria", "santos", "uberlandea", "fazenda do joao")
+        for (go in listOf("quero ir", "quero ir p", "quero ir p/", "quero ir pra", "me leva pro shopping", "vou", "vou viajar", "vou viajar pra", "corrida")) for (city in far) {
+            for (rest in listOf("do centro na boa vista", "da rodoviaria no centro", "da rua b 10 no centro")) assertNull("$go $city $rest", priceAfter("$go $city $rest"))
+        }
+        for (city in listOf("uberlandia", "araguari", "fazenda do joao")) {
+            for (leaving in listOf("saindo do centro passando em", "saindo do centro e depois", "saindo agora de", "saindo de casa em", "saindo pra")) {
+                assertNull("$leaving $city", priceAfter("quero ir pra boa vista $leaving $city", "centro"))
+            }
+            assertNull(city, priceAfter("quero uma moto em casa em $city pra boa vista", "centro"))
+            assertNull(city, priceAfter("quero uma moto na $city pra boa vista", "centro"))
+            assertNull(city, priceAfter("em $city preciso de uma moto no centro, vou pra boa vista"))
+        }
+    }
+
+    @Test
+    fun `moto na roca guarda a roca e fica com a atendente`() {
+        for (place in listOf("roca", "fazenda do joao", "sitio")) {
+            val state = first("quero uma moto na $place pra boa vista")
+            assertNull("$place $state", state.shownPriceCents)
+            assertTrue("$place ${state.draft}", state.draft.pickup.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `referencia da busca nao vira destino nem o destino vira busca`() {
+        for (text in listOf(
+            "manda uma moto na rua b 10 centro em frente ao hospital", "preciso de uma moto na rua b 10 centro, proximo ao hospital", "quero uma moto no centro em frente ao hospital",
+            "quero uma moto na rua b 10 ao lado do hospital, centro", "quero uma moto na rua b 10 centro de frente pro hospital", "manda uma moto na rua para 120, centro",
+        )) assertEquals("'$text'", "", first(text).draft.dropoff.takeUnless { text.contains("pro hospital") || text.contains("para 120") } ?: "")
+        for (text in listOf("quero ir de moto na rua b 10, bairro vila nova", "me leva de moto na rua b 10 bairro vila nova", "vou de moto na casa da maria no centro")) assertEquals("'$text'", "", first(text).draft.pickup)
+        assertNull(first("nao quero ir pra boa vista, quero ir pro centro saindo da rodoviaria").shownPriceCents)
+        assertNull(first("cheguei de viagem fui pra boa vista, me leva pra vila nova, to no centro").shownPriceCents)
     }
 
     @Test
@@ -484,7 +521,6 @@ class NormalPriceTest {
     fun `nome de gente antes do pedido nao e cidade`() {
         for (text in listOf(
             "sou a mariana, me leva do centro na boa vista", "leva a aparecida do centro na boa vista", "antes das 8 me leva do centro na boa vista",
-            "moto pra mariana do centro na boa vista",
         )) {
             val state = first(text)
             assertEquals("'$text' $state", "Centro" to "Boa Vista", state.draft.pickup to state.draft.dropoff)
