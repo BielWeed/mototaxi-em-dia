@@ -644,7 +644,7 @@ class RideCancelDeliveryRaceTest : OwnerNoticeHarness() {
         t = clock + 60_000L
         proc().process(batch(chat, event("e1", "APAGAR", t)))
         fake.sent.clear()
-        t += 2000
+        t += 4000
         var owner: EraseOutcome? = null
 
         // A tela da base leu o cadastro antes de o passageiro confirmar; o toque dela chega com a resposta dele já na fila.
@@ -663,7 +663,7 @@ class RideCancelDeliveryRaceTest : OwnerNoticeHarness() {
         t = clock + 60_000L
         proc().process(batch(chat, event("e1", "APAGAR", t)))
         fake.sent.clear()
-        t += 2000
+        t += 4000
 
         assertEquals(SendResult.Sent, proc().process(batch(chat, event("e2", "1", t))))
 

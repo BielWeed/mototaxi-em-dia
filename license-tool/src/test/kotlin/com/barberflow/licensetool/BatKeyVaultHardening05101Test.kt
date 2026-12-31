@@ -375,7 +375,8 @@ class BatKeyVaultHardening05101Test {
         val javaHome = File(sandbox, "fake-java")
         File(javaHome, "bin\\java.exe").apply {
             parentFile.mkdirs()
-            writeBytes(ByteArray(0))
+            // Programa de verdade, que sai na hora com erro: um arquivo vazio abria uma janela do Windows na tela.
+            File(System.getenv("SystemRoot") ?: "C:\\Windows", "System32\\where.exe").copyTo(this)
         }
         return javaHome
     }

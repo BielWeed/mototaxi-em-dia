@@ -58,6 +58,9 @@ internal const val CONFIRMATION_RIDE_MARKER = "|o:"
 /** Marca, na chave, a tela de confirmação que voltou porque a resposta da pessoa parecia mais velha que ela. */
 private const val SHOWN_AGAIN_PREFIX = "again:"
 
+/** Toda tela de confirmação guarda na chave a hora da mensagem que ela responde (relógio da pessoa) e a hora em que a base a leu. */
+private const val SCREEN_PREFIX = "screen:"
+
 /** Menos que isto depois de a tela sair, a resposta foi escrita antes de a pessoa ler. */
 private const val READING_MS = 3_000L
 
@@ -255,7 +258,10 @@ class RideCoordinator(
                 // Só esta chave passa pela trava de quem está com a atendente.
                 asked -> HumanWaiting.handoffKey(turn.conversationId, turn.now, turn.eventId)
                 confirmedGroup != null -> "$CONFIRMATION_DEDUP_PREFIX${turn.eventId}$CONFIRMATION_RIDE_MARKER$confirmedGroup"
-                !delivered && state.step in COMMITTING && next.understood && next.state.step == state.step && next.state.draft == state.draft -> "$SHOWN_AGAIN_PREFIX${turn.sentAt}:$id"
+                next.state.step in COMMITTING -> {
+                    val again = !delivered && state.step in COMMITTING && next.understood && next.state.step == state.step && next.state.draft == state.draft
+                    "${if (again) SHOWN_AGAIN_PREFIX else SCREEN_PREFIX}${turn.sentAt}:${turn.now}:$id"
+                }
                 else -> id
             }
             check(dao.enqueue(OutboxEntity(id = id, conversationId = turn.conversationId, body = text, deduplicationKey = key)) != -1L) {
@@ -316,12 +322,18 @@ class RideCoordinator(
         val last = db.dao().outboxForConversation(turn.conversationId, HISTORY).firstOrNull { it.mayHaveArrived() || it.state == ManualNotifyEcho.STATE }
             ?: return false
         if (last.id != stored?.screenOutboxId || last.nextAttemptAt == OUTBOX_LEFT_BEHIND) return false
-        if (last.state != "SENT" || last.nextAttemptAt <= 0L || turn.sentAt >= last.nextAttemptAt) return true
-        // Com o relógio da base adiantado, toda resposta parece mais velha que a tela. Depois de a tela voltar uma vez, vale o tempo
-        // medido por cada relógio com ele mesmo: na base, desde que a tela saiu; na pessoa, desde a mensagem que fez a tela voltar.
-        if (!last.deduplicationKey.startsWith(SHOWN_AGAIN_PREFIX)) return false
-        val askedAt = last.deduplicationKey.removePrefix(SHOWN_AGAIN_PREFIX).substringBefore(':').toLongOrNull() ?: return false
-        return turn.now - last.nextAttemptAt >= READING_MS && turn.sentAt - askedAt >= READING_MS
+        // Os dois relógios podem não bater (a entrada só recusa mensagem com hora à frente da base; atraso de poucos segundos passa). Cada
+        // tempo é medido por um relógio só: na base, desde que a tela saiu; na pessoa, desde a mensagem que a tela responde, e nunca
+        // menos do que a base demorou para responder a ela.
+        val times = last.deduplicationKey.removePrefix(SHOWN_AGAIN_PREFIX).removePrefix(SCREEN_PREFIX).split(':')
+        val askedAt = times.getOrNull(0)?.toLongOrNull() ?: return false
+        val askedNow = times.getOrNull(1)?.toLongOrNull() ?: return false
+        // Envio que o aplicativo não viu terminar: não há hora de saída, só a da pessoa.
+        if (last.state != "SENT" || last.nextAttemptAt <= 0L) return turn.sentAt - askedAt >= READING_MS
+        val hadTimeToRead = turn.now - last.nextAttemptAt >= READING_MS &&
+            turn.sentAt - askedAt >= maxOf(READING_MS, last.nextAttemptAt - askedNow)
+        // Relógio da base adiantado: toda resposta parece mais velha que a tela. Depois de a tela voltar uma vez, basta o tempo de ler.
+        return hadTimeToRead && (turn.sentAt >= last.nextAttemptAt || last.deduplicationKey.startsWith(SHOWN_AGAIN_PREFIX))
     }
 
     private fun isYes(turn: InboundTurn): Boolean =

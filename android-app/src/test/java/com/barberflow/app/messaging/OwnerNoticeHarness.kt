@@ -106,10 +106,13 @@ abstract class OwnerNoticeHarness {
     // mesma conversa nunca podem repetir a hora da última mensagem: o robô trata hora igual como edição e ignora).
     private var sayClock: Long = clock
 
+    /** Telas que gravam, cancelam ou apagam: resposta em menos de 3 s não foi lida, e o robô mostra a tela de novo. */
+    private val confirmationScreens = setOf("REVIEW", "CANCEL_CONFIRM", "ERASE_CONFIRM")
+
     /** Manda cada texto, um por vez, e confere que o robô respondeu a todos. */
     protected suspend fun say(chatId: String, vararg texts: String) {
         for (text in texts) {
-            sayClock += 1_000L
+            sayClock += if (db.dao().conversation(chatId)?.step in confirmationScreens) READING_TIME else 1_000L
             val at = sayClock
             assertEquals(SendResult.Sent, processor(now = { at }).process(batch(chatId, event("say-${++eventSeq}", text, time = at))))
         }
@@ -153,5 +156,6 @@ abstract class OwnerNoticeHarness {
 
     private companion object {
         const val DB_NAME = "owner-notices-test.db"
+        const val READING_TIME = 4_000L
     }
 }

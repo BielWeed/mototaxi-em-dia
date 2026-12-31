@@ -398,12 +398,6 @@ echo   Agora e so abrir o WhatsApp do cliente e colar
 echo   (segure Ctrl e aperte V) e enviar.
 echo ==================================================
 echo.
-if "%MODE%"=="trial" echo ATENCAO: o cliente precisa do app na versao 0.2.6 ou mais nova.
-if "%MODE%"=="trial" echo Em versao mais antiga o codigo de teste e recusado.
-if "%MODE%"=="trial" echo.
-if "%MODE%"=="paid" echo ATENCAO: o cliente precisa do app na versao 0.2.7 ou mais nova.
-if "%MODE%"=="paid" echo Em versao mais antiga o codigo de plano com prazo e recusado.
-if "%MODE%"=="paid" echo.
 setlocal EnableDelayedExpansion
 echo Fica anotado em: !VAULT!\registro.csv
 endlocal
@@ -417,12 +411,6 @@ echo.
 type "%OUT_FILE%"
 echo.
 if exist "%OUT_FILE%" del /f /q "%OUT_FILE%" >nul 2>&1
-if "%MODE%"=="trial" echo ATENCAO: o cliente precisa do app na versao 0.2.6 ou mais nova.
-if "%MODE%"=="trial" echo Em versao mais antiga o codigo de teste e recusado.
-if "%MODE%"=="trial" echo.
-if "%MODE%"=="paid" echo ATENCAO: o cliente precisa do app na versao 0.2.7 ou mais nova.
-if "%MODE%"=="paid" echo Em versao mais antiga o codigo de plano com prazo e recusado.
-if "%MODE%"=="paid" echo.
 setlocal EnableDelayedExpansion
 echo Fica anotado em: !VAULT!\registro.csv
 endlocal

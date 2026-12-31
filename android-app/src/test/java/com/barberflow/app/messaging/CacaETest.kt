@@ -93,7 +93,7 @@ class CacaETest : OwnerNoticeHarness() {
 
     @Test fun `caca E2 - last balloon deleted still sends the order confirmation and the store notice`() = runBlocking {
         goToReview()
-        t += 1_000L
+        t += 4_000L
         val ts1 = t
         val m1 = event("e2-m1", "1", time = ts1)
         var valid = true
@@ -131,7 +131,7 @@ class CacaETest : OwnerNoticeHarness() {
 
     @Test fun `the robot coming back one hour after the loop breaker warns the store about a confirmation that never left`() = runBlocking {
         goToReview()
-        t += 1_000L
+        t += 4_000L
         val ts1 = t
         var valid = true
         assertNull(proc(pacing = ReplyPacing { valid = false }, snapshotCurrent = { valid }).process(batch(chat, event("lw-m1", "1", time = ts1))))

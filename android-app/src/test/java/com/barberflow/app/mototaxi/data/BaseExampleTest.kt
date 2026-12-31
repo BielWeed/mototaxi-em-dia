@@ -24,20 +24,26 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
  * Um dia de uma base inventada, vivido pelas regras de verdade (fila, preço, diária), copiado e restaurado em outro celular.
  * A cópia fica em `build/exemplo/`: é o arquivo que mostra o aplicativo já em uso. Nenhum nome, telefone ou endereço é real.
- * `MOTOTAXI_EXEMPLO_DIA=AAAA-MM-DD` escolhe o dia; sem ela, o dia é fixo.
+ * `MOTOTAXI_EXEMPLO_AGORA=AAAA-MM-DDTHH:MM` faz o exemplo parecer recém usado naquele momento, com a base aberta 24 horas; sem ela, o dia é fixo.
  */
 @RunWith(RobolectricTestRunner::class)
 class BaseExampleTest {
     private val zone = ZoneId.of("America/Sao_Paulo")
-    private val today = System.getenv("MOTOTAXI_EXEMPLO_DIA")?.takeIf { it.isNotBlank() }?.let(LocalDate::parse) ?: LocalDate.of(2026, 12, 30)
+    private val pedido = System.getenv("MOTOTAXI_EXEMPLO_AGORA")?.takeIf { it.isNotBlank() }?.let(LocalDateTime::parse)
+    private val today = pedido?.toLocalDate() ?: LocalDate.of(2026, 12, 30)
     private var clock = 0L
 
     private fun at(day: LocalDate, hour: Int, minute: Int): Long = day.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+
+    /** O instante do exemplo, [minutos] antes ou depois; sem um momento pedido, a hora fixa de [day]. */
+    private fun perto(day: LocalDate, minutos: Long, hour: Int, minute: Int): Long =
+        if (pedido == null || day != today) at(day, hour, minute) else pedido.plusMinutes(minutos).atZone(zone).toInstant().toEpochMilli()
 
     private fun open(): AppDatabase =
         Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java).build()
@@ -72,7 +78,7 @@ class BaseExampleTest {
         store.saveSettings {
             it.copy(name = "Mototáxi Central", city = "Monte Carmelo, MG", nightExtraCents = 300, dailyFeeCents = 1_500)
         }
-        store.saveHours((1..7).map { DayHours(it, open = true, openMinute = 6 * 60, closeMinute = 23 * 60) })
+        store.saveHours((1..7).map { DayHours(it, open = true, openMinute = if (pedido == null) 6 * 60 else 0, closeMinute = if (pedido == null) 23 * 60 else 24 * 60) })
         db.base().savePlaces(
             listOf(
                 "centro" to ("Centro" to 800L), "santa-rita" to ("Santa Rita" to 1_000L), "boa-vista" to ("Boa Vista" to 1_000L),
@@ -103,7 +109,7 @@ class BaseExampleTest {
         suspend fun back(driver: String) = ok(store.act { QueueRules.back(it, driver, clock) })
 
         for (day in listOf(today.minusDays(1), today)) {
-            clock = at(day, 6, 5)
+            clock = perto(day, -180, 6, 5)
             for (driver in drivers.take(5)) {
                 clock += 60_000
                 if (db.rides().driver(driver)?.state == DriverState.AWAY.name) ok(store.act { QueueRules.arrived(it, driver, clock) })
@@ -116,14 +122,14 @@ class BaseExampleTest {
             )
             for ((id, who) in morning) { clock += 4 * 60_000; go(id, drivers[who]) }
             for ((_, who) in morning) { clock += 9 * 60_000; back(drivers[who]) }
-            clock = at(day, 12, 10)
+            clock = perto(day, -60, 12, 10)
             val cancelled = ride("davi", "Davi Rocha", "Rua Minas, 33, Centro", "centro", "Distrito Industrial", 1_500)
             clock += 60_000
             ok(store.act { QueueRules.cancel(it, cancelled, clock, byPassenger = true) })
         }
 
         // Agora: uma moto na rua, duas pessoas esperando, uma encomenda, uma com valor a combinar e uma marcada.
-        clock = at(today, 14, 0)
+        clock = perto(today, -5, 14, 0)
         go(ride("ana", "Ana Souza", "Rodoviária", "rodoviaria", "Centro", 1_000), checkNotNull(db.rides().drivers().first().id))
         clock += 3 * 60_000
         ride("davi", "Davi Rocha", "Rua Minas, 33, Centro", "centro", "Hospital", 1_000) { it.copy(changeForCents = 5_000) }
@@ -133,7 +139,7 @@ class BaseExampleTest {
         }
         clock += 60_000
         ride(null, "Seu Antônio", "Fazenda Boa Esperança", "", "Centro", null)
-        ride("clara", "Clara Alves", "Avenida Brasil, 900, Boa Vista", "boa-vista", "Rodoviária", 1_000) { it.copy(scheduledAt = at(today, 17, 30)) }
+        ride("clara", "Clara Alves", "Avenida Brasil, 900, Boa Vista", "boa-vista", "Rodoviária", 1_000) { it.copy(scheduledAt = perto(today, 180, 17, 30)) }
         clock += 60_000
     }
 }

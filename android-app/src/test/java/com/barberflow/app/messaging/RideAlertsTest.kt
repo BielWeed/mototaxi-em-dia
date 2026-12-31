@@ -148,7 +148,7 @@ class RideAlertsTest : OwnerNoticeHarness() {
         assertTrue(fake.sent.last().second.contains("confira a corrida", ignoreCase = true))
 
         // Depois que o resumo saiu, confirmar "1" grava a corrida de verdade e avisa a base.
-        assertEquals(SendResult.Sent, confirm(chat, eventKey = "confirm-after-review", at = at + 1_000L))
+        assertEquals(SendResult.Sent, confirm(chat, eventKey = "confirm-after-review", at = at + 4_000L))
         val ride = allRides().single()
         assertEquals(1, delivered)
         assertNotNull(orderPosted("nova:${ride.groupKey}"))
@@ -286,7 +286,7 @@ class RideAlertsTest : OwnerNoticeHarness() {
         assertEquals(SendResult.Sent, processor(now = { at1 }).process(batch(chat, event("cancel-ask", "cancelar", time = at1))))
         assertEquals(TalkStep.CANCEL_CONFIRM, RoomTalkStore(db).load(chat)?.state?.step)
 
-        val at2 = clock + 121_000L
+        val at2 = clock + 124_000L
         assertEquals(
             SendResult.Sent,
             processor(

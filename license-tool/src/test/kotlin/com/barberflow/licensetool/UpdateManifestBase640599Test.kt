@@ -217,7 +217,8 @@ class UpdateManifestBase640599Test {
         val fakeJbr = File(sandbox, "fake-jbr")
         val fakeJava = File(fakeJbr, "bin\\java.exe").apply {
             parentFile.mkdirs()
-            writeBytes(ByteArray(0))
+            // Programa de verdade, que sai na hora com erro: um arquivo vazio abria uma janela do Windows na tela.
+            File(System.getenv("SystemRoot") ?: "C:\\Windows", "System32\\where.exe").copyTo(this)
         }
         val probeBat = File(sandbox, "probe.bat")
         val script = buildList {

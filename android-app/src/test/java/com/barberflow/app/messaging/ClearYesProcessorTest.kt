@@ -129,6 +129,7 @@ class ClearYesProcessorTest : OwnerNoticeHarness() {
         processor(now = { t + 3_000L }).process(batch(chat, change))
         processor(now = { t + 5_000L }).process(batch(chat, change, msg(yes, t + 1_000L)))
         assertTrue(last(), "onfira a corrida" in last())
+        t += 10_000L
         nextOkConfirms(yes)
     }
 
@@ -284,6 +285,83 @@ class ClearYesProcessorTest : OwnerNoticeHarness() {
         assertTrue(last(), "onfira a corrida" in last())
         say("1")
         assertEquals(1, orders())
+    }
+
+    /** Entrega como o de sempre, mas a resposta leva [ms] para sair: o relógio anda enquanto ela é enviada. */
+    private fun slow(ms: Long) = object : MessagingAdapter {
+        override suspend fun send(conversationId: String, body: String): SendResult {
+            baseNow += ms
+            return fake.send(conversationId, body)
+        }
+    }
+
+    private var baseNow = 0L
+
+    private suspend fun baseAt(now: Long, adapter: MessagingAdapter = fake, vararg events: OperationalEvent) {
+        baseNow = now
+        processor(now = { baseNow }, adapter = adapter).process(batch(chat, *events))
+    }
+
+    /** A mensagem foi lida de verdade e respondida, e a resposta saiu na hora esperada: sem isto "0 corridas" não prova nada. */
+    private suspend fun assertAnswered(event: OperationalEvent, leftAt: Long) {
+        val row = checkNotNull(db.dao().outboxMessage("reply:${event.eventKey}")) { "sem resposta: ${event.body}" }
+        assertEquals("SENT", row.state)
+        assertEquals(leftAt, row.nextAttemptAt)
+    }
+
+    /**
+     * Relógio da base 4 s atrasado (com mais de 5 s a entrada já recusa a mensagem). A resposta à mudança sai, no relógio da base, antes
+     * da hora do "1", que foi escrito sem ter lido a tela: não grava a corrida com o destino antigo. O "1" escrito depois de ler, sim.
+     */
+    @Test
+    fun `a store clock running behind never confirms over the change`() = eachConfirmation { yes ->
+        val change = msg(CHANGE, t)
+        baseAt(t + 50L, slow(3_950L), change)
+        assertAnswered(change, t + 4_000L)
+        val early = msg(yes, t + 5_000L)
+        baseAt(t + 5_050L, fake, change, early)
+        assertAnswered(early, t + 5_050L)
+        assertEquals(yes, 0, orders())
+        assertTrue("$yes: ${last()}", "onfira a corrida" in last())
+        baseAt(t + 15_050L, fake, change, early, msg(yes, t + 15_000L))
+        assertEquals(yes, 1, orders())
+    }
+
+    /** Relógio da base adiantado e resposta demorada: o "1" escrito 5 s depois do outro, e 3 s antes de a tela voltar, não confirma. */
+    @Test
+    fun `an answer written before a slow summary came back does not confirm`() = eachConfirmation { yes ->
+        val ahead = 90_000L
+        val change = msg(CHANGE, t)
+        baseAt(t + ahead, fake, change)
+        assertAnswered(change, t + ahead)
+        val first = msg(yes, t + 10_000L)
+        baseAt(t + 10_000L + ahead, slow(8_000L), change, first)
+        assertAnswered(first, t + 18_000L + ahead)
+        val early = msg(yes, t + 15_000L)
+        baseAt(t + 25_000L + ahead, fake, change, first, early)
+        assertAnswered(early, t + 25_000L + ahead)
+        assertEquals(yes, 0, orders())
+        assertTrue("$yes: ${last()}", "onfira a corrida" in last())
+        baseAt(t + 40_000L + ahead, fake, change, first, early, msg(yes, t + 40_000L))
+        assertEquals(yes, 1, orders())
+    }
+
+    /** O aplicativo fechou no meio do envio: não se sabe se a tela chegou nem a que horas. O "1" escrito logo após a mudança não confirma. */
+    @Test
+    fun `an answer written right after the change does not confirm when the reply may not have arrived`() = eachConfirmation { yes ->
+        val change = msg(CHANGE, t)
+        baseAt(t + 1_000L, fake, change)
+        assertAnswered(change, t + 1_000L)
+        db.openHelper.writableDatabase.execSQL(
+            "UPDATE outbox SET state='UNCERTAIN', nextAttemptAt=0 WHERE id=?", arrayOf<Any>("reply:${change.eventKey}"),
+        )
+        val early = msg(yes, t + 1_500L)
+        baseAt(t + 20_000L, fake, change, early)
+        assertAnswered(early, t + 20_000L)
+        assertEquals(yes, 0, orders())
+        assertTrue("$yes: ${last()}", "onfira a corrida" in last())
+        baseAt(t + 40_050L, fake, change, early, msg(yes, t + 40_000L))
+        assertEquals(yes, 1, orders())
     }
 
     private companion object {

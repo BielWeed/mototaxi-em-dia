@@ -18,7 +18,7 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * O `Gerar-Codigo-Mototaxi-em-Dia.bat`: forma do arquivo (CRLF, sem acento, `DisableDelayedExpansion`, menu 1 a 5,
- * limite de 30 tentativas, `--do-zero`, aviso do app 0.2.7) e, no Windows, o fluxo de verdade rodado por
+ * limite de 30 tentativas, `--do-zero`) e, no Windows, o fluxo de verdade rodado por
  * `cmd.exe` contra um cofre falso (USERPROFILE temporário, área de transferência falsa).
  */
 class PaidBatScriptTest {
@@ -77,7 +77,8 @@ class PaidBatScriptTest {
         val text = batText()
         assertTrue(text.contains("--meses \"%MESES%\" --consultar"))
         assertTrue(text.contains("--do-zero"))
-        assertTrue(text.contains("0.2.7 ou mais nova"))
+        // Aviso de versão antiga era do app de onde este nasceu: aqui toda versão aceita teste e plano com prazo.
+        assertFalse(text.contains("ou mais nova"))
         assertTrue(text.contains("Este aparelho ja tem plano ate"))
         assertTrue(text.contains("Confirma? (S/N)"))
         // O texto de "PRONTO" usa o nome do plano (no teste ele não aparece: sem PowerShell o .bat mostra o código na tela).
@@ -99,7 +100,7 @@ class PaidBatScriptTest {
 
         assertEquals(result.output, 0, result.exit)
         assertFalse("sem plano anterior não pergunta S/N", result.output.contains("Confirma? (S/N)"))
-        assertTrue("avisa a versão do app", result.output.contains("0.2.7 ou mais nova"))
+        assertFalse("não fala de versão do app", result.output.contains("ou mais nova"))
         val token = result.token()
         assertEquals("monthly", claimsOf(token)["plan"])
         val expected = setOf(paidExpiry(before, 1, null), paidExpiry(after, 1, null))
@@ -191,11 +192,10 @@ class PaidBatScriptTest {
         val perm = env.run("1", deviceCode, "")
         assertEquals(perm.output, 0, perm.exit)
         assertEquals("lifetime", claimsOf(perm.token())["plan"])
-        assertFalse("permanente não pede a versão 0.2.7", perm.output.contains("0.2.7"))
         val trial = env.run("2", deviceCode, "")
         assertEquals(trial.output, 0, trial.exit)
         assertEquals("trial", claimsOf(trial.token())["plan"])
-        assertTrue(trial.output, trial.output.contains("0.2.6 ou mais nova"))
+        assertFalse(trial.output, trial.output.contains("ou mais nova"))
         assertEquals(listOf("permanente", "teste"), env.registerRows().map { it[5] })
     }
 
