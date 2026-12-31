@@ -163,7 +163,7 @@ class RideStore(
     suspend fun saveDriver(id: String?, name: String, phone: String): String? {
         val driverId = id ?: newId()
         val saved = write {
-            val old = rides.driver(driverId)?.toDriver() ?: Driver(driverId, name, since = now())
+            val old = rides.driver(driverId)?.toDriver() ?: Driver(driverId, name)
             rides.saveDrivers(listOf(old.copy(name = name.trim(), phone = phone.trim(), archived = false).toEntity()))
             true
         }

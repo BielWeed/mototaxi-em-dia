@@ -1,5 +1,7 @@
 package com.barberflow.app.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import com.barberflow.app.mototaxi.ui.EsperandoResposta
 import com.barberflow.app.mototaxi.ui.LinhaPassageiro
 import com.barberflow.app.mototaxi.ui.LinhaSemCadastro
@@ -71,6 +73,16 @@ class PassageirosSemCadastroLetraTest : ClientesHarness() {
         clicar("Maximiliano Distribuidora")
         assertEquals(listOf<String?>("a"), abertos)
         capturar("aba-2-busca")
+    }
+
+    @Test
+    fun `the search label is whole with letters twice as big and the typed text can still be read aloud`() {
+        abrir(2f, busca = "maxi")
+        confereInteiro(textoSolto("Procurar nome ou telefone"), "rotulo da busca")
+        val campo = allNodes().single { it.config.getOrNull(SemanticsProperties.EditableText) != null }
+        assertEquals("maxi", campo.config[SemanticsProperties.EditableText].text)
+        assertEquals(null, campo.config.getOrNull(SemanticsProperties.ContentDescription))
+        capturar("aba-4-busca-letra-2x")
     }
 
     @Test

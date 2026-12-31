@@ -49,7 +49,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -480,6 +479,9 @@ internal fun CabecalhoDeAba(
     }
 }
 
+/** O que sobra dos lados do rótulo no campo mais apertado, o de dentro de uma janela (320 dp de tela deixam 200 para ele). */
+private const val MARGEM_DO_ROTULO = 130
+
 @Composable
 internal fun Campo(
     rotulo: String,
@@ -496,11 +498,11 @@ internal fun Campo(
     // O rótulo que flutua na borda só tem lugar para uma linha: com a letra grande ele invadiria o que está acima. Aí ele fica por cima do campo.
     val estiloFlutuante = MaterialTheme.typography.bodySmall
     val larguraDoRotulo = rememberTextMeasurer().measure(rotulo, estiloFlutuante, softWrap = false, maxLines = 1).size.width
-    val cabeNaBorda = with(LocalDensity.current) { larguraDoRotulo.toDp() } <= (LocalConfiguration.current.screenWidthDp - 80).dp
+    val cabeNaBorda = with(LocalDensity.current) { larguraDoRotulo.toDp() } <= (LocalConfiguration.current.screenWidthDp - MARGEM_DO_ROTULO).dp
     if (!cabeNaBorda) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(rotulo, style = estiloFlutuante, color = MotoCores.Cinza, modifier = Modifier.clearAndSetSemantics {})
-            CampoDesenhado(null, valor, onMudar, ajuda, erro, teclado, Modifier.semantics { contentDescription = rotulo }, dica, umaLinha, enabled)
+            Text(rotulo, style = estiloFlutuante, color = MotoCores.Cinza)
+            CampoDesenhado(null, valor, onMudar, ajuda, erro, teclado, Modifier.semantics { if (valor.isEmpty()) contentDescription = rotulo }, dica, umaLinha, enabled)
         }
     } else {
         CampoDesenhado(rotulo, valor, onMudar, ajuda, erro, teclado, modifier, dica, umaLinha, enabled)

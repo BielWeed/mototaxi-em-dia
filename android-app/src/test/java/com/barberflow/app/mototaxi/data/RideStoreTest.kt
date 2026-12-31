@@ -76,6 +76,12 @@ class RideStoreTest {
     }
 
     @Test
+    fun `motoqueiro recem cadastrado nao tem hora de saida, porque nunca saiu`() = runBlocking<Unit> {
+        val id = checkNotNull(store.saveDriver(null, "Lucas", "(34) 90000-1111"))
+        assertEquals(0L, checkNotNull(db.rides().driver(id)).since)
+    }
+
+    @Test
     fun `mudar endereco e valor e uma gravacao so, e valor recusado nao muda nada`() = runBlocking<Unit> {
         val quote = ride("k-combinar", price = null)
         assertEquals(RideStatus.QUOTE.name, quote.status)
