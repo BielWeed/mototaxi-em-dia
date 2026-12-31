@@ -49,6 +49,7 @@ import com.barberflow.app.ui.RapidTapGuard
 import com.barberflow.app.update.UPDATE_BANNER_TITLE
 import com.mototaxiemdia.core.Driver
 import com.mototaxiemdia.core.DriverState
+import com.mototaxiemdia.core.QueueRules
 import com.mototaxiemdia.core.Ride
 import com.mototaxiemdia.core.RideKind
 import com.mototaxiemdia.core.RideStatus
