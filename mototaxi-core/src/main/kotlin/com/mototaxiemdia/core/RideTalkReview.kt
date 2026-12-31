@@ -183,7 +183,7 @@ internal fun handlePriceShown(state: TalkState, text: String, ctx: TalkContext):
 /** Um lugar dito numa pergunta de preço: o da lista ou, sendo bairro da cidade, o preço normal. "Vila Nova" vira "Bairro ..." se preciso. */
 private fun placeForQuestion(text: String, placeId: String, ctx: TalkContext): Place? {
     val active = activePlaces(ctx.places)
-    val address = if (placeId.isBlank()) writeArea(text, text, active, ctx.settings.city) else text
+    val address = if (placeId.isBlank() && areaSaidIn(text, ctx.settings.city) == null) writeArea(text, text, active, ctx.settings.city) else text
     return pricedPlace(address, placeId, active, ctx.settings)
 }
 

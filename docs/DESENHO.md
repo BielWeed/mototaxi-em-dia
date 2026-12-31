@@ -38,7 +38,9 @@ congelado na confirmação. Pedido do Gabriel em 31/12/2026: a corrida já sai c
 O robô nunca inventa valor. A atendente combina quando:
 - a base ainda não cadastrou o preço normal (o aplicativo avisa na tela Base, e o passo fica em aberto);
 - a pessoa diz outra cidade (lista de municípios do IBGE, do estado e dos vizinhos, ou nome com a sigla do estado), roça, rodovia,
-  povoado ou viagem. "Boa Esperança" sozinho é nome de cidade: com a palavra "bairro", ou cadastrado na lista, é bairro;
+  povoado ou viagem. O nome da cidade vale em qualquer ponto da frase ("rua X 45 vila nova Uberlândia"). Nome que pode ser cidade
+  ou bairro ("Santa Luzia") o robô confirma uma vez: "é bairro daqui ou outra cidade?". "Bairro Santa Luzia" não precisa;
+- a pessoa disse só um nome solto depois do número ("Rua B, 10, Esperança") e não confirmou que é o bairro;
 - o robô perguntou o bairro e a pessoa não soube dizer, ou o nome dito é quase igual ao de um lugar da lista (pode ter outro preço);
 - é espera e volta.
 Limite conhecido: povoado pequeno dito só pelo nome não está na lista do IBGE usada. A base cadastra com o preço dele.

@@ -109,7 +109,7 @@ fun NovaCorridaTela(
 
     val activePlaces = remember(places) { places.filter { !it.archived } }
     val scheduledMsAtual = if (outraHora) parseHorarioNoDia(horaTexto, diaAmanha, agora, zoneId) else null
-    val sugeridoAtual = sugestaoDePreco(pickup, dropoff, scheduledMsAtual)
+    val sugeridoAtual = remember(places, pickup, dropoff, scheduledMsAtual) { sugestaoDePreco(pickup, dropoff, scheduledMsAtual) }
 
     fun recalcularSeLivre(novoDe: String, novoPara: String, novaOutraHora: Boolean, novoAmanha: Boolean, novaHora: String) {
         if (mexeuNoValor) return

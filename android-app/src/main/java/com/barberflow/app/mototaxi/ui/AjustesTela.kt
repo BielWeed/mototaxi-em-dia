@@ -659,7 +659,7 @@ fun NomeDaBaseTela(
                 "Cidade",
                 cityText,
                 { cityText = it },
-                "Serve para o mapa abrir na cidade certa",
+                "Com o estado. Ex.: Monte Carmelo, MG",
                 null,
                 KeyboardOptions(keyboardType = KeyboardType.Text),
             )

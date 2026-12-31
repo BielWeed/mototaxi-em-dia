@@ -106,7 +106,8 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
             pickupPlaceId = resolvedId,
             pickupFromLast = false,
         )
-        return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx)
+        // Endereço guardado antes de o bairro ser anotado: pergunta uma vez, e da próxima já vem completo.
+        return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx, checkPickupArea = true)
     }
 
     handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
@@ -131,7 +132,7 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
             extraAt = extraAt,
         )
         whenStillOpen(state, newDraft, u, ctx)?.let { return it }
-        return advanceWithExtras(state, newDraft, ctx, extraChange, u.dropoff != null, u.roundTrip)
+        return advanceWithExtras(state, newDraft, ctx, extraChange, u.dropoff != null, u.roundTrip, checkPickupArea = true)
     }
 
     // Só sai do endereço a hora que ficou anotada: a que o robô não entendeu continua escrita para a base ver.
@@ -187,7 +188,7 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
 
     if (needsArea(newDraft.pickup, newDraft.pickupPlaceId, ctx)) {
         val next = state.copy(step = TalkStep.ASK_PICKUP_AREA, draft = newDraft, misses = 0)
-        return TalkTurn(state = next, reply = askAreaPrompt(newDraft.pickup, prefix = changePrefix))
+        return TalkTurn(state = next, reply = areaQuestion(newDraft.pickup, ctx, changePrefix))
     }
     return advanceWithExtras(state, newDraft, ctx, extraChange, dropoffFound != null, u.roundTrip)
 }
@@ -197,6 +198,9 @@ internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isP
 
     val active = activePlaces(ctx.places)
     val placeNames = active.map { it.name }
+    val asked = if (isPickup) state.draft.pickup else state.draft.dropoff
+    val doubt = doubtfulArea(asked, active, ctx.settings.city)
+    if (doubt != null) answerDoubtfulArea(state, text, asked, doubt, ctx, isPickup)?.let { return it }
     handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
 
     val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
@@ -243,8 +247,32 @@ internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isP
     }
 
     whenStillOpen(state, updatedDraft, u, ctx)?.let { return it }
+    // Respondeu um nome que também é de cidade ("Santa Luzia"): confirma uma vez. Se já tinha perguntado isso, a atendente resolve.
+    val answered = if (isPickup) updatedDraft.pickup else updatedDraft.dropoff
+    if (matchedPlace == null && doubt == null && doubtfulArea(answered, active, ctx.settings.city)?.maybeCity == true) {
+        return TalkTurn(state = state.copy(draft = updatedDraft, misses = 0), reply = areaQuestion(answered, ctx))
+    }
     val checkDropoffArea = isPickup && u.dropoff != null
     return advanceWithExtras(state, updatedDraft, ctx, extraChange, checkDropoffArea, u.roundTrip)
+}
+
+/** "1"/"sim" ou "2"/"não" ao "O bairro é Esperança?"; null = respondeu outra coisa, que segue como nome de bairro. */
+private fun answerDoubtfulArea(state: TalkState, text: String, asked: String, doubt: DoubtfulArea, ctx: TalkContext, isPickup: Boolean): TalkTurn? {
+    val number = parseMenuNumber(text)
+    val plain = normalizePlain(text)
+    val yes = number == 1 || isClearYes(text) || plain in setOf("e bairro", "e bairro daqui", "bairro", "daqui")
+    val no = number == 2 || plain in setOf("nao", "nao e", "e outra cidade", "outra cidade", "e cidade", "cidade")
+    val checkDropoff = isPickup && state.draft.dropoff.isNotBlank()
+    return when {
+        yes -> {
+            val address = confirmArea(asked, doubt.name)
+            val draft = if (isPickup) state.draft.copy(pickup = address) else state.draft.copy(dropoff = address)
+            advanceOrder(state.copy(draft = draft, misses = 0), ctx, checkDropoffArea = checkDropoff)
+        }
+        no && doubt.maybeCity -> advanceOrder(state.copy(misses = 0), ctx, checkDropoffArea = checkDropoff)
+        no -> TalkTurn(state = state.copy(misses = 0), reply = askAreaPrompt(asked))
+        else -> null
+    }
 }
 
 /** O bairro como a pessoa escreveu, sem a hora, o troco, a volta ou o destino que vieram na mesma mensagem. */
@@ -277,7 +305,9 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext):
     val withoutChange = stripChangeClause(stripLeadingGreeting(said, placeNames))
     val addressCandidate = stripRoundTripClause(withoutChange).ifBlank { withoutChange }
 
-    val dropoffFound = if (u.dropoff != null && !looksLikeRoundTrip(u.dropoff.text)) {
+    // Em "mercado do zé na vila nova" a frase inteira é o destino, não só o que vem depois do "na".
+    val wholeIsPlace = startsWithPlaceName(addressCandidate) && splitWords(addressCandidate).none { it in setOf("para", "pra", "pro", "ate") }
+    val dropoffFound = if (u.dropoff != null && !looksLikeRoundTrip(u.dropoff.text) && !wholeIsPlace) {
         u.dropoff
     } else {
         if (!isValidOpenText(addressCandidate, placeNames)) return notUnderstood(state, ctx)
@@ -307,7 +337,7 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext):
     val changePrefix = extraChange?.let { "💵 *Anotei: troco para ${formatChangeMoney(it)}.*" }
     if (!newDraft.roundTrip && needsArea(newDraft.dropoff, newDraft.dropoffPlaceId, ctx)) {
         val next = state.copy(step = TalkStep.ASK_DROPOFF_AREA, draft = newDraft, misses = 0)
-        return TalkTurn(state = next, reply = askAreaPrompt(newDraft.dropoff, prefix = changePrefix))
+        return TalkTurn(state = next, reply = areaQuestion(newDraft.dropoff, ctx, changePrefix))
     }
     return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx, prefix = changePrefix)
 }

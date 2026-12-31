@@ -393,7 +393,7 @@ internal fun advanceOrder(
     if (checkPickupArea && needsArea(draft.pickup, draft.pickupPlaceId, ctx)) {
         return TalkTurn(
             state = state.copy(step = TalkStep.ASK_PICKUP_AREA, misses = 0),
-            reply = askAreaPrompt(draft.pickup, prefix = prefix),
+            reply = areaQuestion(draft.pickup, ctx, prefix),
         )
     }
     if (draft.dropoff.isBlank()) {
@@ -402,7 +402,7 @@ internal fun advanceOrder(
     if (checkDropoffArea && !draft.roundTrip && needsArea(draft.dropoff, draft.dropoffPlaceId, ctx)) {
         return TalkTurn(
             state = state.copy(step = TalkStep.ASK_DROPOFF_AREA, misses = 0),
-            reply = askAreaPrompt(draft.dropoff, prefix = prefix),
+            reply = areaQuestion(draft.dropoff, ctx, prefix),
         )
     }
     if (draft.kind == RideKind.PARCEL && draft.parcelReceiver.isBlank()) {
@@ -427,6 +427,7 @@ internal fun advanceWithExtras(
     extraChange: Long?,
     dropoffUpdated: Boolean,
     detectedRoundTrip: Boolean,
+    checkPickupArea: Boolean = false,
 ): TalkTurn {
     val prefix = extraChange?.let { "💵 *Anotei: troco para ${formatChangeMoney(it)}.*" }
     if (detectedRoundTrip && !state.draft.roundTrip) {
@@ -438,6 +439,7 @@ internal fun advanceWithExtras(
         state = state.copy(draft = newDraft, misses = 0),
         ctx = ctx,
         prefix = prefix,
+        checkPickupArea = checkPickupArea,
         checkDropoffArea = dropoffUpdated,
     )
 }

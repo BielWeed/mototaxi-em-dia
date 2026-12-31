@@ -404,7 +404,10 @@ private val UNKNOWN_AREA_PHRASES = setOf(
     "fora da cidade", "zona rural", "nenhum", "outro", "outro bairro",
 )
 
-internal fun isUnknownAreaAnswer(text: String): Boolean = normalizePlain(text) in UNKNOWN_AREA_PHRASES
+private val UNKNOWN_AREA = Regex("\\b(?:(?:nao|n|num|nem) (?:sei|lembro)|sei nao|nsei|sla|esqueci)\\b")
+
+internal fun isUnknownAreaAnswer(text: String): Boolean =
+    normalizePlain(text) in UNKNOWN_AREA_PHRASES || UNKNOWN_AREA.containsMatchIn(splitWords(text).joinToString(" "))
 
 private val NAME_PREFIXES = listOf(
     "meu nome e ", "o meu nome e ", "me chamo ", "pode me chamar de ",

@@ -184,7 +184,7 @@ internal class AjustesTelaTest : MototaxiUiTestBase() {
         val saved = mutableListOf<Pair<String, String>>()
         show { NomeDaBaseTela(nome = "", cidade = "", onSalvar = { n, c -> saved += n to c }, onVoltar = {}) }
 
-        shows("Serve para o mapa abrir na cidade certa")
+        shows("Com o estado. Ex.: Monte Carmelo, MG")
         click("Salvar")
         shows("Digite o nome da base.")
         assertEquals(0, saved.size)

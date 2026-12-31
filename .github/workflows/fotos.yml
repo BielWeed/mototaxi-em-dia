@@ -58,4 +58,5 @@ jobs:
           retention-days: 7
           path: |
             fotos/**
+            android-app/schemas/**
             android-app/build/test-results/**

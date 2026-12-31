@@ -29,8 +29,22 @@ class NormalPriceTest {
         TalkContext(base, hours, list, Passenger("p-ana", "Ana"), emptyList(), freeDrivers = 2, now = now, newKey = { "chave" })
 
     private fun price(pickup: String, dropoff: String, base: BaseSettings = settings, now: Long = at(14)): Long? {
-        fun id(text: String) = RideUnderstanding.address(text, places).place?.id.orEmpty()
-        return Prices.quoteAddresses(pickup, id(pickup), dropoff, id(dropoff), now, places, base)
+        // O endereço chega aqui como a conversa o grava, já arrumado, e não como a pessoa digitou.
+        val from = RideUnderstanding.address(pickup, places)
+        val to = RideUnderstanding.address(dropoff, places)
+        return Prices.quoteAddresses(from.text, from.place?.id.orEmpty(), to.text, to.place?.id.orEmpty(), now, places, base)
+    }
+
+    /** Diz o destino numa corrida que sai do Centro e responde às perguntas do bairro com [answers]. */
+    private fun ride(dropoff: String, vararg answers: String, base: BaseSettings = settings, list: List<Place> = places): TalkState {
+        val c = ctx(base, list)
+        val start = TalkState(TalkStep.ASK_DROPOFF, RideDraft(pickup = "Centro", pickupPlaceId = "centro"))
+        return answers.fold(talk.handle(start, TalkInput(dropoff), c).state) { state, answer -> talk.handle(state, TalkInput(answer), c).state }
+    }
+
+    private fun assertAttendant(state: TalkState, message: String) {
+        assertEquals(message, TalkStep.REVIEW, state.step)
+        assertNull(message, state.shownPriceCents)
     }
 
     private val inTown = "Rua das Acácias, 1207, Bairro Vila Nova"
@@ -117,7 +131,7 @@ class NormalPriceTest {
         assertEquals(TalkStep.ASK_DROPOFF_AREA, asked.state.step)
         assertEquals(900L, talk.handle(asked.state, TalkInput("esperança"), ctx()).state.shownPriceCents)
         assertEquals(1500L, talk.handle(asked.state, TalkInput("boa vista"), ctx()).state.shownPriceCents)
-        for (unknown in listOf("não sei", "araguari", "perto da igreja", "monte carmelo")) {
+        for (unknown in listOf("não sei", "perto da igreja", "monte carmelo")) {
             val t = talk.handle(asked.state, TalkInput(unknown), ctx())
             assertEquals("'$unknown'", TalkStep.REVIEW, t.state.step)
             assertNull("'$unknown'", t.state.shownPriceCents)
@@ -131,8 +145,8 @@ class NormalPriceTest {
     }
 
     @Test
-    fun `outra cidade vai direto ao resumo sem perguntar bairro`() {
-        val t = talk.handle(TalkState(TalkStep.ASK_DROPOFF, RideDraft(pickup = "Centro", pickupPlaceId = "centro")), TalkInput("araguari"), ctx())
+    fun `outra cidade com a sigla vai direto ao resumo sem perguntar bairro`() {
+        val t = talk.handle(TalkState(TalkStep.ASK_DROPOFF, RideDraft(pickup = "Centro", pickupPlaceId = "centro")), TalkInput("araguari mg"), ctx())
         assertEquals(TalkStep.REVIEW, t.state.step)
         assertNull(t.state.shownPriceCents)
     }
@@ -166,5 +180,102 @@ class NormalPriceTest {
     fun `estado antigo sem a marca continua abrindo e sem inventar preco`() {
         assertEquals(0L, BaseSettings().normalPriceCents)
         assertNull(Prices.quoteAddresses("", "", "", "", at(14), places, settings))
+    }
+
+    @Test
+    fun `cidade no meio da frase nunca sai pelo preco normal nem pelo da lista`() {
+        for (far in listOf(
+            "rua goias 45 vila nova uberlandia", "rua goias 45, bairro santa monica uberlandia mg", "jardim america araguari",
+            "casa da minha mae em araguari", "uberlandia no centro", "clinica em uberlandia", "rua goias 45 centro uberlandia",
+            "bairro santa monica, uberlandia mg", "b. santa monica uberlandia", "rua goias 45 casa 2 vila nova araguari",
+        )) assertAttendant(ride(far), "'$far'")
+
+        // Pode ser cidade ou bairro: pergunta uma vez. Dizer outro bairro no lugar da resposta não vira preço.
+        for (doubt in listOf("rua goias 45 araguari", "araguari", "uberlandea", "Rua Goiás, 45, Araguari")) {
+            assertEquals("'$doubt'", TalkStep.ASK_DROPOFF_AREA, ride(doubt).step)
+            assertAttendant(ride(doubt, "2"), "'$doubt' 2")
+            assertAttendant(ride(doubt, "é outra cidade"), "'$doubt' outra cidade")
+            assertAttendant(ride(doubt, "vila nova"), "'$doubt' vila nova")
+            assertAttendant(ride(doubt, "centro"), "'$doubt' centro")
+        }
+        for (answer in listOf("vila nova uberlandia", "araguari mg", "la em uberlandia mg", "centro de uberlandia")) {
+            assertAttendant(ride("rua b 10", answer), "resposta '$answer'")
+        }
+    }
+
+    @Test
+    fun `bairro com nome de cidade se confirma uma vez e tem preco`() {
+        for (answers in listOf(listOf("santa luzia", "1"), listOf("santa luzia", "sim"), listOf("bairro santa luzia"))) {
+            val done = ride("rua b 10", *answers.toTypedArray())
+            assertEquals("$answers", 900L, done.shownPriceCents)
+            assertEquals("Rua B, 10, Bairro Santa Luzia", done.draft.dropoff)
+        }
+        assertEquals(900L, ride("santa luzia", "1").shownPriceCents)
+        assertEquals(900L, ride("rua b, 10, santa luzia", "sim").shownPriceCents)
+        assertEquals(900L, ride("rua b 10, bairro nossa senhora aparecida").shownPriceCents)
+        assertEquals(900L, ride("rua b 10, jardim primavera").shownPriceCents)
+        // Na lista não há dúvida.
+        val listed = places + Place("sl", "Santa Luzia", 1300)
+        assertEquals(1300L, ride("santa luzia", list = listed).shownPriceCents)
+    }
+
+    @Test
+    fun `recado depois da virgula nao vira bairro`() {
+        for (chat in listOf("obg", "valeu", "pode vir", "vem logo", "dona maria", "to esperando", "por favor", "é rapido")) {
+            assertEquals("'$chat'", TalkStep.ASK_DROPOFF_AREA, ride("rua das flores 120, $chat").step)
+            assertNull("'$chat'", areaSaidIn("Rua das Flores, 120, $chat", settings.city))
+        }
+        for (street in listOf("rua antonio b lima 45", "rua jose b. oliveira, 120")) {
+            assertEquals("'$street'", TalkStep.ASK_DROPOFF_AREA, ride(street).step)
+        }
+        for (answer in listOf("nsei", "sla", "ja falei", "manda logo", "não lembro", "n sei", "sei nao")) {
+            val done = ride("rua b 10", answer)
+            assertAttendant(done, "'$answer'")
+            assertEquals("'$answer'", "Rua B, 10", done.draft.dropoff)
+        }
+    }
+
+    @Test
+    fun `nome solto depois da rua se confirma com sim ou se corrige`() {
+        val asked = talk.handle(
+            TalkState(TalkStep.ASK_DROPOFF, RideDraft(pickup = "Centro", pickupPlaceId = "centro")), TalkInput("rua b 10, esperança"), ctx(),
+        )
+        assertTrue(asked.reply!!, asked.reply!!.contains("O bairro é Esperança?"))
+        assertEquals(900L, ride("rua b 10, esperança", "sim").shownPriceCents)
+        assertEquals("Rua B, 10, Bairro Esperança", ride("rua b 10, esperança", "1").draft.dropoff)
+        assertEquals(1500L, ride("rua b 10, esperança", "boa vista").shownPriceCents)
+        assertEquals(1500L, ride("rua b 10, esperança", "não", "boa vista").shownPriceCents)
+        assertEquals(900L, ride("rua b 10, condominio sol", "1").shownPriceCents)
+    }
+
+    @Test
+    fun `nome do estabelecimento nao se perde no endereco`() {
+        val market = ride("mercado do ze na vila nova")
+        assertEquals("Mercado do Ze na Vila Nova", market.draft.dropoff)
+        assertEquals(900L, market.shownPriceCents)
+        assertEquals("Casa da Maria no Jardim Oriente", ride("casa da maria no jardim oriente").draft.dropoff)
+        // Nome de clínica igual ao de cidade não é outra cidade; "de" diz que é.
+        assertEquals(TalkStep.ASK_DROPOFF_AREA, ride("clinica santa luzia").step)
+        assertAttendant(ride("clinica de patrocinio"), "clinica de patrocinio")
+        assertEquals("Rua B, 10", ride("rua b 10", "bairro").draft.dropoff)
+    }
+
+    @Test
+    fun `lugar caro da lista escrito abreviado nunca sai pelo normal`() {
+        val list = places + Place("cj", "Cidade Jardim", 1500) + Place("chs", "Conjunto Habitacional Sul", 1700)
+        for (short in listOf("b. cid. jardim", "bairro cid jardim", "conj. hab. sul")) {
+            val cents = Prices.quoteAddresses("Centro", "centro", "Rua B, 10, $short", "", at(14), list, settings)
+            assertTrue("'$short' = $cents", cents == null || cents >= 1500L)
+        }
+    }
+
+    @Test
+    fun `endereco antigo guardado sem bairro pergunta uma vez`() {
+        val old = ctx().copy(passenger = Passenger("p-ana", "Ana", "Rua das Acácias, 1207", ""))
+        for (text in listOf("1", "me busca aqui em casa")) {
+            val t = talk.handle(TalkState(TalkStep.ASK_PICKUP), TalkInput(text), old)
+            assertEquals("'$text' ${t.reply}", TalkStep.ASK_PICKUP_AREA, t.state.step)
+            assertEquals("Rua das Acácias, 1207, Vila Nova", talk.handle(t.state, TalkInput("vila nova"), old).state.draft.pickup)
+        }
     }
 }

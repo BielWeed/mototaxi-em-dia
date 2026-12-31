@@ -70,6 +70,18 @@ internal fun askPickupPrompt(
     }.joinToString("\n")
 }
 
+/** Pergunta o bairro ou, se a pessoa já disse um nome solto, só pede para confirmar. */
+internal fun areaQuestion(address: String, ctx: TalkContext, prefix: String? = null): String {
+    val doubt = doubtfulArea(address, ctx.places, ctx.settings.city) ?: return askAreaPrompt(address, prefix)
+    val name = RideUnderstanding.address(asWritten(address, doubt.name), emptyList()).text
+    val question = if (doubt.maybeCity) {
+        "$name é bairro daqui?*\n1. ✅ É bairro daqui\n2. 🛣️ É outra cidade"
+    } else {
+        "O bairro é $name?*\n1. ✅ Sim\n2. ✏️ Não"
+    }
+    return listOfNotNull(prefix?.ifBlank { null }, "📍 *$question").joinToString("\n")
+}
+
 internal fun askAreaPrompt(addressText: String, prefix: String? = null): String {
     val clean = addressText.trim()
     val ended = if (clean.endsWith(".") || clean.endsWith("!") || clean.endsWith("?")) clean else "$clean."
@@ -433,9 +445,9 @@ internal fun screenPromptFor(state: TalkState, ctx: TalkContext, prefix: String?
 
         TalkStep.ASK_NAME -> askNamePrompt(prefix) to emptyList()
         TalkStep.ASK_PICKUP -> askPickupPrompt(state.draft, ctx, prefix = prefix) to emptyList()
-        TalkStep.ASK_PICKUP_AREA -> askAreaPrompt(state.draft.pickup, prefix) to emptyList()
+        TalkStep.ASK_PICKUP_AREA -> areaQuestion(state.draft.pickup, ctx, prefix) to emptyList()
         TalkStep.ASK_DROPOFF -> askDropoffPrompt(state.draft, prefix) to emptyList()
-        TalkStep.ASK_DROPOFF_AREA -> askAreaPrompt(state.draft.dropoff, prefix) to emptyList()
+        TalkStep.ASK_DROPOFF_AREA -> areaQuestion(state.draft.dropoff, ctx, prefix) to emptyList()
         TalkStep.PARCEL_WHAT -> parcelWhatPrompt(prefix) to emptyList()
         TalkStep.PARCEL_RECEIVER -> parcelReceiverPrompt(prefix) to emptyList()
         TalkStep.PARCEL_PAYER -> parcelPayerPrompt(prefix) to emptyList()
