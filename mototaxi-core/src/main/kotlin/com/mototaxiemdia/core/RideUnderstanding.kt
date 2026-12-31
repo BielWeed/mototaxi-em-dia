@@ -801,7 +801,7 @@ object RideUnderstanding {
     }
 
     /** Lugar da lista, rua, bairro dito ou estabelecimento. "No momento", "na hora" e "em dinheiro" não são. */
-    private fun isClearPlace(found: FoundPlace): Boolean =
+    internal fun isClearPlace(found: FoundPlace): Boolean =
         found.place != null || splitWords(found.text).firstOrNull() in STREET_TYPES || startsWithPlaceName(found.text) || areaSaidIn(found.text, "") != null ||
             splitWords(found.text).any(::isRuralPlace)
 

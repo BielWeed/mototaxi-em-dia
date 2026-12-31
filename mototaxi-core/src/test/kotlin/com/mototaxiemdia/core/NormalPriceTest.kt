@@ -499,12 +499,15 @@ class NormalPriceTest {
         for (text in listOf(
             "vou na sorveteria do centro na boa vista", "laboratorio do hospital no centro", "de volta pra boa vista", "predio do hospital no centro", "feira da rodoviaria no centro",
             "pizzaria do centro na boa vista", "condominio da vila nova na boa vista", "de novo pra rodoviaria", "de preferencia pra rodoviaria", "vou pra boa vista, to na santa rita",
+            "to na porta, vou pra boa vista", "to no portao, vou pra boa vista", "to na esquina, vou pra boa vista", "to aqui na frente, vou pra boa vista",
+            "to indo no laboratorio do hospital no centro", "vou pegar minha filha no colegio do centro na boa vista", "me busca e me leva na sorveteria do centro na boa vista",
+            "vem me buscar, vou na feira da rodoviaria no centro", "to de volta pra boa vista",
         )) {
             val state = answer("rua c 30, santa rita", text)
             assertEquals("'$text' $state", "Rua C, 30, Santa Rita", state.draft.pickup)
             assertTrue("'$text' $state", state.draft.dropoff.isNotBlank())
         }
-        for (text in listOf("vou pra boa vista saindo do centro", "me busca no centro e me leva na boa vista")) {
+        for (text in listOf("vou pra boa vista saindo do centro", "me busca no centro e me leva na boa vista", "me leva na boa vista, to no centro")) {
             assertEquals("'$text'", "Centro" to "Boa Vista", answer("rua c 30, santa rita", text).draft.let { it.pickup to it.dropoff })
         }
     }

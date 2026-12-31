@@ -372,8 +372,22 @@ private fun writtenArea(text: String, u: Understanding, hasWhen: Boolean, ctx: T
 
 private val AREA_ANSWER_START = Regex("^\\s*(?:(?:é|e|eh|fica|aqui)\\s+)?(?:(?:no|na|o|a)\\s+)?(?=\\S)", RegexOption.IGNORE_CASE)
 
-/** A pessoa conta onde está ou de onde sai. */
-private val SAYS_WHERE_NOW = Regex("\\b(?:saindo|saio|sair|partindo|to|estou|busca|buscar|pega|pegar|retira|retirar)\\b|\\b(?:motos?|mototaxi) (?:na|no|em)\\b")
+private const val WHERE_NOW = "(?:saindo|saio|sair|partindo|to|estou|busca|buscar|pega|pegar|retira|retirar|motos?|mototaxi)" +
+    "(?: (?:um|uma|o|a|meu|minha) [a-z]+)?(?: (?:aqui|agora|hoje|cedo|ja|la))* (?:de|do|da|dos|das|no|na|nos|nas|em)(?: [oa])?"
+private val SAYS_WHERE_NOW = Regex("\\b$WHERE_NOW\\b")
+
+/**
+ * Depois de dada a busca, só outra busca dita com todas as letras a troca: lugar de verdade logo depois de "to no", "saindo da",
+ * "me busca na". "To na porta" e "sorveteria do centro" não trocam. Cidade ou roça vale sempre: não pode sumir e virar preço normal.
+ */
+private fun saysNewPickup(text: String, said: FoundPlace, ctx: TalkContext): Boolean {
+    val words = splitWords(text).joinToString(" ")
+    if (!SAYS_WHERE_NOW.containsMatchIn(words)) return false
+    val city = ctx.settings.city
+    if (isSurelyOutside(said.text, ctx.places, city) || doubtfulArea(said.text, ctx.places, city)?.maybeCity == true) return true
+    val name = Regex.escape(splitWords(said.text).joinToString(" "))
+    return RideUnderstanding.isClearPlace(said) && Regex("\\b$WHERE_NOW $name\\b").containsMatchIn(words)
+}
 
 /** "To no centro" não apaga a "Rua C 30, Centro" que já foi dita. */
 private fun isInside(said: String, address: String): Boolean =
@@ -409,7 +423,7 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext):
     if (!isValidOpenText(dropoffFound.text, placeNames)) return notUnderstood(state, ctx)
     // "Vou pra boa vista saindo da vila nova" troca a busca; "sorveteria do centro na boa vista" é só o nome do destino.
     val newPickup = u.pickup?.takeIf {
-        dropoffFound === u.dropoff && SAYS_WHERE_NOW.containsMatchIn(splitWords(text).joinToString(" ")) && !isInside(it.text, state.draft.pickup)
+        dropoffFound === u.dropoff && !isInside(it.text, state.draft.pickup) && saysNewPickup(text, it, ctx)
     }
 
     val newDraft = applyExtras(
