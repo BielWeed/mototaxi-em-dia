@@ -261,6 +261,83 @@ class NormalPriceTest {
     }
 
     @Test
+    fun `nome de cidade solto em qualquer ponto nunca vira preco`() {
+        val phrases = listOf(
+            "uberlandia bairro santa monica", "patos de minas bairro centro", "uberlandia rua goias 45 vila nova", "rua goias 45 vila nova udi",
+            "rua goias 45 vila nova uberlandea", "clinica uberlandia", "hospital uberlandia", "shopping uberlandia", "consulta uberlandia",
+            "rua goias em uberlandia", "avenida brasil araguari", "uberlandia agora", "br365 posto trevo", "mg190 km5", "casa da maria araguari",
+            "clinica uberlandia perto do mercado", "clinica uberlandia bairro santa monica", "araguari amanha as 8", "vila nova bh",
+        )
+        for (far in phrases) {
+            assertNull("'$far'", ride(far).shownPriceCents)
+            for (answer in listOf("centro", "vila nova", "bairro vila nova")) {
+                val next = ride(far, answer)
+                assertNull("'$far' => '$answer' ${next.draft}", next.shownPriceCents)
+            }
+        }
+        // Nome de rua, de clínica ou de bairro que lembra cidade continua sendo daqui.
+        for (local in listOf("rua patrocinio 45", "rua padre joao pinheiro", "rua nova uberlandia 45", "clinica santa luzia", "colegio nossa senhora aparecida", "av governador valadares 10")) {
+            assertEquals("'$local'", 900L, ride(local, "vila nova").shownPriceCents)
+        }
+    }
+
+    @Test
+    fun `pergunta de preco com um lugar so pede o outro`() {
+        for (text in listOf("quanto custa pro centro", "quanto fica pra boa vista", "quanto custa pra vila nova", "qual o valor pra vila nova", "quanto cobra pra ir no jardim america")) {
+            val t = talk.handle(TalkState(), TalkInput(text), ctx())
+            assertEquals("'$text' ${t.reply}", TalkStep.PRICE_ASK, t.state.step)
+            assertTrue("'$text' ${t.reply}", t.reply!!.contains("Qual é o outro bairro além de"))
+        }
+        val asked = talk.handle(TalkState(), TalkInput("quanto custa pro centro"), ctx()).state
+        assertTrue(talk.handle(asked, TalkInput("boa vista"), ctx()).reply!!.contains("R$ 15,00"))
+        val both = talk.handle(TalkState(), TalkInput("quanto custa do centro pra boa vista?"), ctx())
+        assertTrue(both.reply!!, both.reply!!.contains("R$ 15,00"))
+        for (far in listOf("quanto custa do centro pra araguari bairro goias", "quanto custa do centro pra uberlandia vila nova")) {
+            val t = talk.handle(TalkState(), TalkInput(far), ctx())
+            assertTrue("'$far' ${t.reply}", !t.reply!!.contains("R$"))
+        }
+    }
+
+    @Test
+    fun `resposta a pergunta de sim ou nao nunca cai no sentido errado`() {
+        val loose = "rua b 10, esperança"
+        for (yes in listOf("1", "sim", "s", "exato", "aham", "claro", "correto", "é isso", "isso mesmo", "é sim", "é esperança", "bairro esperança")) {
+            assertEquals("'$yes'", "Rua B, 10, Bairro Esperança", ride(loose, yes).draft.dropoff.replace("é ", ""))
+            assertEquals("'$yes'", 900L, ride(loose, yes).shownPriceCents)
+        }
+        for (no in listOf("2", "não", "errado", "não é", "não é esse")) {
+            assertEquals("'$no'", TalkStep.ASK_DROPOFF_AREA, ride(loose, no).step)
+            for (after in listOf("ok", "sim")) assertNull("'$no' '$after'", ride(loose, no, after).shownPriceCents)
+            assertEquals("'$no'", 1500L, ride(loose, no, "boa vista").shownPriceCents)
+        }
+        assertEquals(900L, ride(loose, "nao, é vila nova").shownPriceCents)
+        assertTrue(ride(loose, "nao, é vila nova").draft.dropoff.endsWith("Vila Nova"))
+        // Quem só diz "não" chega à atendente, e não a uma pergunta sem fim.
+        assertEquals(TalkStep.HANDOFF, ride(loose, "não", "não", "não", "não").step)
+        for (yes in listOf("é daqui", "sim, é bairro", "bairro santa luzia", "sim", "é bairro daqui")) {
+            assertEquals("'$yes'", 900L, ride("santa luzia", yes).shownPriceCents)
+        }
+        for (no in listOf("2", "não", "é outra cidade", "é a cidade", "não é daqui")) assertNull("'$no'", ride("santa luzia", no).shownPriceCents)
+    }
+
+    @Test
+    fun `endereco mudado com o resumo na tela passa pelas mesmas perguntas`() {
+        val shown = ride("rua b 10 vila nova")
+        assertEquals(900L, shown.shownPriceCents)
+        fun say(vararg texts: String) = texts.fold(shown) { s, t -> talk.handle(s, TalkInput(t), ctx()).state }
+        assertEquals(TalkStep.ASK_DROPOFF_AREA, say("vou pra santa luzia").step)
+        assertEquals(900L, say("vou pra santa luzia", "1").shownPriceCents)
+        assertAttendant(say("vou pra santa luzia", "2"), "santa luzia 2")
+        for (city in listOf("e em uberlandia", "é em Uberlândia", "uberlandia")) {
+            assertNull("'$city'", say(city).shownPriceCents)
+            assertAttendant(say(city, "2"), "'$city' 2")
+        }
+        assertAttendant(say("uberlandia mg"), "uberlandia mg")
+        assertEquals(TalkStep.ASK_DROPOFF_AREA, ride("araguari", "ok").step)
+        for (chat in listOf("meu nome é santana", "obrigado", "bom dia", "pode mandar")) assertEquals("'$chat'", "Rua B, 10 Vila Nova", say(chat).draft.dropoff)
+    }
+
+    @Test
     fun `lugar caro da lista escrito abreviado nunca sai pelo normal`() {
         val list = places + Place("cj", "Cidade Jardim", 1500) + Place("chs", "Conjunto Habitacional Sul", 1700)
         for (short in listOf("b. cid. jardim", "bairro cid jardim", "conj. hab. sul")) {

@@ -141,7 +141,7 @@ fun BaseTela(
     // O número da espera vem da hora do pedido, não do lugar na tela. Quem já tem motoqueiro separado não conta.
     val lugarNaEspera = remember(precisandoOrdenadas) {
         precisandoOrdenadas.filter { it.heldDriverId == null }
-            .sortedWith(compareBy({ it.createdAt }, { it.number }))
+            .sortedWith(QueueRules.WAITING_ORDER)
             .mapIndexed { i, ride -> ride.id to i + 1 }.toMap()
     }
     var verTodas by rememberSaveable { mutableStateOf(false) }

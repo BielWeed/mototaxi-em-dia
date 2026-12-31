@@ -25,7 +25,20 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
     if (u.intent == Understanding.Intent.CANCEL) return handleCancelCommand(state, ctx)
     if (corrected != null) {
         // O resumo volta com o que mudou: nada é gravado sem a pessoa confirmar de novo.
-        return enterReview(state.copy(draft = corrected, misses = 0), ctx)
+        // Endereço novo passa pelas mesmas perguntas do primeiro: "vou pra Santa Luzia" é bairro daqui ou outra cidade?
+        return advanceOrder(
+            state.copy(draft = corrected, shownPriceCents = null, misses = 0),
+            ctx,
+            checkPickupArea = u.pickup != null,
+            checkDropoffArea = u.dropoff != null,
+        )
+    }
+    // "Ah, é em Uberlândia", com o valor já na tela: o valor não vale mais.
+    if ('?' !in text) {
+        cityAddedLater(text, activePlaces(ctx.places), ctx.settings.city)?.let { city ->
+            val newDraft = state.draft.copy(dropoff = "${state.draft.dropoff}, $city", dropoffPlaceId = "")
+            return advanceOrder(state.copy(draft = newDraft, shownPriceCents = null, misses = 0), ctx, checkDropoffArea = true)
+        }
     }
     if (extraChange != null) {
         val newDraft = state.draft.copy(changeForCents = extraChange)
@@ -180,6 +193,22 @@ internal fun handlePriceShown(state: TalkState, text: String, ctx: TalkContext):
     return notUnderstood(state, ctx)
 }
 
+private val PRICE_WORDS = setOf(
+    "quanto", "quantos", "qto", "qnt", "qnto", "qual", "custa", "custaria", "custo", "cobra", "cobram", "cobrar", "fica", "ficaria", "sai", "sairia", "seria", "da",
+    "e", "eh", "o", "a", "valor", "preco", "corrida", "moto", "mototaxi", "de", "do", "uma", "um", "ir", "pra", "para", "pro", "ate", "vc", "vcs", "voces", "voce", "ta", "esta",
+    "por", "me", "diz", "fala", "saber", "queria", "quero", "gostaria", "tabela", "taxa", "oi", "ola", "bom", "boa", "dia", "tarde", "noite", "no", "na", "em", "que", "tao",
+)
+
+/** Tira o começo da pergunta ("quanto custa do centro" -> "centro"); null = não sobrou lugar nenhum. */
+private fun withoutPriceWords(part: String): String? {
+    val spans = wordSpans(part)
+    if (spans.none { it.plain in setOf("quanto", "qto", "qnt", "qnto", "qual", "valor", "preco", "custa", "cobra", "cobram", "fica", "sai", "tabela", "taxa") }) return part
+    val first = spans.firstOrNull { it.plain !in PRICE_WORDS } ?: return null
+    // "boa vista" começa com uma palavra de cumprimento: volta para pegar o nome inteiro.
+    val start = spans.lastOrNull { it.end <= first.start }?.takeIf { it.plain in setOf("boa", "bom") } ?: first
+    return part.substring(start.start)
+}
+
 /** Um lugar dito numa pergunta de preço: o da lista ou, sendo bairro da cidade, o preço normal. "Vila Nova" vira "Bairro ..." se preciso. */
 private fun placeForQuestion(text: String, placeId: String, ctx: TalkContext): Place? {
     val active = activePlaces(ctx.places)
@@ -207,16 +236,20 @@ internal fun handlePriceFromUnderstanding(state: TalkState, text: String, u: Und
     val active = activePlaces(ctx.places)
     val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
     val existing = knownPricePlace(state.draft, ctx)
-    val (partA, partB) = splitTwoPlaces(text)
+    val (rawA, rawB) = splitTwoPlaces(text)
+    val partA = rawA?.let(::withoutPriceWords)
+    val partB = rawB?.let(::withoutPriceWords)
+    // Em "quanto custa pro centro" só há um lugar: "quanto custa" é a pergunta, não a origem.
+    val pickupSaid = u.pickup?.takeIf { withoutPriceWords(it.text) != null }
 
-    var from = placeForQuestion(u.pickup, ctx)
+    var from = placeForQuestion(pickupSaid, ctx)
     var to = placeForQuestion(u.dropoff, ctx)
     if ((from == null || to == null) && partA != null && partB != null) {
         from = from ?: placeForQuestion(partA, ctx)
         to = to ?: placeForQuestion(partB, ctx)
     }
 
-    val placesSaid = maxOf(listOfNotNull(u.pickup, u.dropoff).size, listOfNotNull(partA, partB).size)
+    val placesSaid = maxOf(listOfNotNull(pickupSaid, u.dropoff).size, listOfNotNull(partA, partB).size)
     if (from == null && to == null && placesSaid < 2) {
         // Só na resposta a "Qual é o outro bairro?" uma frase solta pode ser um bairro fora da lista.
         val answer = state.step == TalkStep.PRICE_ASK && u.intent != Understanding.Intent.PRICE && '?' !in text && splitWords(text).size <= 5

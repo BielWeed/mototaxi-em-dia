@@ -942,6 +942,16 @@ class QueueRulesTest {
     }
 
     @Test
+    fun `corrida marcada espera desde a hora marcada e nao desde o pedido`() {
+        val drivers = listOf(driver("d1", "João", place = 1), driver("d2", "Carlos", place = 2))
+        val marked = ride("marcada", 1).copy(createdAt = 10L, scheduledAt = 500L)
+        val early = ride("antes", 2).copy(createdAt = 480L)
+        val late = ride("depois", 3).copy(createdAt = 510L)
+        val turns = QueueRules.turns(BaseSnapshot(listOf(marked, early, late), drivers)).mapValues { it.value?.id }
+        assertEquals(mapOf("antes" to "d1", "marcada" to "d2", "depois" to null), turns)
+    }
+
+    @Test
     fun `duas corridas esperando nunca recebem o mesmo motoqueiro`() {
         val drivers = listOf(driver("d1", "João", place = 1), driver("d2", "Carlos", place = 2), driver("d3", "Pedro", place = 3))
         // Fora de ordem de propósito: quem manda é a hora do pedido e, no empate, o número.

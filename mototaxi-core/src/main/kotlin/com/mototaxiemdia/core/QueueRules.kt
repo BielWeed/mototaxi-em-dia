@@ -1,6 +1,9 @@
 package com.mototaxiemdia.core
 
 object QueueRules {
+    /** Ordem da espera. A corrida marcada espera desde a hora marcada, não desde o dia em que foi pedida: não passa na frente de quem já esperava. */
+    val WAITING_ORDER: Comparator<Ride> = compareBy({ it.scheduledAt ?: it.createdAt }, { it.number })
+
     private const val UNDO_CONFLICT = "Já mudou outra coisa depois. Arrume pela fila."
 
     /** Primeiro da fila que não está segurado por OUTRA corrida. */
@@ -15,7 +18,7 @@ object QueueRules {
         val free = s.atBaseOrdered().filter { s.holdingRide(it.id, excludingRideId = "") == null }
         return s.rides
             .filter { it.status == RideStatus.WAITING && it.heldDriverId == null && it.cancelAskedAt == null }
-            .sortedWith(compareBy({ it.createdAt }, { it.number }))
+            .sortedWith(WAITING_ORDER)
             .mapIndexed { i, ride -> ride.id to free.getOrNull(i) }
             .toMap()
     }

@@ -12,7 +12,7 @@ private val CONNECTORS = setOf("de", "da", "do", "das", "dos", "e", "a", "o", "a
 private val STREETS = setOf("rua", "r", "av", "avenida", "travessa", "tv", "alameda", "praca", "beco", "viela", "largo")
 private val NUMBER_LABELS = setOf("n", "no", "numero", "num", "nro")
 private val UNIT_LABELS = setOf("casa", "cs", "ap", "apt", "apto", "apartamento", "bloco", "bl", "sala", "sl", "lote", "lt", "quadra", "qd", "andar")
-private val REFERENCES = setOf("perto", "proximo", "proxima", "atras", "frente", "lado", "sentido", "referencia", "depois", "antes", "esquina")
+private val REFERENCES = setOf("perto", "proximo", "proxima", "atras", "frente", "lado", "sentido", "referencia", "ref", "depois", "antes", "esquina")
 
 /** Recado ou "não sei" no meio da conversa: nunca é bairro, e não se escreve no endereço. */
 private val CHAT_WORDS = setOf(
@@ -22,6 +22,7 @@ private val CHAT_WORDS = setOf(
     "chama", "buzina", "buzinar", "moto", "motos", "mototaxi", "corrida", "pessoa", "pessoas", "eu", "sou", "to", "estou", "meu", "minha",
     "com", "para", "pra", "pro", "ate", "hoje", "amanha", "pode", "vir", "vem", "logo", "manda", "mande", "mandar", "falei", "disse", "ja",
     "quero", "queria", "chega", "chegar", "dona", "seu", "senhor", "sr", "falar", "fala", "tem", "ta", "esta", "vou", "ir", "talvez", "acho", "sera",
+    "tanto", "faz", "igual", "vez", "vc", "vcs", "voce", "sabe", "deixa", "anda", "depende", "errado", "certo", "isso", "ao", "esse", "este", "qualquer",
 )
 
 private val PLACE_NAMES = setOf(
@@ -104,9 +105,9 @@ internal data class DoubtfulArea(val name: String, val maybeCity: Boolean)
 
 /** "Rua X, 10, Esperança" (é o bairro?) e "Santa Luzia" (é bairro daqui ou a cidade?). null = nada a confirmar. */
 internal fun doubtfulArea(address: String, places: List<Place>, city: String): DoubtfulArea? {
-    if (isSurelyOutside(address, city)) return null
+    if (isSurelyOutside(address, places, city)) return null
     val pieces = PIECE_BREAK.split(address).map(::splitWords)
-    pieces.firstNotNullOfOrNull { cityNameAlone(it, places, city) }?.let { return DoubtfulArea(it, maybeCity = true) }
+    (cityHint(address, places, city) as? CityHint.Maybe)?.let { return DoubtfulArea(it.name, maybeCity = true) }
     if (areaSaidIn(address, city) != null) return null
     for (piece in pieces.drop(1)) {
         if (piece.any { it in STREETS }) continue
@@ -126,6 +127,12 @@ private fun rangeOf(address: String, name: String): IntRange? {
 
 internal fun asWritten(address: String, name: String): String = rangeOf(address, name)?.let(address::substring) ?: name
 
+/** A pessoa disse que o nome solto não é o bairro: ele fica como referência, e o robô não volta a perguntar por ele. */
+internal fun denyArea(address: String, name: String): String {
+    val at = rangeOf(address, name)?.first ?: return address
+    return address.substring(0, at) + "ref. " + address.substring(at)
+}
+
 /** Escreve "Bairro" antes do nome que a pessoa confirmou. */
 internal fun confirmArea(address: String, name: String): String {
     val at = rangeOf(address, name)?.first ?: return "$address, Bairro $name"
@@ -134,7 +141,7 @@ internal fun confirmArea(address: String, name: String): String {
 
 private val OUTSIDE_PHRASE = Regex(
     "\\b(?:outra cidade|outro municipio|cidade vizinha|fora da cidade|zona rural|viagem|viajar|povoado|assentamento|distrito de|" +
-        "(?:br|mg|go|sp|rj|es|ba|df|ms|mt|pr|sc|rs|lmg|amg) \\d{3})\\b",
+        "(?:br|mg|go|sp|rj|es|ba|df|ms|mt|pr|sc|rs|lmg|amg) ?\\d{3})\\b",
 )
 
 /** Destes lugares a pessoa costuma dizer de qual cidade são: "rodoviária de Araguari". */
@@ -145,7 +152,12 @@ private val CITY_LANDMARKS = setOf(
 private val CITY_LANDMARKS_ALONE = setOf("rodoviaria", "centro", "aeroporto", "cidade")
 private val CITY_NICKNAMES = setOf("udi", "udia", "bh", "beaga")
 private val GOING_WORDS = CONNECTORS + setOf("para", "pra", "pro", "ate", "la", "ir", "vou", "ao", "aqui")
-private val INSIDE_CITY_WORDS = setOf("no", "na", "em", "centro", "perto", "rodoviaria")
+private val INSIDE_CITY_WORDS = setOf("no", "na", "em", "centro", "rodoviaria")
+private val PERSON_TITLES = setOf(
+    "padre", "coronel", "cel", "dr", "doutor", "doutora", "presidente", "governador", "prefeito", "dom", "major", "capitao", "cap", "professor", "professora",
+    "prof", "dona", "santa", "santo", "sao", "nossa", "senhora", "general", "tenente", "sargento", "engenheiro", "maestro", "barao", "visconde", "joao", "jose",
+)
+private val SAINTS = setOf("santa", "santo", "sao", "nossa", "bom", "dom")
 
 private fun isCity(words: List<String>, city: String, typos: Boolean = false): Boolean {
     val name = words.joinToString(" ")
@@ -156,23 +168,141 @@ private fun isCity(words: List<String>, city: String, typos: Boolean = false): B
     return if (typos) Municipios.pertoComErro(name, baseUf(city)) else Municipios.perto(name, baseUf(city))
 }
 
-/** Um pedaço que é só o nome de uma cidade: "Araguari", "45 Santa Luzia". Fica de fora o que a base tem na lista e "bairro X". */
-private fun cityNameAlone(piece: List<String>, places: List<Place>, city: String): String? {
-    if (piece.firstOrNull() in STREETS && piece.none(::hasDigit)) return null
-    val words = afterNumber(piece).dropWhile { it in GOING_WORDS }
-    if (words.isEmpty() || words.first() in AREA_LABELS || isShortLabel(words, 0)) return null
-    val name = words.joinToString(" ")
-    if (places.any { !it.archived && splitWords(it.name).joinToString(" ") == name }) return null
-    return name.takeIf { isCity(words, city, typos = words.first() !in AREA_KINDS) }
+/** O que o endereço diz sobre cidade: nenhuma outra, talvez (o nome também pode ser de bairro), ou com certeza outra. */
+private sealed interface CityHint {
+    data object None : CityHint
+    data class Maybe(val name: String) : CityHint
+    data object Sure : CityHint
 }
 
-/** Outra cidade, roça, estrada ou viagem, sem dúvida: não se pergunta bairro e a atendente combina o valor. */
-internal fun isSurelyOutside(address: String, city: String): Boolean =
-    isRuralPlace(address) || OUTSIDE_PHRASE.containsMatchIn(splitWords(address).joinToString(" ")) || saysOtherCity(address, city)
+/**
+ * Nome de cidade solto em QUALQUER ponto vira pergunta ([CityHint.Maybe]), nunca preço. Só não conta o que faz parte de outro nome:
+ * "bairro Santa Luzia", "Jardim Primavera", "Rua Patrocínio", "Clínica Santa Luzia", ou um lugar que a base pôs na lista.
+ */
+private fun cityHint(address: String, places: List<Place>, city: String): CityHint {
+    val listed = places.filterNot { it.archived }.map { splitWords(it.name) }.toSet()
+    val pieces = PIECE_BREAK.split(address).map(::splitWords)
+    val hints = pieces.mapIndexed { i, piece ->
+        val numberFollows = pieces.getOrNull(i + 1)?.firstOrNull()?.let { hasDigit(it) || it in NUMBER_LABELS } == true
+        CityReader(listed, city, numberFollows).read(piece)
+    }
+    return if (CityHint.Sure in hints) CityHint.Sure else hints.firstOrNull { it is CityHint.Maybe } ?: CityHint.None
+}
 
-private fun saysOtherCity(address: String, city: String): Boolean =
-    hasCityWithState(splitWords(address), baseCityWords(city)) ||
-        PIECE_BREAK.split(address).any { pieceSaysOtherCity(splitWords(it), city) }
+private class CityReader(private val listed: Set<List<String>>, private val city: String, private val numberFollows: Boolean) {
+    fun read(piece: List<String>): CityHint {
+        // Cada "bairro X" é lido à parte do que veio antes dele.
+        val cuts = listOf(0) + piece.indices.filter { it > 0 && (piece[it] in AREA_LABELS || isShortLabel(piece, it)) } + piece.size
+        val chunks = cuts.zipWithNext { a, b -> piece.subList(a, b) }.filter { it.isNotEmpty() }
+        return strongest(
+            chunks.mapIndexed { i, chunk ->
+                val hint = chunk(chunk)
+                // "uberlândia bairro santa mônica": cidade seguida do bairro dela.
+                if (i < chunks.lastIndex && hint is CityHint.Maybe && splitWords(hint.name) == trim(chunk)) CityHint.Sure else hint
+            },
+        )
+    }
+
+    private fun strongest(hints: List<CityHint>) =
+        if (CityHint.Sure in hints) CityHint.Sure else hints.firstOrNull { it is CityHint.Maybe } ?: CityHint.None
+
+    private fun trim(words: List<String>) = words.dropWhile { it in GOING_WORDS }.dropLastWhile { it in CHAT_WORDS || it in CONNECTORS || hasDigit(it) }
+
+    private fun chunk(words: List<String>): CityHint {
+        val number = words.indexOfFirst(::hasDigit)
+        if (number < 0) return stretch(words, streetHasNumber = numberFollows, afterNumber = false)
+        val tail = afterNumber(words)
+        val tailHint = if (tail.any(::hasDigit)) chunk(tail) else stretch(tail, streetHasNumber = false, afterNumber = true)
+        return strongest(listOf(stretch(words.take(number), streetHasNumber = true, afterNumber = false), tailHint))
+    }
+
+    private fun stretch(words: List<String>, streetHasNumber: Boolean, afterNumber: Boolean): CityHint {
+        val street = words.indexOfFirst { it in STREETS }
+        if (street < 0) return names(words, afterNumber)
+        return strongest(listOf(names(words.take(street), afterNumber), streetName(trim(words.drop(street + 1)), streetHasNumber)))
+    }
+
+    /** "Rua Patrocínio" e "Rua Padre João Pinheiro" são nomes de rua; "Avenida Brasil Araguari" e "Rua Goiás em Uberlândia", não. */
+    private fun streetName(words: List<String>, hasNumber: Boolean): CityHint {
+        val start = (1 until words.size).firstOrNull { isCity(words.drop(it), city, typos = true) } ?: return CityHint.None
+        val before = words[start - 1]
+        return when {
+            before == "em" || before == "cidade" -> CityHint.Sure
+            hasNumber || before in CONNECTORS || words.take(start).any { it in PERSON_TITLES } -> CityHint.None
+            else -> CityHint.Maybe(words.drop(start).joinToString(" "))
+        }
+    }
+
+    private fun names(raw: List<String>, afterNumber: Boolean): CityHint {
+        val labelled = raw.isNotEmpty() && (raw.first() in AREA_LABELS || isShortLabel(raw, 0))
+        val words = trim(if (labelled) raw.drop(1) else raw)
+        if (words.isEmpty() || words in listed) return CityHint.None
+        val isKind = words.first() in AREA_KINDS
+        if (isCity(words, city, typos = !isKind)) return if (labelled) CityHint.None else CityHint.Maybe(words.joinToString(" "))
+        if (!labelled && !isKind) start(words)?.let { return it }
+        // "clínica uberlândia perto do mercado": a cidade está antes da referência.
+        val reference = words.indexOfFirst { it in REFERENCES }
+        val whole = end(words, labelled, isKind, afterNumber)
+        return if (reference > 0) strongest(listOf(whole, end(words.take(reference), labelled, isKind, afterNumber))) else whole
+    }
+
+    private fun start(words: List<String>): CityHint? {
+        val size = (minOf(6, words.size - 1) downTo 1).firstOrNull { isCity(words.take(it), city, typos = true) } ?: return null
+        val name = words.take(size)
+        // "primavera leste" pode ser só o nome; a cidade no começo só é certa quando se diz o que há dentro dela.
+        return when {
+            (size..words.size).any { words.take(it) in listed } -> null
+            words[size] in INSIDE_CITY_WORDS || words[size] in AREA_KINDS -> CityHint.Sure
+            else -> CityHint.Maybe(name.joinToString(" "))
+        }
+    }
+
+    private fun end(words: List<String>, labelled: Boolean, isKind: Boolean, afterNumber: Boolean): CityHint {
+        val start = (1 until words.size).firstOrNull { isCity(words.drop(it), city, typos = true) } ?: return CityHint.None
+        val name = words.drop(start)
+        val prefix = words.take(start)
+        val before = prefix.last()
+        val exact = isCity(name, city)
+        val certainly = if (exact) CityHint.Sure else CityHint.Maybe(name.joinToString(" "))
+        val long = name.sumOf { it.length } >= 5 || name.first() in CITY_NICKNAMES
+        return when {
+            before == "em" || before == "cidade" || prefix.takeLast(2) == listOf("cidade", "de") -> certainly
+            prefix.takeLast(2) == listOf("nossa", "senhora") -> CityHint.None
+            name in listed -> CityHint.None
+            labelled || isKind -> when {
+                // "jardim primavera", "bairro nossa senhora aparecida", "vila alto da boa vista": faz parte do nome do bairro.
+                prefix.all { it in AREA_KINDS || it in CONNECTORS } -> CityHint.None
+                before in CONNECTORS && before != "de" -> CityHint.None
+                else -> if (long) certainly else CityHint.Maybe(name.joinToString(" "))
+            }
+            words.first() in CITY_LANDMARKS_ALONE -> certainly
+            // "clínica santa luzia" é o nome da clínica; "clínica uberlândia" pode ser a cidade.
+            name.first() in SAINTS && name != listOf("sao", "paulo") && before !in CONNECTORS &&
+                (words.first() in PLACE_NAMES || words.first() in CITY_LANDMARKS) -> CityHint.None
+            words.first() in CITY_LANDMARKS && before in CONNECTORS -> certainly
+            afterNumber && name.sumOf { it.length } >= 7 && before !in CONNECTORS -> certainly
+            else -> CityHint.Maybe(name.joinToString(" "))
+        }
+    }
+}
+
+/** A cidade que apareceu numa frase solta ("ah, é em uberlândia"); null = nenhuma. */
+internal fun cityAddedLater(text: String, places: List<Place>, city: String): String? {
+    if (hasCityWithState(splitWords(text), baseCityWords(city))) return text.trim()
+    return when (val hint = cityHint(text, places, city)) {
+        // "Meu nome é Santana" não muda a corrida: a frase tem de ser só a cidade.
+        is CityHint.Maybe -> asWritten(text, hint.name).takeIf { splitWords(text).dropWhile { w -> w in LATER_START } == splitWords(hint.name) }
+        CityHint.Sure -> text.trim()
+        CityHint.None -> null
+    }
+}
+
+private val LATER_START = GOING_WORDS + setOf("ah", "mas", "verdade", "fica", "so", "que", "cidade")
+
+/** Outra cidade, roça, estrada ou viagem, sem dúvida: não se pergunta bairro e a atendente combina o valor. */
+internal fun isSurelyOutside(address: String, places: List<Place>, city: String): Boolean =
+    isRuralPlace(address) || OUTSIDE_PHRASE.containsMatchIn(splitWords(address).joinToString(" ")) ||
+        hasCityWithState(splitWords(address), baseCityWords(city)) || cityHint(address, places, city) == CityHint.Sure
 
 /** "Araguari MG", "Catalão, GO": com a sigla do estado não há dúvida, seja qual for o estado e onde quer que esteja. */
 private fun hasCityWithState(words: List<String>, base: List<String>): Boolean {
@@ -184,37 +314,6 @@ private fun hasCityWithState(words: List<String>, base: List<String>): Boolean {
         if (words.subList(i - size, i) != base && !isStreetName) return true
     }
     return false
-}
-
-private fun pieceSaysOtherCity(piece: List<String>, city: String): Boolean {
-    val hasNumber = piece.any(::hasDigit)
-    // Em "rua patrocínio" o nome é da rua. Com número, só interessa o que vem depois dele.
-    if (piece.firstOrNull() in STREETS && !hasNumber) return false
-    val all = afterNumber(piece).dropWhile { it in GOING_WORDS }
-    val labelled = all.isNotEmpty() && (all.first() in AREA_LABELS || isShortLabel(all, 0))
-    val words = if (labelled) all.drop(1).dropWhile { it in CONNECTORS } else all
-    if (words.size < 2) return false
-    // "bairro santa luzia" inteiro é o nome do bairro, mesmo havendo cidade com o final igual.
-    if (labelled && isCity(words, city)) return false
-
-    // "uberlândia no centro"
-    if (!labelled && (1 until minOf(7, words.size)).any { words[it] in INSIDE_CITY_WORDS && isCity(words.take(it), city) }) return true
-
-    // "clínica em araguari", "bairro santa mônica uberlândia"
-    val start = (1 until words.size).firstOrNull { isCity(words.drop(it), city) } ?: return false
-    val before = words[start - 1]
-    val prefix = words.take(start)
-    val length = words.drop(start).sumOf { it.length }
-    return when {
-        before == "em" || before == "cidade" || prefix.takeLast(2) == listOf("cidade", "de") -> true
-        // "jardim primavera", "bairro nossa senhora aparecida": faz parte do nome do bairro.
-        labelled || words.first() in AREA_KINDS ->
-            length >= 5 && (before == "de" || before !in CONNECTORS) && !prefix.all { it in AREA_KINDS || it in CONNECTORS } &&
-                prefix.takeLast(2) != listOf("nossa", "senhora")
-        words.first() in CITY_LANDMARKS_ALONE -> true
-        words.first() in CITY_LANDMARKS -> before in CONNECTORS
-        else -> hasNumber && length >= 7 && before !in CONNECTORS
-    }
 }
 
 /** Nome quase igual ao de um lugar da lista ("Boa Vsta", "cid. jardim", "Santa Rita 2"): pode ter outro preço, então não se adivinha. */
@@ -234,7 +333,7 @@ private fun nearListed(said: String, places: List<Place>): Boolean {
 /** Só pergunta o bairro quando ele falta, precisa de um "sim", ou quando o nome dito pode ser mais de um lugar da lista. */
 internal fun needsArea(address: String, placeId: String, ctx: TalkContext): Boolean {
     val city = ctx.settings.city
-    if (placeId.isNotBlank() || isSurelyOutside(address, city)) return false
+    if (placeId.isNotBlank() || isSurelyOutside(address, ctx.places, city)) return false
     if (doubtfulArea(address, ctx.places, city) != null) return true
     val said = areaSaidIn(address, city) ?: return true
     return when (PlaceSearch.find(said, ctx.places)) {
@@ -252,7 +351,7 @@ internal fun writeArea(address: String, area: String, places: List<Place>, city:
     val words = splitWords(area)
     if (words.isEmpty() || words.all { it in AREA_LABELS || it in CONNECTORS }) return address
     val asIs = appendAreaIfMissing(address, area)
-    if (isSurelyOutside(area, city) || cityNameAlone(words, places, city) != null || areaSaidIn(area, city) != null) return asIs
+    if (isSurelyOutside(area, places, city) || cityHint(area, places, city) != CityHint.None || areaSaidIn(area, city) != null) return asIs
     if (isAreaName(words, city)) return if (splitWords(address) == words) "Bairro $area" else "$address, Bairro $area"
     return if (words.any { it in CHAT_WORDS }) address else asIs
 }
@@ -266,9 +365,9 @@ internal fun pricedPlace(address: String, placeId: String, places: List<Place>, 
     val listed = activePlaceById(placeId, places)
     // A cidade que a base cadastrou na lista ("Araguari" por R$ 150) é um lugar como os outros.
     if (listed != null && splitWords(address) == splitWords(listed.name)) return listed
-    if (saysOtherCity(address, city) || PIECE_BREAK.split(address).any { cityNameAlone(splitWords(it), places, city) != null }) return null
+    if (hasCityWithState(splitWords(address), baseCityWords(city)) || cityHint(address, places, city) != CityHint.None) return null
     if (listed != null) return listed
-    if (address.isBlank() || isSurelyOutside(address, city)) return null
+    if (address.isBlank() || isSurelyOutside(address, places, city)) return null
     val said = areaSaidIn(address, city) ?: return null
     return when (val match = PlaceSearch.find(said, places)) {
         is PlaceSearch.Match.One -> match.place
