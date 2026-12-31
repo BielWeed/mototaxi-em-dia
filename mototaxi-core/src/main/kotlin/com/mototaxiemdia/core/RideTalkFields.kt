@@ -185,7 +185,7 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
     whenStillOpen(state, newDraft, u, ctx)?.let { return it }
     val changePrefix = extraChange?.let { "💵 *Anotei: troco para ${formatChangeMoney(it)}.*" }
 
-    if (newDraft.pickupPlaceId.isBlank() && !isRuralPlace(newDraft.pickup)) {
+    if (needsArea(newDraft.pickup, newDraft.pickupPlaceId, ctx)) {
         val next = state.copy(step = TalkStep.ASK_PICKUP_AREA, draft = newDraft, misses = 0)
         return TalkTurn(state = next, reply = askAreaPrompt(newDraft.pickup, prefix = changePrefix))
     }
@@ -216,13 +216,12 @@ internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isP
         findUniquePlace(areaText, active) ?: findUniquePlace(text, active)
     }
 
-    // Nunca troca o endereço que a pessoa escreveu pelo nome do bairro: apenas anexa o bairro se reconhecido.
+    // Bairro fora da lista não dá preço, mas vai escrito no endereço: sem ele o motoqueiro não acha a rua.
+    val areaName = matchedPlace?.name ?: if (unknown || '?' in text) "" else writtenArea(text, u, extraAt != null, ctx, placeNames)
+
+    // Nunca troca o endereço que a pessoa escreveu pelo nome do bairro: apenas anexa.
     val updatedDraft = if (isPickup) {
-        val updatedPickup = if (matchedPlace != null) {
-            appendAreaIfMissing(state.draft.pickup, matchedPlace.name)
-        } else {
-            state.draft.pickup
-        }
+        val updatedPickup = writeArea(state.draft.pickup, areaName, active, ctx.settings.city)
         applyExtras(
             state.draft.copy(pickup = updatedPickup, pickupPlaceId = matchedPlace?.id.orEmpty()),
             extraChange = extraChange,
@@ -232,11 +231,7 @@ internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isP
             extraAt = extraAt,
         )
     } else {
-        val updatedDropoff = if (matchedPlace != null) {
-            appendAreaIfMissing(state.draft.dropoff, matchedPlace.name)
-        } else {
-            state.draft.dropoff
-        }
+        val updatedDropoff = writeArea(state.draft.dropoff, areaName, active, ctx.settings.city)
         applyExtras(
             state.draft.copy(dropoff = updatedDropoff, dropoffPlaceId = matchedPlace?.id.orEmpty()),
             extraChange = extraChange,
@@ -251,6 +246,17 @@ internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isP
     val checkDropoffArea = isPickup && u.dropoff != null
     return advanceWithExtras(state, updatedDraft, ctx, extraChange, checkDropoffArea, u.roundTrip)
 }
+
+/** O bairro como a pessoa escreveu, sem a hora, o troco, a volta ou o destino que vieram na mesma mensagem. */
+private fun writtenArea(text: String, u: Understanding, hasWhen: Boolean, ctx: TalkContext, placeNames: List<String>): String {
+    val said = if (hasWhen) RideUnderstanding.withoutWhen(text, ctx.now, ctx.settings.zoneId) else text
+    val clean = stripRoundTripClause(stripChangeClause(stripLeadingGreeting(said, placeNames)))
+    val area = if (u.dropoff == null) clean else splitPickupAndDropoff(clean)?.first ?: u.pickup?.text.orEmpty()
+    val start = AREA_ANSWER_START.find(area)?.range?.last?.plus(1) ?: 0
+    return RideUnderstanding.address(area.substring(start), emptyList()).text
+}
+
+private val AREA_ANSWER_START = Regex("^\\s*(?:(?:é|e|eh|fica|aqui)\\s+)?(?:(?:no|na|o|a)\\s+)?(?=\\S)", RegexOption.IGNORE_CASE)
 
 internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
@@ -299,7 +305,7 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext):
     }
 
     val changePrefix = extraChange?.let { "💵 *Anotei: troco para ${formatChangeMoney(it)}.*" }
-    if (newDraft.dropoffPlaceId.isBlank() && !newDraft.roundTrip && !isRuralPlace(newDraft.dropoff)) {
+    if (!newDraft.roundTrip && needsArea(newDraft.dropoff, newDraft.dropoffPlaceId, ctx)) {
         val next = state.copy(step = TalkStep.ASK_DROPOFF_AREA, draft = newDraft, misses = 0)
         return TalkTurn(state = next, reply = askAreaPrompt(newDraft.dropoff, prefix = changePrefix))
     }

@@ -263,10 +263,13 @@ private fun NovaCorrida(key: String, passengerId: String, moto: Moto, pilha: Pil
     NovaCorridaTela(
         places = moto.places,
         sugestaoDePreco = { origem, destino, quando ->
-            Prices.quote(
-                RideUnderstanding.address(origem, moto.places).place,
-                RideUnderstanding.address(destino, moto.places).place,
+            Prices.quoteAddresses(
+                origem,
+                RideUnderstanding.address(origem, moto.places).place?.id.orEmpty(),
+                destino,
+                RideUnderstanding.address(destino, moto.places).place?.id.orEmpty(),
                 quando ?: moto.agora,
+                moto.places,
                 moto.settings,
             )
         },

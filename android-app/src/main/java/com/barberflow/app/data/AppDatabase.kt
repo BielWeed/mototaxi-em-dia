@@ -2,6 +2,8 @@ package com.barberflow.app.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.barberflow.app.conversation.ConversationMenuDao
 import com.barberflow.app.conversation.ConversationMenuEntity
 import com.barberflow.app.mototaxi.data.BaseDao
@@ -274,6 +276,13 @@ interface AppDao {
     suspend fun acknowledgeUncertainOutbox(): Int
 }
 
+/** Só acrescenta o preço normal da corrida: nenhuma linha muda, e quem atualiza começa com "ainda não cadastrado". */
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE base_settings ADD COLUMN normalPriceCents INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [
         InboundEventEntity::class,
@@ -292,7 +301,7 @@ interface AppDao {
         FeePaymentEntity::class,
         ErasedClientEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -314,6 +323,7 @@ abstract class AppDatabase : RoomDatabase() {
             val appContext = context.applicationContext ?: context
             instance ?: Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME)
                 .openHelperFactory(BancoDanificado.fabrica)
+                .addMigrations(MIGRATION_1_2)
                 .build().also {
                     instanceAppContext = appContext
                     instance = it

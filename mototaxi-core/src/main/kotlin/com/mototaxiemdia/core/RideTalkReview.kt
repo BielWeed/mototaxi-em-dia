@@ -173,58 +173,85 @@ internal fun handlePriceShown(state: TalkState, text: String, ctx: TalkContext):
 
     val active = activePlaces(ctx.places)
     val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
-    if (u.intent == Understanding.Intent.PRICE || (u.pickup?.place != null && u.dropoff?.place != null)) {
+    if (u.intent == Understanding.Intent.PRICE || (placeForQuestion(u.pickup, ctx) != null && placeForQuestion(u.dropoff, ctx) != null)) {
         return handlePriceFromUnderstanding(TalkState(step = TalkStep.PRICE_ASK), text, u, ctx)
     }
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
     return notUnderstood(state, ctx)
 }
 
+/** Um lugar dito numa pergunta de preço: o da lista ou, sendo bairro da cidade, o preço normal. "Vila Nova" vira "Bairro ..." se preciso. */
+private fun placeForQuestion(text: String, placeId: String, ctx: TalkContext): Place? {
+    val active = activePlaces(ctx.places)
+    val address = if (placeId.isBlank()) writeArea(text, text, active, ctx.settings.city) else text
+    return pricedPlace(address, placeId, active, ctx.settings)
+}
+
+private fun placeForQuestion(found: FoundPlace?, ctx: TalkContext): Place? =
+    found?.let { placeForQuestion(it.text, it.place?.id.orEmpty(), ctx) }
+
+private fun placeForQuestion(part: String, ctx: TalkContext): Place? {
+    val active = activePlaces(ctx.places)
+    return placeForQuestion(RideUnderstanding.address(stripLeadingGreeting(part, active.map { it.name }), active), ctx)
+}
+
+/** O bairro que a pessoa já disse nesta pergunta, da lista ou não (fora da lista ele fica só no texto). */
+internal fun knownPricePlace(draft: RideDraft, ctx: TalkContext): Place? =
+    activePlaceById(draft.pickupPlaceId, ctx.places)
+        ?: activePlaceById(draft.dropoffPlaceId, ctx.places)
+        ?: draft.pickup.ifBlank { null }?.let { pricedPlace(it, "", activePlaces(ctx.places), ctx.settings) }
+
+private fun samePlace(a: Place, b: Place) = a.id == b.id && a.name == b.name
+
 internal fun handlePriceFromUnderstanding(state: TalkState, text: String, u: Understanding, ctx: TalkContext): TalkTurn {
     val active = activePlaces(ctx.places)
     val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
-    val existing = activePlaceById(state.draft.pickupPlaceId, ctx.places)
-        ?: activePlaceById(state.draft.dropoffPlaceId, ctx.places)
+    val existing = knownPricePlace(state.draft, ctx)
+    val (partA, partB) = splitTwoPlaces(text)
 
-    var from = u.pickup?.place
-    var to = u.dropoff?.place
-
-    if (from == null || to == null) {
-        val (partA, partB) = splitTwoPlaces(text)
-        if (partA != null && partB != null) {
-            from = from ?: findUniquePlace(partA, active)
-            to = to ?: findUniquePlace(partB, active)
-        }
+    var from = placeForQuestion(u.pickup, ctx)
+    var to = placeForQuestion(u.dropoff, ctx)
+    if ((from == null || to == null) && partA != null && partB != null) {
+        from = from ?: placeForQuestion(partA, ctx)
+        to = to ?: placeForQuestion(partB, ctx)
     }
 
-    if (from == null && to == null) {
-        val single = findUniquePlace(stripLeadingGreeting(text, active.map { it.name }), active)
-        if (single != null) {
-            if (existing != null) {
+    val placesSaid = maxOf(listOfNotNull(u.pickup, u.dropoff).size, listOfNotNull(partA, partB).size)
+    if (from == null && to == null && placesSaid < 2) {
+        // Só na resposta a "Qual é o outro bairro?" uma frase solta pode ser um bairro fora da lista.
+        val answer = state.step == TalkStep.PRICE_ASK && u.intent != Understanding.Intent.PRICE && '?' !in text && splitWords(text).size <= 5
+        to = findUniquePlace(stripLeadingGreeting(text, active.map { it.name }), active) ?: if (answer) placeForQuestion(text, ctx) else null
+    }
+
+    // Disse um lugar só: junta com o que já tinha dito, ou pergunta o outro.
+    val single = if (from == null) to else if (to == null) from else null
+    if (single != null && placesSaid < 2) {
+        when {
+            existing != null && !samePlace(existing, single) -> {
                 from = existing
                 to = single
-            } else if (ctx.settings.priceRule == PriceRule.DESTINATION) {
-                from = single
-                to = single
-            } else {
-                val next = TalkState(step = TalkStep.PRICE_ASK, draft = RideDraft(pickupPlaceId = single.id))
+            }
+            ctx.settings.priceRule == PriceRule.DESTINATION && from == null -> from = single
+            else -> {
+                val known = if (single.id.isNotBlank()) RideDraft(pickupPlaceId = single.id) else RideDraft(pickup = single.name)
+                val next = TalkState(step = TalkStep.PRICE_ASK, draft = known)
                 return TalkTurn(state = next, reply = priceAskPrompt(next.draft, ctx))
             }
         }
-    } else if (from != null && to == null && existing != null && existing.id != from.id) {
-        to = from
-        from = existing
-    } else if (to != null && from == null && existing != null && existing.id != to.id) {
-        from = existing
     }
 
     if (from != null && to != null) {
-        val draft = RideDraft(pickupPlaceId = from.id, dropoff = to.name, dropoffPlaceId = to.id)
+        val draft = RideDraft(
+            pickup = if (from.id.isBlank()) from.name else "",
+            pickupPlaceId = from.id,
+            dropoff = to.name,
+            dropoffPlaceId = to.id,
+        )
         val next = TalkState(step = TalkStep.PRICE_SHOWN, draft = draft)
         return TalkTurn(state = next, reply = priceShownPrompt(from, to, ctx, isOpen))
     }
 
-    val hasAnyPlaceText = u.pickup != null || u.dropoff != null || splitTwoPlaces(text).first != null ||
+    val hasAnyPlaceText = u.pickup != null || u.dropoff != null || partA != null ||
         (state.step == TalkStep.PRICE_ASK && isValidOpenText(text, active.map { it.name }))
     if (hasAnyPlaceText) {
         val next = TalkState(step = TalkStep.PRICE_ASK)

@@ -222,7 +222,7 @@ private fun Passo.title(): String = when (this) {
     Passo.NOME -> "Nome da base e cidade"
     Passo.HORARIO -> "Horário da base"
     Passo.MOTOQUEIROS -> "Motoqueiros"
-    Passo.PRECOS -> "Bairros e preços"
+    Passo.PRECOS -> "Preço da corrida"
     Passo.ROBO -> "Ligar o robô"
 }
 
@@ -230,7 +230,7 @@ private fun Passo.hint(): String = when (this) {
     Passo.NOME -> "Aparece nas mensagens e abre o mapa certo"
     Passo.HORARIO -> "Quando a base aceita corridas"
     Passo.MOTOQUEIROS -> "Quem trabalha na base"
-    Passo.PRECOS -> "Lista de bairros para o robô dizer o valor"
+    Passo.PRECOS -> "Sem ele o robô não diz o valor ao passageiro"
     Passo.ROBO -> "Responder passageiros no WhatsApp"
 }
 
@@ -238,6 +238,6 @@ private fun Passo.actionLabel(): String = when (this) {
     Passo.NOME -> "Informar nome da base"
     Passo.HORARIO -> "Definir horário"
     Passo.MOTOQUEIROS -> "Cadastrar motoqueiros"
-    Passo.PRECOS -> "Cadastrar preços"
+    Passo.PRECOS -> "Colocar o preço da corrida"
     Passo.ROBO -> "Ligar o robô"
 }

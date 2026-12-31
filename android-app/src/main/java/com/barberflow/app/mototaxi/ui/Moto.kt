@@ -204,7 +204,7 @@ internal fun baseUi(moto: Moto, robot: RobotStatus?, esperandoResposta: Int, ver
         naRua = naRua(retrato),
         livres = moto.naFila,
         drivers = retrato.drivers,
-        vezDe = precisando.associate { it.id to QueueRules.turnDriver(retrato, it.id) },
+        vezDe = QueueRules.turns(retrato),
         avisos = aberta.filter { it.passengerNoticePending && it.cancelAskedAt == null && !it.correctionPending },
         correcoes = rides.filter { it.correctionPending },
         cancelamentos = aberta.filter { it.cancelAskedAt != null },
@@ -214,6 +214,7 @@ internal fun baseUi(moto: Moto, robot: RobotStatus?, esperandoResposta: Int, ver
         ocupado = moto.acoes.busy,
         desfazer = moto.acoes.undoStep?.message,
         avisosDesligados = avisosDesligados(robot),
+        faltaPreco = moto.settings.normalPriceCents <= 0,
         versaoNova = versaoNova,
     )
 }

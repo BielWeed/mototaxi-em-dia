@@ -54,6 +54,7 @@ fun PrecosTela(
     settings: BaseSettings,
     onSalvarLugar: (String?, String, Long) -> Unit,
     onTirarLugar: (String) -> Unit,
+    onPrecoNormal: (Long) -> Unit,
     onRegra: (PriceRule) -> Unit,
     onNoite: (Long, Int, Int) -> Unit,
     onVoltar: () -> Unit,
@@ -66,6 +67,10 @@ fun PrecosTela(
     var placePrice by rememberSaveable { mutableStateOf("") }
     var placeNameError by rememberSaveable { mutableStateOf<String?>(null) }
     var placePriceError by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var normalDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var normalText by rememberSaveable { mutableStateOf("") }
+    var normalError by rememberSaveable { mutableStateOf<String?>(null) }
 
     var nightDialogOpen by rememberSaveable { mutableStateOf(false) }
     var nightOn by rememberSaveable { mutableStateOf(settings.nightExtraCents > 0L) }
@@ -94,6 +99,12 @@ fun PrecosTela(
         placeDialogOpen = true
     }
 
+    fun openNormalDialog() {
+        normalText = formatCentsForInput(settings.normalPriceCents)
+        normalError = null
+        normalDialogOpen = true
+    }
+
     fun openNightDialog() {
         nightOn = settings.nightExtraCents > 0L
         nightExtraText = formatCentsForInput(settings.nightExtraCents)
@@ -119,19 +130,30 @@ fun PrecosTela(
                 .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = when (settings.priceRule) {
-                    PriceRule.HIGHEST -> "De um bairro para outro, vale o preço do mais caro dos dois."
-                    PriceRule.DESTINATION -> "De um bairro para outro, vale o preço do lugar para onde vai."
-                },
-                fontSize = 14.sp,
-                color = MotoCores.Cinza,
-            )
+            val faltaPreco = settings.normalPriceCents <= 0L
+            Cartao {
+                LinhaDeMenu(
+                    "Preço normal da corrida",
+                    if (faltaPreco) "Falta colocar" else dinheiro(settings.normalPriceCents),
+                    { openNormalDialog() },
+                )
+                Text(
+                    text = if (faltaPreco) {
+                        "Sem ele o robô não diz o valor para bairro fora da lista."
+                    } else {
+                        "Vale para todo bairro da cidade que não está na lista abaixo."
+                    },
+                    fontSize = 13.sp,
+                    color = if (faltaPreco) MotoCores.Erro else MotoCores.Cinza,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                )
+            }
 
+            Rotulo("BAIRROS E LUGARES COM OUTRO PREÇO")
             Cartao {
                 if (activePlaces.isEmpty()) {
                     Text(
-                        text = "Nenhum bairro ou lugar cadastrado ainda.",
+                        text = "Nenhum. Coloque aqui só o que custa diferente do preço normal.",
                         fontSize = 14.sp,
                         color = MotoCores.Cinza,
                         modifier = Modifier.padding(16.dp),
@@ -172,7 +194,7 @@ fun PrecosTela(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "Lugar que não está aqui",
+                        text = "Outra cidade, roça ou viagem",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
                         color = MotoCores.Texto,
@@ -297,6 +319,55 @@ fun PrecosTela(
             },
             dismissButton = {
                 BotaoContorno("Cancelar", { placeDialogOpen = false })
+            },
+        )
+    }
+
+    if (normalDialogOpen) {
+        AlertDialog(
+            onDismissRequest = { normalDialogOpen = false },
+            containerColor = Color.White,
+            title = {
+                Text(
+                    text = "Preço normal da corrida",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MotoCores.Texto,
+                )
+            },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Campo(
+                        "Preço",
+                        normalText,
+                        {
+                            normalText = it
+                            normalError = null
+                        },
+                        "Ex.: 10 ou 10,00",
+                        normalError,
+                        KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                }
+            },
+            confirmButton = {
+                BotaoPrincipal(
+                    "Salvar",
+                    {
+                        val cents = lerCentavos(normalText)
+                        when {
+                            cents == null -> normalError = "Valor inválido. Ex.: 10 ou 10,00"
+                            cents <= 0L -> normalError = "Digite um valor maior que zero."
+                            else -> {
+                                normalDialogOpen = false
+                                onPrecoNormal(cents)
+                            }
+                        }
+                    },
+                )
+            },
+            dismissButton = {
+                BotaoContorno("Cancelar", { normalDialogOpen = false })
             },
         )
     }

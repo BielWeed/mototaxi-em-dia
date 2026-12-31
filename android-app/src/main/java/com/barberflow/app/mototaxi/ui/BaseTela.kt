@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,7 +29,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +52,7 @@ import com.mototaxiemdia.core.DriverState
 import com.mototaxiemdia.core.Ride
 import com.mototaxiemdia.core.RideKind
 import com.mototaxiemdia.core.RideStatus
+import kotlinx.coroutines.launch
 
 data class RoboFaixa(
     val texto: String,
@@ -69,12 +76,15 @@ data class BaseUi(
     val desfazer: String? = null,
     /** O robô responde, mas o celular não vai avisar de alguma coisa: a frase diz de quê. */
     val avisosDesligados: String? = null,
+    /** A base não disse o preço normal: o passageiro de bairro fora da lista fica sem valor. */
+    val faltaPreco: Boolean = false,
     val versaoNova: Boolean = false,
 )
 
 data class BaseToques(
     val onRobo: () -> Unit = {},
     val onLigarAvisos: () -> Unit = {},
+    val onFaltaPreco: () -> Unit = {},
     val onVersaoNova: () -> Unit = {},
     val onNovaCorrida: () -> Unit = {},
     val onAbrirCorrida: (String) -> Unit = {},
@@ -128,22 +138,26 @@ fun BaseTela(
         val restantes = abertas.filterNot { isPrioritariaNoTopo(it, driversById) }
         prioritarias + restantes
     }
-    val temPrioritaria = remember(precisandoOrdenadas, driversById) {
-        precisandoOrdenadas.any { isPrioritariaNoTopo(it, driversById) }
+    // O número da espera vem da hora do pedido, não do lugar na tela. Quem já tem motoqueiro separado não conta.
+    val lugarNaEspera = remember(precisandoOrdenadas) {
+        precisandoOrdenadas.filter { it.heldDriverId == null }
+            .sortedWith(compareBy({ it.createdAt }, { it.number }))
+            .mapIndexed { i, ride -> ride.id to i + 1 }.toMap()
     }
-    val primeiraComCartaoId = remember(precisandoOrdenadas, temPrioritaria, driversById, ui.vezDe) {
-        if (temPrioritaria) {
-            null
-        } else {
-            val aguardando = precisandoOrdenadas.filter { ride ->
-                ride.status == RideStatus.WAITING && ride.heldDriverId == null
-            }
-            aguardando.firstOrNull { ui.vezDe[it.id] != null }?.id ?: aguardando.firstOrNull()?.id
-        }
-    }
+    var verTodas by rememberSaveable { mutableStateOf(false) }
+    val visiveis = if (verTodas) precisandoOrdenadas else precisandoOrdenadas.take(CORRIDAS_A_VISTA)
+    val escondidas = precisandoOrdenadas.size - CORRIDAS_A_VISTA
+    val lista = rememberLazyListState()
+    val escopo = rememberCoroutineScope()
     val density = LocalDensity.current
     val colunasNaRua = if (density.fontScale >= 1.35f) 1 else 2
     val linhasNaRua = remember(ui.naRua, colunasNaRua) { ui.naRua.chunked(colunasNaRua) }
+
+    // Posição dos títulos "NA RUA" e "LIVRES" na lista, para os atalhos: conta tudo o que vem antes deles.
+    val inicioNaRua = 2 + listOf(ui.avisosDesligados != null, ui.faltaPreco, ui.versaoNova, ui.esperandoResposta > 0).count { it } +
+        cancelamentosAbertos.size + ui.correcoes.size + ui.avisos.size + 1 +
+        if (precisandoOrdenadas.isEmpty()) 1 else visiveis.size + (if (precisandoOrdenadas.size > 1) 1 else 0) + (if (escondidas > 0) 1 else 0)
+    val inicioLivres = inicioNaRua + 1 + maxOf(1, linhasNaRua.size)
 
     Box(
         modifier = modifier
@@ -152,6 +166,7 @@ fun BaseTela(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            state = lista,
             contentPadding = PaddingValues(
                 start = 24.dp,
                 end = 24.dp,
@@ -173,6 +188,11 @@ fun BaseTela(
             if (ui.avisosDesligados != null) {
                 item(key = "avisos_desligados") {
                     FaixaDoRobo(RoboFaixa("${ui.avisosDesligados.trimEnd('.')}. Toque para ligar", ligado = false), onClick = toques.onLigarAvisos)
+                }
+            }
+            if (ui.faltaPreco) {
+                item(key = "falta_preco") {
+                    FaixaDoRobo(RoboFaixa("Falta o preço da corrida. Toque para colocar", ligado = false), onClick = toques.onFaltaPreco)
                 }
             }
             if (ui.versaoNova) {
@@ -228,29 +248,39 @@ fun BaseTela(
                     CartaoVazio("Nenhuma corrida esperando. Quando alguém pedir ou você tocar em + Nova corrida, aparece aqui.")
                 }
             } else {
-                items(precisandoOrdenadas, key = { "prec_${it.id}" }) { ride ->
-                    val held = ride.heldDriverId?.let { driversById[it] }
-                    val ehCartaoGrande = ride.status == RideStatus.QUOTE ||
-                        isPrioritariaNoTopo(ride, driversById) ||
-                        (held != null && held.state != DriverState.AT_BASE) ||
-                        ride.id == primeiraComCartaoId
-                    if (ehCartaoGrande) {
-                        CartaoCorridaGrande(
-                            ride = ride,
-                            heldDriver = held,
-                            turnDriver = ui.vezDe[ride.id],
-                            agora = ui.agora,
-                            zoneId = ui.zoneId,
-                            ocupado = ui.ocupado,
-                            toques = toques,
+                if (precisandoOrdenadas.size > 1) {
+                    item(key = "atalhos") {
+                        BotoesResponsivos(
+                            primeiro = { mod ->
+                                BotaoContorno("Ver na rua (${ui.naRua.size})", { escopo.launch { lista.animateScrollToItem(inicioNaRua) } }, mod)
+                            },
+                            segundo = { mod ->
+                                BotaoContorno("Ver livres (${ui.livres.size})", { escopo.launch { lista.animateScrollToItem(inicioLivres) } }, mod)
+                            },
                         )
-                    } else {
-                        LinhaCorridaEsperando(
-                            ride = ride,
-                            agora = ui.agora,
-                            zoneId = ui.zoneId,
-                            onClick = { toques.onAbrirCorrida(ride.id) },
-                        )
+                    }
+                }
+                items(visiveis, key = { "prec_${it.id}" }) { ride ->
+                    CartaoCorridaGrande(
+                        ride = ride,
+                        lugarNaEspera = lugarNaEspera[ride.id].takeIf { precisandoOrdenadas.size > 1 },
+                        heldDriver = ride.heldDriverId?.let { driversById[it] },
+                        turnDriver = ui.vezDe[ride.id],
+                        ehPrimeiroDaFila = ui.vezDe[ride.id]?.id == ui.livres.firstOrNull { it.id !in heldByDriver }?.id,
+                        agora = ui.agora,
+                        zoneId = ui.zoneId,
+                        ocupado = ui.ocupado,
+                        toques = toques,
+                    )
+                }
+                if (escondidas > 0) {
+                    item(key = "ver_mais") {
+                        val texto = when {
+                            verTodas -> "Mostrar só as $CORRIDAS_A_VISTA primeiras"
+                            escondidas == 1 -> "Ver mais 1 corrida esperando"
+                            else -> "Ver mais $escondidas corridas esperando"
+                        }
+                        BotaoContorno(texto, { verTodas = !verTodas }, Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -352,6 +382,9 @@ fun BaseTela(
         }
     }
 }
+
+/** Quantas corridas esperando a tela abre de uma vez; as outras ficam atrás de um botão, para a rua e os livres não sumirem. */
+private const val CORRIDAS_A_VISTA = 3
 
 private fun isPrioritariaNoTopo(ride: Ride, driversById: Map<String, Driver>): Boolean {
     val held = ride.heldDriverId?.let { driversById[it] } ?: return false
@@ -575,8 +608,11 @@ private fun CartaoAvisoPassageiro(
 @Composable
 private fun CartaoCorridaGrande(
     ride: Ride,
+    /** 1 = pediu primeiro; null = é a única, ou já tem motoqueiro separado. */
+    lugarNaEspera: Int?,
     heldDriver: Driver?,
     turnDriver: Driver?,
+    ehPrimeiroDaFila: Boolean,
     agora: Long,
     zoneId: String,
     ocupado: Set<String>,
@@ -586,7 +622,7 @@ private fun CartaoCorridaGrande(
     val otherGuard = remember { RapidTapGuard() }
     val rideBusy = ride.id in ocupado
     val passageiro = nomePassageiro(ride)
-    val titulo = tituloCorridaNaLista(ride)
+    val titulo = ride.passengerName.trim().ifEmpty { "Corrida ${ride.number}" }
     val tempo = haQuantoTempo(ride.createdAt, agora)
     val pediuTexto = if (tempo == "agora") "pediu agora" else "pediu $tempo"
 
@@ -598,6 +634,18 @@ private fun CartaoCorridaGrande(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (lugarNaEspera != null) {
+                Text(
+                    text = "${lugarNaEspera}ª da espera",
+                    color = MotoCores.Texto,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MotoCores.Amarelo)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
             AoLadoOuEmbaixo(
                 principal = {
                     Text(
@@ -626,6 +674,15 @@ private fun CartaoCorridaGrande(
                 vao = 8.dp,
                 vaoEmbaixo = 2.dp,
             )
+            if (ride.kind == RideKind.PARCEL) {
+                Text(
+                    text = if (ride.parcelWhat.isBlank()) "📦 Encomenda" else "📦 Encomenda: ${ride.parcelWhat}",
+                    color = MotoCores.Texto,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
             AoLadoOuEmbaixo(
                 principal = { Rota(de = ride.pickup, para = ride.dropoff) },
                 lateral = {
@@ -727,10 +784,10 @@ private fun CartaoCorridaGrande(
                     }
                     if (alvo != null) {
                         val busy = rideBusy || alvo.id in ocupado
-                        val chamada = if (heldDriver != null && heldDriver.id == alvo.id) {
-                            "Reservada para ${alvo.name}"
-                        } else {
-                            "É a vez de ${alvo.name}"
+                        val chamada = when {
+                            heldDriver != null && heldDriver.id == alvo.id -> "Reservada para ${alvo.name}"
+                            ehPrimeiroDaFila -> "É a vez de ${alvo.name}"
+                            else -> "O próximo da fila é ${alvo.name}"
                         }
                         AoLadoOuEmbaixo(
                             principal = {
@@ -820,7 +877,6 @@ private fun DetalhesExtrasDaCorrida(ride: Ride, agora: Long, zoneId: String) {
         buildList {
             ride.scheduledAt?.let { add("Hora marcada: ${horaMarcadaTexto(it, agora, zoneId)}") }
             if (ride.kind == RideKind.PARCEL) {
-                if (ride.parcelWhat.isNotBlank()) add("Encomenda: ${ride.parcelWhat}")
                 if (ride.parcelReceiver.isNotBlank()) add("Quem recebe: ${ride.parcelReceiver}")
                 ride.parcelPayer?.let { add("Quem paga: ${quemPagaTexto(it)}") }
             }
@@ -841,72 +897,6 @@ private fun DetalhesExtrasDaCorrida(ride: Ride, agora: Long, zoneId: String) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LinhaCorridaEsperando(
-    ride: Ride,
-    agora: Long,
-    zoneId: String,
-    onClick: () -> Unit,
-) {
-    val tapGuard = remember { RapidTapGuard() }
-    Surface(
-        onClick = { tapGuard.tap(onClick) },
-        shape = RoundedCornerShape(14.dp),
-        color = MotoCores.Branco,
-        border = BorderStroke(1.dp, MotoCores.Borda),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
-    ) {
-        AoLadoOuEmbaixo(
-            principal = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = tituloCorridaNaLista(ride),
-                        color = MotoCores.Texto,
-                        fontSize = 15.sp,
-                        lineHeight = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "${ride.pickup} para ${ride.dropoff}",
-                        color = MotoCores.Cinza,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                    )
-                    ride.scheduledAt?.let { marcada ->
-                        Text(
-                            text = "Hora marcada: ${horaMarcadaTexto(marcada, agora, zoneId)}",
-                            color = MotoCores.Cinza,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                        )
-                    }
-                }
-            },
-            lateral = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = haQuantoTempo(ride.createdAt, agora),
-                        color = MotoCores.Cinza,
-                        fontSize = 13.sp,
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MotoCores.Cinza,
-                    )
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            vao = 8.dp,
-            vaoEmbaixo = 4.dp,
-        )
     }
 }
 

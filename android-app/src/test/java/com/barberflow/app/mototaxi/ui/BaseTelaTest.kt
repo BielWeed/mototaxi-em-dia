@@ -120,7 +120,7 @@ class BaseTelaTest : ClientesHarness() {
     }
 
     @Test
-    fun `primeira corrida com motoqueiro da vez mostra cartao grande e segunda vira linha`() {
+    fun `duas corridas esperando tem o mesmo cartao e motoqueiros diferentes`() {
         val ana = corrida()
         val paulo = corrida(
             id = "r-paulo",
@@ -130,6 +130,8 @@ class BaseTelaTest : ClientesHarness() {
             pickup = "Av. Brasil",
             dropoff = "Santa Rita",
             createdAt = ms("2026-12-30T14:14:00"),
+            priceCents = 1_300L,
+            parcelWhat = "Documentos",
         )
         var whats: Pair<String, String>? = null
         var jaFalei: Pair<String, String>? = null
@@ -163,11 +165,21 @@ class BaseTelaTest : ClientesHarness() {
             "WhatsApp de João",
             "Já falei com ele",
             "Mandar outro",
-            "Encomenda de Paulo",
-            "Av. Brasil para Santa Rita",
-            "há 1 min",
+            "1ª da espera",
+            "2ª da espera",
+            "Paulo",
+            "📦 Encomenda: Documentos",
+            "Av. Brasil",
+            "Santa Rita",
+            "R$ 13",
+            "pediu há 1 min",
+            "O próximo da fila é Carlos",
+            "WhatsApp de Carlos",
         )
-        naoMostra("É a vez de Carlos", "WhatsApp de Carlos")
+        naoMostra("É a vez de Carlos")
+
+        clicar("WhatsApp de Carlos")
+        assertEquals(paulo.id to carlos.id, whats)
 
         clicar("WhatsApp de João")
         assertEquals(ana.id to joao.id, whats)
@@ -175,8 +187,34 @@ class BaseTelaTest : ClientesHarness() {
         assertEquals(ana.id to joao.id, jaFalei)
         clicar("Mandar outro")
         assertEquals(ana.id, mandarOutro)
-        clicar("Encomenda de Paulo")
+        clicar("Paulo")
         assertEquals(paulo.id, aberta)
+    }
+
+    @Test
+    fun `muita corrida esperando abre tres e guarda o resto atras de um botao`() {
+        val nomes = listOf("Ana", "Bia", "Caio", "Duda", "Enzo")
+        val espera = nomes.mapIndexed { i, nome -> corrida(id = "r-$i", numero = 20 + i, nome = nome, createdAt = ms("2026-12-30T14:0$i:00")) }
+        mostrar {
+            BaseTela(
+                ui = uiBase(precisando = espera, naRua = listOf(pedro to null), livres = listOf(joao), vezDe = mapOf("r-0" to joao)),
+                toques = BaseToques(),
+            )
+        }
+        mostra("PRECISANDO DE MOTO: 5", "Ver na rua (1)", "Ver livres (1)", "3ª da espera", "É a vez de João", "Nenhum motoqueiro livre", "Ver mais 2 corridas esperando")
+        naoMostra("Duda", "Enzo")
+        clicar("Ver livres (1)")
+        mostra("LIVRES, NA ORDEM")
+        clicar("Ver mais 2 corridas esperando")
+        mostra("Enzo", "5ª da espera", "Mostrar só as 3 primeiras")
+    }
+
+    @Test
+    fun `corrida sozinha nao ganha numero da espera`() {
+        val ana = corrida()
+        mostrar { BaseTela(ui = uiBase(precisando = listOf(ana), livres = listOf(joao), vezDe = mapOf(ana.id to joao)), toques = BaseToques()) }
+        mostra("Ana", "É a vez de João")
+        naoMostra("1ª da espera", "Ver livres (1)")
     }
 
     @Test
@@ -450,7 +488,7 @@ class BaseTelaTest : ClientesHarness() {
 
         mostra(
             "Hora marcada: Hoje às 17:30",
-            "Encomenda: Documento",
+            "📦 Encomenda: Documento",
             "Quem recebe: Lúcia",
             "Quem paga: quem manda",
             "Troco para R$ 50",

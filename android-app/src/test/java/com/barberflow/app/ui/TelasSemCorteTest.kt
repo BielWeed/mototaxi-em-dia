@@ -395,7 +395,7 @@ class TelasSemCorteTest : ShellHarness() {
         passo("base", null)
         passo("corrida esperando", null) { it.vai("Ana Paula") }
         passo("corrida combinar", null) { it.vai("Combinar valor") }
-        passo("corrida encomenda", null) { it.vai("Encomenda de Marcos Silva") }
+        passo("corrida encomenda", null) { it.vai("📦 Encomenda: Chave da oficina") }
         passo("nova corrida", null) { it.vai("+ Nova corrida") }
         passo("quem vai", null) { it.vai("Mandar outro") }
         passo("chegou", null) { it.vai("+ Chegou alguém") }
@@ -427,6 +427,7 @@ class TelasSemCorteTest : ShellHarness() {
             passo(linha, aba(MainTab.AJUSTES)) { it.vai(linha) }
         }
         passo("lugar", aba(MainTab.AJUSTES)) { it.vai("Bairros e preços"); it.vai("Jardim Independência") }
+        passo("preço normal", aba(MainTab.AJUSTES)) { it.vai("Bairros e preços"); it.vai("Preço normal da corrida") }
         passo("preço da noite", aba(MainTab.AJUSTES)) { it.vai("Bairros e preços"); it.vai("Preço da noite") }
         passo("turno", aba(MainTab.AJUSTES)) { it.vai("Horário da base"); it.vai("Segunda") }
         passo("turno madrugada", aba(MainTab.AJUSTES)) { it.vai("Horário da base"); it.vai("Sábado") }

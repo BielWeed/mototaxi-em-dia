@@ -31,8 +31,17 @@ quanto é). Ela continua mandando na fila. Venda única, sem servidor, sem IA. E
 6. Mensagem do número de um motoqueiro cadastrado: o robô fica calado.
 
 ## Preço
-Lista de bairros e lugares. Entre dois, vale o mais caro. Noite soma um valor fixo num horário. Fora da lista: atendente combina,
-e a corrida entra com "combinar valor". O preço fica congelado na confirmação. CONFIRMAR com uma base de verdade.
+A base cadastra um "preço normal da corrida" (Primeiros passos). Ele vale para todo bairro da cidade; a lista de bairros e lugares
+serve só para o que custa diferente. Entre dois lugares, vale o mais caro. Noite soma um valor fixo num horário. O preço fica
+congelado na confirmação. Pedido do Gabriel em 31/12/2026: a corrida já sai com preço. CONFIRMAR com uma base de verdade.
+
+O robô nunca inventa valor. A atendente combina quando:
+- a base ainda não cadastrou o preço normal (o aplicativo avisa na tela Base, e o passo fica em aberto);
+- a pessoa diz outra cidade (lista de municípios do IBGE, do estado e dos vizinhos, ou nome com a sigla do estado), roça, rodovia,
+  povoado ou viagem. "Boa Esperança" sozinho é nome de cidade: com a palavra "bairro", ou cadastrado na lista, é bairro;
+- o robô perguntou o bairro e a pessoa não soube dizer, ou o nome dito é quase igual ao de um lugar da lista (pode ter outro preço);
+- é espera e volta.
+Limite conhecido: povoado pequeno dito só pelo nome não está na lista do IBGE usada. A base cadastra com o preço dele.
 
 ## Abordagens de base de código
 - Adega Flow 0.4.62 (`4c9a9bc4`, no ar): ESCOLHIDA. Já tem endereço, bairro com taxa, pedido com estados, som de pedido novo,

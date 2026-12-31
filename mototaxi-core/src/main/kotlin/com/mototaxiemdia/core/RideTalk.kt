@@ -390,7 +390,7 @@ internal fun advanceOrder(
             reply = askPickupPrompt(draft, ctx, nameInHeader = nameJustSaved, prefix = prefix),
         )
     }
-    if (checkPickupArea && draft.pickupPlaceId.isBlank() && !isRuralPlace(draft.pickup)) {
+    if (checkPickupArea && needsArea(draft.pickup, draft.pickupPlaceId, ctx)) {
         return TalkTurn(
             state = state.copy(step = TalkStep.ASK_PICKUP_AREA, misses = 0),
             reply = askAreaPrompt(draft.pickup, prefix = prefix),
@@ -399,7 +399,7 @@ internal fun advanceOrder(
     if (draft.dropoff.isBlank()) {
         return TalkTurn(state = state.copy(step = TalkStep.ASK_DROPOFF, misses = 0), reply = askDropoffPrompt(draft, prefix))
     }
-    if (checkDropoffArea && draft.dropoffPlaceId.isBlank() && !draft.roundTrip && !isRuralPlace(draft.dropoff)) {
+    if (checkDropoffArea && !draft.roundTrip && needsArea(draft.dropoff, draft.dropoffPlaceId, ctx)) {
         return TalkTurn(
             state = state.copy(step = TalkStep.ASK_DROPOFF_AREA, misses = 0),
             reply = askAreaPrompt(draft.dropoff, prefix = prefix),
@@ -456,9 +456,9 @@ internal fun enterReview(
     val price = if (draft.roundTrip) {
         null
     } else {
-        val from = activePlaceById(draft.pickupPlaceId, activePlaces)
-        val to = activePlaceById(draft.dropoffPlaceId, activePlaces)
-        Prices.quote(from, to, priceAt, ctx.settings)
+        Prices.quoteAddresses(
+            draft.pickup, draft.pickupPlaceId, draft.dropoff, draft.dropoffPlaceId, priceAt, activePlaces, ctx.settings,
+        )
     }
     val orderKey = state.orderKey.ifBlank { ctx.newKey() }
     val next = state.copy(

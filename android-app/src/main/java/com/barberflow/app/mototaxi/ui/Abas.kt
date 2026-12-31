@@ -106,6 +106,7 @@ private fun toquesDaBase(moto: Moto, pilha: Pilha, onLigarAvisos: () -> Unit, on
     return BaseToques(
         onRobo = onRobo,
         onLigarAvisos = onLigarAvisos,
+        onFaltaPreco = { pilha.abrir(ROTA_PRECOS) },
         onVersaoNova = { moto.host.navigate(Destination.InstalacaoItem(InstallItem.ATUALIZACOES)) },
         onNovaCorrida = { pilha.abrir(rotaNovaCorrida()) },
         onAbrirCorrida = { pilha.abrir(rotaCorrida(it)) },
@@ -431,6 +432,7 @@ private fun telaDeAjuste(rota: String, moto: Moto, robot: RobotStatus?, pilha: P
             settings = settings,
             onSalvarLugar = { id, name, cents -> acoes.write(ROTA_PRECOS) { it.savePlace(id, name, cents) } },
             onTirarLugar = { id -> acoes.write(ROTA_PRECOS) { it.archivePlace(id) } },
+            onPrecoNormal = { cents -> acoes.write(ROTA_PRECOS) { store -> store.saveSettings { it.copy(normalPriceCents = cents) } } },
             onRegra = { rule -> acoes.write(ROTA_PRECOS) { store -> store.saveSettings { it.copy(priceRule = rule) } } },
             onNoite = { extra, start, end ->
                 acoes.write(ROTA_PRECOS) { store ->
@@ -461,7 +463,7 @@ internal fun passosFeitos(moto: Moto, robot: RobotStatus?): Set<Passo> = buildSe
     if (moto.settings.name.isNotBlank()) add(Passo.NOME)
     if (moto.hours.isNotEmpty()) add(Passo.HORARIO)
     if (moto.drivers.isNotEmpty()) add(Passo.MOTOQUEIROS)
-    if (moto.places.isNotEmpty()) add(Passo.PRECOS)
+    if (moto.settings.normalPriceCents > 0) add(Passo.PRECOS)
     if (robot?.isActive == true) add(Passo.ROBO)
 }
 

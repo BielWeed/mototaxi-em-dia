@@ -197,7 +197,7 @@ internal fun roundTripPrompt(dropoff: String): String =
     "⏳ *Com espera e volta, a atendente combina o valor.*\n${formatOptions(roundTripOptions(dropoff))}"
 
 internal fun priceAskPrompt(draft: RideDraft, ctx: TalkContext, prefix: String? = null): String {
-    val known = activePlaceById(draft.pickupPlaceId, ctx.places) ?: activePlaceById(draft.dropoffPlaceId, ctx.places)
+    val known = knownPricePlace(draft, ctx)
     val headline = if (known != null) {
         "Qual é o outro bairro além de ${known.name}?"
     } else {
@@ -453,8 +453,8 @@ internal fun screenPromptFor(state: TalkState, ctx: TalkContext, prefix: String?
 
         TalkStep.PRICE_ASK -> priceAskPrompt(state.draft, ctx, prefix) to emptyList()
         TalkStep.PRICE_SHOWN -> {
-            val from = activePlaceById(state.draft.pickupPlaceId, ctx.places)
-            val to = activePlaceById(state.draft.dropoffPlaceId, ctx.places)
+            val from = pricedPlace(state.draft.pickup, state.draft.pickupPlaceId, ctx.places, ctx.settings)
+            val to = pricedPlace(state.draft.dropoff, state.draft.dropoffPlaceId, ctx.places, ctx.settings)
             val base = if (from != null && to != null) {
                 priceShownPrompt(from, to, ctx, isOpen)
             } else {

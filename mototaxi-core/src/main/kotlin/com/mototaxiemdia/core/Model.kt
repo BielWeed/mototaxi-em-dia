@@ -94,4 +94,6 @@ data class BaseSettings(
     val dailyFeeCents: Long = 0,
     /** Minutos antes da hora marcada em que o celular toca. */
     val scheduledAlertMinutes: Int = 15,
+    /** Vale para qualquer bairro da cidade fora da lista. 0 = a base ainda não disse, e a atendente combina. */
+    val normalPriceCents: Long = 0,
 )

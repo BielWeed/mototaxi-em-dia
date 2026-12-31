@@ -940,4 +940,21 @@ class QueueRulesTest {
         assertTrue("Poucas ações bem-sucedidas no ensaio: $okCount", okCount > 300)
         assertTrue("Poucos desfazimentos bem-sucedidos no ensaio: $undoOkCount", undoOkCount > 25)
     }
+
+    @Test
+    fun `duas corridas esperando nunca recebem o mesmo motoqueiro`() {
+        val drivers = listOf(driver("d1", "João", place = 1), driver("d2", "Carlos", place = 2), driver("d3", "Pedro", place = 3))
+        // Fora de ordem de propósito: quem manda é a hora do pedido e, no empate, o número.
+        val rides = listOf(ride("r3", 16), ride("r1", 14), ride("r2", 15), ride("r4", 17), ride("q", 13, status = RideStatus.QUOTE), ride("x", 12, cancelAskedAt = 9L))
+        val s = BaseSnapshot(rides, drivers)
+        assertEquals(mapOf("r1" to "d1", "r2" to "d2", "r3" to "d3", "r4" to null), QueueRules.turns(s).mapValues { it.value?.id })
+
+        // João já separado para a 3ª: sai da conta, e a 3ª também.
+        val held = requireOk(QueueRules.askDriver(s, "r3", "d1", now = 1000L)).snapshot
+        assertEquals(mapOf("r1" to "d2", "r2" to "d3", "r4" to null), QueueRules.turns(held).mapValues { it.value?.id })
+
+        // A 2ª com o 2º da fila está na vez; a 2ª com o 3º não está.
+        assertFalse(requireOk(QueueRules.called(s, "r2", "d2", now = 1000L)).snapshot.rides.first { it.id == "r2" }.outOfTurn)
+        assertTrue(requireOk(QueueRules.called(s, "r2", "d3", now = 1000L)).snapshot.rides.first { it.id == "r2" }.outOfTurn)
+    }
 }

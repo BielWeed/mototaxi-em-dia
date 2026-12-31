@@ -1773,6 +1773,8 @@ class LocalDataTransfer internal constructor(
         var dailyFeeCents: Long? = null
         var scheduledAlertMinutes: Int? = null
         var nextRideNumber: Int? = null
+        // Cópia feita antes de existir o preço normal: fica "não cadastrado", nunca um valor inventado.
+        var normalPriceCents = 0L
         while (stream.hasNext()) {
             when (stream.nextName()) {
                 "singleton" -> singleton = readStrictInt(stream, "singleton")
@@ -1788,6 +1790,7 @@ class LocalDataTransfer internal constructor(
                 "dailyFeeCents" -> dailyFeeCents = readNonNegativeMoney(stream, "dailyFeeCents")
                 "scheduledAlertMinutes" -> scheduledAlertMinutes = readStrictInt(stream, "scheduledAlertMinutes")
                 "nextRideNumber" -> nextRideNumber = readStrictInt(stream, "nextRideNumber")
+                "normalPriceCents" -> normalPriceCents = readNonNegativeMoney(stream, "normalPriceCents")
                 else -> stream.skipValue()
             }
         }
@@ -1815,6 +1818,7 @@ class LocalDataTransfer internal constructor(
             dailyFeeCents = requireField(dailyFeeCents, "dailyFeeCents"),
             scheduledAlertMinutes = resolvedAlertMinutes,
             nextRideNumber = resolvedNextRideNumber,
+            normalPriceCents = normalPriceCents,
         )
     }
 

@@ -7,6 +7,19 @@ object QueueRules {
     fun turnDriver(s: BaseSnapshot, rideId: String): Driver? =
         s.atBaseOrdered().firstOrNull { driver -> s.holdingRide(driver.id, excludingRideId = rideId) == null }
 
+    /**
+     * Quem vai em cada corrida que espera sem motoqueiro separado, pela ordem da espera: a 1ª fica com o primeiro da fila, a 2ª com
+     * o segundo. Nunca o mesmo motoqueiro em duas; null = não sobrou motoqueiro livre.
+     */
+    fun turns(s: BaseSnapshot): Map<String, Driver?> {
+        val free = s.atBaseOrdered().filter { s.holdingRide(it.id, excludingRideId = "") == null }
+        return s.rides
+            .filter { it.status == RideStatus.WAITING && it.heldDriverId == null && it.cancelAskedAt == null }
+            .sortedWith(compareBy({ it.createdAt }, { it.number }))
+            .mapIndexed { i, ride -> ride.id to free.getOrNull(i) }
+            .toMap()
+    }
+
     /** Abriu o WhatsApp do motoqueiro: segura para a corrida (heldDriverId, askedAt). Ele continua no lugar dele. undo = null. */
     fun askDriver(s: BaseSnapshot, rideId: String, driverId: String, now: Long): QueueResult {
         val ride = s.rides.firstOrNull { it.id == rideId } ?: return QueueResult.Refused("Corrida não encontrada.")
@@ -87,7 +100,8 @@ object QueueRules {
 
         val ordered = s.atBaseOrdered()
         val placeBefore = ordered.indexOfFirst { it.id == driverId } + 1
-        val outOfTurn = turnDriver(s, rideId)?.id != driverId
+        // Mandar a 2ª corrida com o 2º da fila, enquanto o 1º é da 1ª corrida, não é fora da vez.
+        val outOfTurn = turnDriver(s, rideId)?.id != driverId && turns(s)[rideId]?.id != driverId
         val remaining = ordered.filter { it.id != driverId }
         val updatedDriver = driver.copy(state = DriverState.ON_ROAD, place = null, since = now)
         val updatedRide = ride.copy(

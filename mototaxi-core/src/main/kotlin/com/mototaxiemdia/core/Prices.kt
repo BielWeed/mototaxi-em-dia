@@ -25,4 +25,20 @@ object Prices {
         val extra = if (isNight(at, settings)) settings.nightExtraCents.coerceAtLeast(0L) else 0L
         return base + extra
     }
+
+    /** Preço entre dois endereços escritos; null = a atendente combina (ver [pricedPlace]). */
+    fun quoteAddresses(
+        pickup: String,
+        pickupPlaceId: String,
+        dropoff: String,
+        dropoffPlaceId: String,
+        at: Long,
+        places: List<Place>,
+        settings: BaseSettings,
+    ): Long? = quote(
+        pricedPlace(pickup, pickupPlaceId, places, settings),
+        pricedPlace(dropoff, dropoffPlaceId, places, settings),
+        at,
+        settings,
+    )
 }

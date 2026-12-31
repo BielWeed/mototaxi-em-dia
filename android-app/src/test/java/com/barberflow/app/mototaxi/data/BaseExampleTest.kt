@@ -76,7 +76,7 @@ class BaseExampleTest {
         clock = at(today.minusDays(1), 6, 0)
         db.dao().saveSettings(BotSettingsEntity(paused = true))
         store.saveSettings {
-            it.copy(name = "Mototáxi Central", city = "Monte Carmelo, MG", nightExtraCents = 300, dailyFeeCents = 1_500)
+            it.copy(name = "Mototáxi Central", city = "Monte Carmelo, MG", nightExtraCents = 300, dailyFeeCents = 1_500, normalPriceCents = 800)
         }
         store.saveHours((1..7).map { DayHours(it, open = true, openMinute = if (pedido == null) 6 * 60 else 0, closeMinute = if (pedido == null) 23 * 60 else 24 * 60) })
         db.base().savePlaces(

@@ -386,7 +386,9 @@ object RideUnderstanding {
         val numIdx = findStreetNumberIndex(spans)
         val placeMatch = findTailPlace(cleaned, spans, numIdx, places)
         val formatted = formatWords(cleaned, numIdx, placeMatch)
-        return FoundPlace(formatted, placeMatch?.second)
+        // "bairro santa rita, rua das flores 80": o bairro veio antes da rua.
+        val place = placeMatch?.second ?: areaSaidIn(cleaned, "")?.let { findUniquePlace(it, places) }
+        return FoundPlace(formatted, place)
     }
 
     /** A mesma frase sem a hora marcada: "rua goias 120 centro, as 17:30" -> "rua goias 120 centro". */

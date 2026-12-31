@@ -107,6 +107,8 @@ data class BaseSettingsEntity(
     val scheduledAlertMinutes: Int,
     /** Número da próxima corrida; só sobe, para um número nunca servir a duas corridas. */
     @ColumnInfo(defaultValue = "1") val nextRideNumber: Int = 1,
+    /** Desde o banco 2. 0 = a base ainda não disse o preço normal da corrida. */
+    @ColumnInfo(defaultValue = "0") val normalPriceCents: Long = 0,
 )
 
 private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T = enumValues<T>().firstOrNull { it.name == name } ?: fallback
@@ -145,9 +147,10 @@ internal fun BaseSettingsEntity.toSettings() = BaseSettings(
     name = name, city = city, acceptsParcels = acceptsParcels, acceptsCash = acceptsCash, acceptsPix = acceptsPix,
     priceRule = enumOr(priceRule, PriceRule.HIGHEST), nightExtraCents = nightExtraCents, nightStartMinute = nightStartMinute,
     nightEndMinute = nightEndMinute, dailyFeeCents = dailyFeeCents, scheduledAlertMinutes = scheduledAlertMinutes,
+    normalPriceCents = normalPriceCents,
 )
 
 internal fun BaseSettings.toEntity(nextRideNumber: Int) = BaseSettingsEntity(
     1, name, city, acceptsParcels, acceptsCash, acceptsPix, priceRule.name, nightExtraCents, nightStartMinute,
-    nightEndMinute, dailyFeeCents, scheduledAlertMinutes, nextRideNumber,
+    nightEndMinute, dailyFeeCents, scheduledAlertMinutes, nextRideNumber, normalPriceCents,
 )

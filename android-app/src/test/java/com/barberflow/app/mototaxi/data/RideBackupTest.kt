@@ -729,6 +729,7 @@ class RideBackupTest {
                 buildBackupJson(rides = listOf(rideJson("r-1", number = 1, changeForCents = -50L))),
                 buildBackupJson(baseSettings = listOf(baseSettingsJson(nightExtraCents = -1L))),
                 buildBackupJson(baseSettings = listOf(baseSettingsJson(dailyFeeCents = -1L))),
+                buildBackupJson(baseSettings = listOf(baseSettingsJson().put("normalPriceCents", -1L))),
                 buildBackupJson(drivers = listOf(driver), feePayments = listOf(feeJson("d-1", "2026-12-30", cents = -10L))),
             )
             for (json in cases) {

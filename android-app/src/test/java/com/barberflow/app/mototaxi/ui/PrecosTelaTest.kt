@@ -24,6 +24,48 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
     )
 
     @Test
+    fun `preco normal que falta aparece em vermelho e e salvo em centavos`() {
+        val saved = mutableListOf<Long>()
+        show {
+            PrecosTela(
+                places = places,
+                settings = defaultSettings,
+                onSalvarLugar = { _, _, _ -> },
+                onTirarLugar = {},
+                onPrecoNormal = { saved += it },
+                onRegra = {},
+                onNoite = { _, _, _ -> },
+                onVoltar = {},
+            )
+        }
+        shows("Preço normal da corrida", "Falta colocar", "Sem ele o robô não diz o valor para bairro fora da lista.")
+        click("Preço normal da corrida")
+        typeInto("Preço", "0")
+        click("Salvar")
+        shows("Digite um valor maior que zero.")
+        typeInto("Preço", "9,50")
+        click("Salvar")
+        assertEquals(listOf(950L), saved)
+    }
+
+    @Test
+    fun `preco normal cadastrado aparece e explica onde vale`() {
+        show {
+            PrecosTela(
+                places = places,
+                settings = defaultSettings.copy(normalPriceCents = 900L),
+                onSalvarLugar = { _, _, _ -> },
+                onTirarLugar = {},
+                onPrecoNormal = {},
+                onRegra = {},
+                onNoite = { _, _, _ -> },
+                onVoltar = {},
+            )
+        }
+        shows("R$ 9", "Vale para todo bairro da cidade que não está na lista abaixo.", "Outra cidade, roça ou viagem", "A atendente combina o valor")
+    }
+
+    @Test
     fun `lista mostra lugares com preco regra atual e resumo da noite`() {
         show {
             PrecosTela(
@@ -31,6 +73,7 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
                 settings = defaultSettings,
                 onSalvarLugar = { _, _, _ -> },
                 onTirarLugar = {},
+                onPrecoNormal = {},
                 onRegra = {},
                 onNoite = { _, _, _ -> },
                 onVoltar = {},
@@ -59,6 +102,7 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
                 settings = defaultSettings,
                 onSalvarLugar = { _, _, _ -> },
                 onTirarLugar = {},
+                onPrecoNormal = {},
                 onRegra = { rules += it },
                 onNoite = { _, _, _ -> },
                 onVoltar = {},
@@ -79,6 +123,7 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
                 settings = defaultSettings,
                 onSalvarLugar = { id, nome, cents -> saved += Triple(id, nome, cents) },
                 onTirarLugar = {},
+                onPrecoNormal = {},
                 onRegra = {},
                 onNoite = { _, _, _ -> },
                 onVoltar = {},
@@ -113,6 +158,7 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
                 settings = defaultSettings,
                 onSalvarLugar = { id, nome, cents -> saved += Triple(id, nome, cents) },
                 onTirarLugar = {},
+                onPrecoNormal = {},
                 onRegra = {},
                 onNoite = { _, _, _ -> },
                 onVoltar = {},
@@ -141,6 +187,7 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
                 settings = defaultSettings,
                 onSalvarLugar = { id, nome, cents -> saved += Triple(id, nome, cents) },
                 onTirarLugar = {},
+                onPrecoNormal = {},
                 onRegra = {},
                 onNoite = { _, _, _ -> },
                 onVoltar = {},
@@ -166,6 +213,7 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
                 settings = defaultSettings,
                 onSalvarLugar = { id, nome, cents -> saved += Triple(id, nome, cents) },
                 onTirarLugar = { removed += it },
+                onPrecoNormal = {},
                 onRegra = {},
                 onNoite = { _, _, _ -> },
                 onVoltar = {},
@@ -191,6 +239,7 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
                 settings = defaultSettings,
                 onSalvarLugar = { _, _, _ -> },
                 onTirarLugar = {},
+                onPrecoNormal = {},
                 onRegra = {},
                 onNoite = { extra, start, end -> nightCalls += Triple(extra, start, end) },
                 onVoltar = {},
@@ -219,6 +268,7 @@ internal class PrecosTelaTest : MototaxiUiTestBase() {
                 settings = defaultSettings,
                 onSalvarLugar = { id, nome, cents -> saved += Triple(id, nome, cents) },
                 onTirarLugar = {},
+                onPrecoNormal = {},
                 onRegra = {},
                 onNoite = { _, _, _ -> },
                 onVoltar = {},
