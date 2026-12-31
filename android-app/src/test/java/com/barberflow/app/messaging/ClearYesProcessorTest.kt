@@ -195,6 +195,22 @@ class ClearYesProcessorTest : OwnerNoticeHarness() {
         }
     }
 
+    /** Relógio da base adiantado, o segundo "1" escrito 5 s depois mas entregue logo que o resumo voltou: ainda não foi lido. */
+    @Test
+    fun `an answer delivered right after the summary came back does not confirm`() = runBlocking<Unit> {
+        say("Oi")
+        toReview()
+        t += 60_000L
+        val seen = mutableListOf(msg(CHANGE, t))
+        processor(now = { t + 90_000L }).process(batch(chat, *seen.toTypedArray()))
+        seen += msg("1", t + 1_000L)
+        processor(now = { t + 100_000L }).process(batch(chat, *seen.toTypedArray()))
+        seen += msg("1", t + 6_000L)
+        processor(now = { t + 101_000L }).process(batch(chat, *seen.toTypedArray()))
+        assertEquals(0, orders())
+        assertTrue(last(), "onfira a corrida" in last())
+    }
+
     /** "2" (mudar) engolido com a resposta ao áudio ainda na fila: o "ok" seguinte não grava a corrida sem a mudança. */
     @Test
     fun `asking to change right after an audio is not confirmed over by the next ok`() = runBlocking<Unit> {

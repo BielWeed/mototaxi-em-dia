@@ -494,6 +494,8 @@ internal fun ClientesTela(
     val roboEstado = remember(robot, modelo.atendendoAgora) { roboGeralEstado(robot, modelo.atendendoAgora) }
     // O mesmo estado do cartão do topo manda no texto da ficha e da aba vazia: os três nunca se contradizem.
     val roboAgora = roboEstado.agora()
+    // Sem as conversas lidas ainda não se sabe quem pediu atendimento: nem a página nem a ficha podem dizer que o robô responde.
+    val roboComConversas = if (roboAgora == RoboAgora.RESPONDE && !data.conversationsLoaded && !data.conversationsFailed) RoboAgora.CONFERINDO else roboAgora
 
     fun alternarRobo(ligar: Boolean) {
         // A mesma porta da Instalação (messaging/RobotToggle.kt); o estado novo chega sozinho pelo rememberRobotStatus.
@@ -592,9 +594,8 @@ internal fun ClientesTela(
         val abrirPessoa: (ClienteLinhaModelo) -> Unit = { linha -> if (!isBusyNow()) detalheChave = linha.chave }
         if (paginaAberta) PessoasSemCadastroPagina(
             linhas = if (semCadastroCarregando) emptyList() else modelo.queEscreveram,
-            // Sem as conversas lidas ainda não se sabe quem pediu atendimento: a frase não pode dizer que o robô responde todas.
             // Se a leitura falhou, cada pessoa já vem "não conferida" e a página usa a frase neutra.
-            robo = if (roboAgora == RoboAgora.RESPONDE && !data.conversationsLoaded && !data.conversationsFailed) RoboAgora.CONFERINDO else roboAgora,
+            robo = roboComConversas,
             carregando = semCadastroCarregando,
             ocupado = hostOrExecBusy,
             onVoltar = {
@@ -884,7 +885,7 @@ internal fun ClientesTela(
 
     if (detalheChave != null && linhaDoDetalhe != null) {
         val linha = linhaDoDetalhe
-        val detalhe = remember(linha, data.clients, data.messagingBindings, data.conversations, nowEpochMs, roboAgora, conversasLidas, nomesDosBairros) {
+        val detalhe = remember(linha, data.clients, data.messagingBindings, data.conversations, nowEpochMs, roboComConversas, conversasLidas, nomesDosBairros) {
             montarDetalhe(
                 linha = linha,
                 clients = data.clients,
@@ -892,7 +893,7 @@ internal fun ClientesTela(
                 sessions = data.conversations,
                 now = nowEpochMs,
                 zone = data.zone,
-                robo = roboAgora,
+                robo = roboComConversas,
                 conversasLidas = conversasLidas,
                 nomesDosBairros = nomesDosBairros,
             )

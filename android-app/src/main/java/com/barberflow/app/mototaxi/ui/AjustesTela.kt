@@ -90,7 +90,7 @@ fun AjustesTela(
             .fillMaxSize()
             .background(MotoCores.Fundo),
     ) {
-        CabecalhoDeAba("Ajustes", null, {})
+        CabecalhoDeAba("Ajustes", null, {}, Modifier.padding(horizontal = 24.dp))
         Column(
             modifier = Modifier
                 .weight(1f)

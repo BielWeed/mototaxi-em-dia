@@ -78,7 +78,7 @@ class ShellScreensTest : ShellHarness() {
     @Test fun `each tab opens its own screen with the bottom bar`() {
         cadastrarBasePronta()
         val expected = mapOf(
-            MainTab.BASE to "LIVRES, NA ORDEM",
+            MainTab.BASE to "PRECISANDO DE MOTO",
             MainTab.CORRIDAS to "HOJE, POR MOTOQUEIRO",
             MainTab.PASSAGEIROS to "Nenhum passageiro cadastrado ainda.",
             MainTab.AJUSTES to "Mais ajustes",

@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import com.barberflow.app.clientesconversas.ClientesTextos
 import com.barberflow.app.data.ConversationSessionEntity
 import kotlinx.coroutines.runBlocking
@@ -194,6 +195,22 @@ class PessoasSemCadastroTest : ClientesTelaHarness() {
         dados = lerDados()
         settle()
         mostra(ClientesTextos.SEM_CADASTRO_RESPONDE)
+    }
+
+    @Test
+    fun `a person opened before the conversations are read shows checking and never a failure`() {
+        semear(listOf(andre), listOf(conversaAndre, ana))
+        abrirTela()
+        abrirSemCadastro()
+        dados = lerDados().copy(conversationsLoaded = false, conversations = emptyList())
+        settle()
+        val linha = allNodes().first { no ->
+            no.config.getOrNull(SemanticsActions.OnClick) != null &&
+                no.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Ana Paula, ") }
+        }
+        tocar(linha, "Ana Paula")
+        mostra(ClientesTextos.STATUS_CONFERINDO_TITULO)
+        naoMostra(ClientesTextos.STATUS_NAO_CONFERIDO_TITULO)
     }
 
     @Test

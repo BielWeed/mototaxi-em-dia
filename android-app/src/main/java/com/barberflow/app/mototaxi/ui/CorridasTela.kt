@@ -74,7 +74,7 @@ fun CorridasTela(
             .fillMaxSize()
             .background(MotoCores.Fundo),
     ) {
-        CabecalhoDeAba("Corridas", null, {})
+        CabecalhoDeAba("Corridas", null, {}, Modifier.padding(horizontal = 24.dp))
         LazyColumn(
             modifier = Modifier
                 .weight(1f)

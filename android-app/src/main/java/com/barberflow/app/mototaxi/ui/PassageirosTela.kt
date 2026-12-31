@@ -111,7 +111,7 @@ fun PassageirosTela(
             .fillMaxSize()
             .background(MotoCores.Fundo),
     ) {
-        CabecalhoDeAba("Passageiros", "+ Nova corrida", onNovaCorrida)
+        CabecalhoDeAba("Passageiros", "+ Nova corrida", onNovaCorrida, Modifier.padding(horizontal = 24.dp))
         LazyColumn(
             modifier = Modifier
                 .weight(1f)

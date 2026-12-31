@@ -379,9 +379,12 @@ private fun status(estado: ConversaEstado, naoECliente: Boolean, primeiroNome: S
                 if (faltaPasso || robo == RoboAgora.DESLIGADO) ClientesTextos.STATUS_AINDA_NAO_PARADO_TEXTO else ClientesTextos.STATUS_AINDA_NAO_TEXTO,
                 null,
             )
-        ConversaEstado.NaoConferido -> StatusDetalhe(
-            null, PontoStatus.CLARO, ClientesTextos.STATUS_NAO_CONFERIDO_TITULO, ClientesTextos.STATUS_NAO_CONFERIDO_TEXTO, null,
-        )
+        // Ainda lendo não é falha: "tente de novo" só depois de não ter conseguido.
+        ConversaEstado.NaoConferido -> if (robo == RoboAgora.CONFERINDO) {
+            StatusDetalhe(null, PontoStatus.CLARO, ClientesTextos.STATUS_CONFERINDO_TITULO, ClientesTextos.STATUS_CONFERINDO_TEXTO, null)
+        } else {
+            StatusDetalhe(null, PontoStatus.CLARO, ClientesTextos.STATUS_NAO_CONFERIDO_TITULO, ClientesTextos.STATUS_NAO_CONFERIDO_TEXTO, null)
+        }
         // Parado ou desligado já saiu acima. Aqui ele responde, ou o app ainda não sabe.
         ConversaEstado.RoboResponde -> if (robo == RoboAgora.CONFERINDO) {
             StatusDetalhe(null, PontoStatus.CLARO, ClientesTextos.STATUS_CONFERINDO_TITULO, ClientesTextos.STATUS_CONFERINDO_TEXTO, null)

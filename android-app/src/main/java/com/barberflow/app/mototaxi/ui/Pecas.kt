@@ -45,9 +45,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -490,10 +493,37 @@ internal fun Campo(
     umaLinha: Boolean = true,
     enabled: Boolean = true,
 ) {
+    // O rótulo que flutua na borda só tem lugar para uma linha: com a letra grande ele invadiria o que está acima. Aí ele fica por cima do campo.
+    val estiloFlutuante = MaterialTheme.typography.bodySmall
+    val larguraDoRotulo = rememberTextMeasurer().measure(rotulo, estiloFlutuante, softWrap = false, maxLines = 1).size.width
+    val cabeNaBorda = with(LocalDensity.current) { larguraDoRotulo.toDp() } <= (LocalConfiguration.current.screenWidthDp - 80).dp
+    if (!cabeNaBorda) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(rotulo, style = estiloFlutuante, color = MotoCores.Cinza, modifier = Modifier.clearAndSetSemantics {})
+            CampoDesenhado(null, valor, onMudar, ajuda, erro, teclado, Modifier.semantics { contentDescription = rotulo }, dica, umaLinha, enabled)
+        }
+    } else {
+        CampoDesenhado(rotulo, valor, onMudar, ajuda, erro, teclado, modifier, dica, umaLinha, enabled)
+    }
+}
+
+@Composable
+private fun CampoDesenhado(
+    rotulo: String?,
+    valor: String,
+    onMudar: (String) -> Unit,
+    ajuda: String?,
+    erro: String?,
+    teclado: KeyboardOptions,
+    modifier: Modifier,
+    dica: String?,
+    umaLinha: Boolean,
+    enabled: Boolean,
+) {
     OutlinedTextField(
         value = valor,
         onValueChange = onMudar,
-        label = { Text(rotulo) },
+        label = rotulo?.let { { Text(it) } },
         placeholder = dica?.let { { Text(it, color = MotoCores.Dica) } },
         isError = !erro.isNullOrBlank(),
         supportingText = when {
