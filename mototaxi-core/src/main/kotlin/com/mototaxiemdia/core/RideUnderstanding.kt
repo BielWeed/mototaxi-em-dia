@@ -224,11 +224,30 @@ private val EXPLICIT_ORIGIN_DEST_SOFT = Regex(
     "(?:^|[,.!?\\s])(?:saindo\\s+)?(?:de|do|da)\\s+(.+?)\\s+(?:no|na)\\s+([^!?\\n]+)",
 )
 
+/** "quero ir pra boa vista saindo da casa da maria no centro": o destino veio antes e tudo o que segue é a busca. */
+private val THEN_LEAVING_FROM = Regex(
+    "(?:\\s*,\\s*|\\s+)(?:e\\s+|mas\\s+)?(?:eu\\s+)?(?:vou\\s+)?(?:saindo|sair|saio|partindo|to|estou)\\s+(?:(?:aqui|agora|hoje|cedo|ja)\\s+)*(?:de|do|da|dos|das|no|na|nos|nas|em)\\s+([^!?\\n]+)$",
+)
+private val STOP_ON_THE_WAY = Regex("\\b(?:passando|passar|passa|parando|parar|depois)\\b")
+private val LEAVING = Regex("\\s*,?\\s+(?:e\\s+)?(?:eu\\s+)?(?:vou\\s+)?(?:saindo|saio|partindo)\\b")
+private val GOING_TO = Regex("\\b(?:ir|vou|indo|leva|levar|corrida|moto|mototaxi)\\b")
+
+/** "quero uma moto na rua goias 120, bairro vila nova, para a rodoviaria": a moto é pedida no lugar da busca. */
+private val BIKE_AT = Regex(
+    "\\b(?<!tem\\s)(?:motos?|mototaxis?|moto\\s+taxis?|motoqueiro)\\s+(?:(?:urgente|agora|hoje|rapido|por\\s+favor|aqui|ai)[\\s,]+)*(?:na|no|em)\\s+([^!?\\n]+)$",
+)
+private val THEN_TO = Regex(
+    "(?:\\s*,\\s*|\\s+)(?:e\\s+)?(?:(?:me\\s+)?(?:leva|levar)\\s+|(?:quero\\s+|preciso\\s+)?ir\\s+|vou\\s+|indo\\s+)?(?:para|pra|pro|ate|ao)\\s+(?:ir\\s+(?:no|na|em|pra|pro|para)\\s+)?" +
+        "|(?:\\s*,\\s*|\\s+)(?:e\\s+)?(?:me\\s+leva|(?:quero\\s+|preciso\\s+)?ir|vou)\\s+(?:no|na|em)\\s+",
+)
+
 /** Depois destas palavras, "do centro no hospital" é mesmo origem e destino. */
 private val BEFORE_ORIGIN = setOf(
     "moto", "motos", "mototaxi", "corrida", "uma", "um", "quero", "queria", "preciso", "vou", "ir", "indo", "sair", "sai", "saio", "saindo", "sou", "to", "estou", "e", "agora",
     "quanto", "custa", "fica", "cobra", "cobram", "preco", "valor", "taxa", "favor", "oi", "ola", "dia", "tarde", "noite",
 )
+
+private val TOWARDS = setOf("a", "em", "pra", "para", "pro", "ate", "no", "na", "la")
 
 private val STREET_THEN_DEST = Regex(
     "\\b((?:rua|r\\.?|av\\.?|avenida|travessa|tv\\.?|alameda|praca|estrada|rodovia|beco|viela)\\s+[^,.!?\\n]+?)" +
@@ -615,6 +634,7 @@ object RideUnderstanding {
         places: List<Place>,
         pickupIsHome: Boolean,
     ): Pair<FoundPlace?, FoundPlace?> {
+        leavingFrom(normalizedText(rawText), places)?.let { return it }
         val stripped = stripCommandNoise(rawText)
         if (stripped.isEmpty()) return null to null
         val norm = normalizedText(stripped)
@@ -658,6 +678,8 @@ object RideUnderstanding {
             }
         }
 
+        bikeAt(normalizedText(rawText), places)?.let { return it }
+
         // 4. Origem explícita sem destino ("me busca na rua goias 120 centro", "to na frente da padaria do ze").
         if (!pickupIsHome) {
             EXPLICIT_PICKUP_ONLY.find(plain)?.let { m ->
@@ -676,7 +698,9 @@ object RideUnderstanding {
         // 5. Sem certeza de origem: devolve só dropoff se houver "para/pra/pro/ir no/ate".
         for (m in DEST_ONLY_REGEX.findAll(plain)) {
             val dRange = m.groups[1]?.range ?: continue
-            val rawDest = norm.slice(dRange.first, dRange.last + 1)
+            // "boa vista saindo agora": o que vem depois de "saindo" não é o destino.
+            val end = LEAVING.find(plain.substring(dRange.first, dRange.last + 1))?.let { dRange.first + it.range.first } ?: (dRange.last + 1)
+            val rawDest = norm.slice(dRange.first, end)
             val d = parsePlaceCandidate(rawDest, places)
             if (d != null) return null to d
         }
@@ -696,14 +720,49 @@ object RideUnderstanding {
         if (said.isEmpty()) return true
         if ((1..minOf(4, said.size)).any { Municipios.perto((said.takeLast(it) + words.last() + from3).joinToString(" "), null) }) return false
         // "uberlândia perto da rodoviária no centro", "uberlândia saindo do hospital no centro": o que veio antes é parte do destino.
-        if (startsWithPlaceName(said.last()) || said.any { isRuralPlace(it) || it in REFERENCES } || namesCity(said)) return false
+        if (startsWithPlaceName(said.last()) || said.any(::isRuralPlace) || said.takeLast(2).any { it in REFERENCES } || namesCity(before)) return false
         val clear = from?.place != null || from3.firstOrNull() in STREET_TYPES || areaSaidIn(rawFrom, "") != null
         return clear || said.last() in BEFORE_ORIGIN
     }
 
-    private fun namesCity(words: List<String>): Boolean = (1..minOf(5, words.size)).any { size ->
-        words.windowed(size).any { it.none(BEFORE_ORIGIN::contains) && Municipios.pertoComErro(it.joinToString(" "), null) }
-    } || words.any { it in CITY_NICKNAMES }
+    /** Cidade no começo do trecho ou depois de "em", "pra": "levar flores" não é; "mariana" é nome de gente. */
+    private fun namesCity(before: String): Boolean {
+        val clauses = before.split(*CLAUSE_BREAKS.toCharArray()).map(::splitWords).filter { it.isNotEmpty() }
+        return clauses.any { words ->
+            words.indices.filter { it == 0 || words[it - 1] in TOWARDS }.any { start ->
+                (1..minOf(5, words.size - start)).any { size ->
+                    val name = words.subList(start, start + size)
+                    !name.all(PERSON_NAMES::contains) && (name.joinToString(" ") in CITY_NICKNAMES || Municipios.pertoComErro(name.joinToString(" "), null))
+                }
+            }
+        }
+    }
+
+    private fun leavingFrom(norm: NormalizedText, places: List<Place>): Pair<FoundPlace?, FoundPlace?>? {
+        val leaving = THEN_LEAVING_FROM.find(norm.plain) ?: return null
+        val said = norm.plain.substring(0, leaving.range.first)
+        val origin = leaving.groups[1]!!.range
+        if (!GOING_TO.containsMatchIn(said) || THEN_TO.containsMatchIn(leaving.groupValues[1])) return null
+        val to = DEST_ONLY_REGEX.find(said)?.groups?.get(1)?.range ?: return null
+        val dropoff = parsePlaceCandidate(norm.slice(to.first, to.last + 1), places) ?: return null
+        // Com parada no caminho, o destino continua o que foi dito e a busca é perguntada.
+        if (STOP_ON_THE_WAY.containsMatchIn(leaving.groupValues[1])) return null to dropoff
+        val pickup = parsePlaceCandidate(norm.slice(origin.first, origin.last + 1), places)?.takeIf(::isClearPlace) ?: return null
+        return pickup to dropoff
+    }
+
+    private fun bikeAt(norm: NormalizedText, places: List<Place>): Pair<FoundPlace?, FoundPlace?>? {
+        val at = BIKE_AT.find(norm.plain)?.groups?.get(1)?.range ?: return null
+        val to = THEN_TO.find(norm.plain, at.first)
+        val pickup = parsePlaceCandidate(norm.slice(at.first, to?.range?.first ?: (at.last + 1)), places)?.takeIf(::isClearPlace) ?: return null
+        // "Quero uma moto no centro", sem destino, pode ser a busca ou o destino: continua perguntando.
+        if (to == null && pickup.place?.name.equals(pickup.text, ignoreCase = true)) return null
+        return pickup to to?.let { parsePlaceCandidate(norm.slice(it.range.last + 1, at.last + 1), places) }
+    }
+
+    /** Lugar da lista, rua, bairro dito ou estabelecimento. "No momento", "na hora" e "em dinheiro" não são. */
+    private fun isClearPlace(found: FoundPlace): Boolean =
+        found.place != null || splitWords(found.text).firstOrNull() in STREET_TYPES || startsWithPlaceName(found.text) || areaSaidIn(found.text, "") != null
 
     private fun looksLikeCommandBeforeOrigin(plain: String, matchStart: Int, rawFrom: String): Boolean {
         val fromWords = splitWords(rawFrom)

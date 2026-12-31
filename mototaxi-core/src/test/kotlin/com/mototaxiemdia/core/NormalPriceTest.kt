@@ -421,6 +421,76 @@ class NormalPriceTest {
         assertEquals("$street", TalkStep.ASK_DROPOFF_AREA, street.step)
     }
 
+    private fun first(text: String) = talk.handle(TalkState(), TalkInput(text), ctx()).state
+
+    @Test
+    fun `moto pedida num endereco guarda a busca`() {
+        for (text in listOf(
+            "quero uma moto na Rua B 10, bairro Vila Nova, para a Rodoviária", "preciso de uma moto na rua b 10, bairro vila nova, pra rodoviaria",
+            "manda uma moto na rua b 10, vila nova, quero ir na rodoviaria", "manda uma moto urgente aqui na rua b 10, bairro vila nova pra rodoviaria",
+            "quero um mototaxi na rua b 10 bairro vila nova, vou pra rodoviaria",
+        )) {
+            val state = first(text)
+            assertEquals("'$text' $state", 1000L, state.shownPriceCents)
+            assertTrue("'$text' ${state.draft}", state.draft.pickup.startsWith("Rua B, 10") && state.draft.pickup.endsWith("Vila Nova"))
+        }
+        for (text in listOf("quero uma moto na rua b 10, bairro vila nova", "manda uma moto na rua b 10 centro", "quero uma moto na padaria do ze, centro")) {
+            val state = first(text)
+            assertEquals("'$text' $state", TalkStep.ASK_DROPOFF, state.step)
+            assertTrue("'$text' ${state.draft}", state.draft.pickup.isNotBlank() && state.draft.dropoff.isBlank())
+        }
+        assertEquals(1500L, first("preciso de uma moto no centro, vou pra boa vista").shownPriceCents)
+        assertEquals("", first("quero uma moto no centro").draft.pickup)
+        for (text in listOf("quero uma moto no momento", "quero uma moto na hora", "preciso de uma moto em dinheiro")) assertEquals("'$text'", "", first(text).draft.pickup)
+        assertAttendant(listOf("quero uma moto na fazenda do joao pra boa vista", "sitio do joao").fold(TalkState()) { s, t -> talk.handle(s, TalkInput(t), ctx()).state }, "fazenda")
+    }
+
+    @Test
+    fun `destino dito antes de saindo de`() {
+        for ((text, price) in listOf(
+            "quero ir pra boa vista saindo da rua b 45 no centro" to 1500L, "quero ir pra boa vista saindo do centro" to 1500L,
+            "quero ir pra boa vista, saindo do centro" to 1500L, "vou pro centro, estou na boa vista" to 1500L, "me leva na boa vista, to no centro" to 1500L,
+            "quero uma moto pra boa vista saindo do bairro vila nova" to 1500L, "quero ir pro centro saindo do bairro vila nova" to 900L,
+        )) {
+            val state = first(text)
+            assertEquals("'$text' $state", price, state.shownPriceCents)
+        }
+        val home = first("quero ir pra boa vista saindo da casa da maria no centro")
+        assertEquals("$home", "Casa da Maria no Centro" to "Boa Vista", home.draft.pickup to home.draft.dropoff)
+        val far = first("quero ir em uberlandia saindo do centro")
+        assertNull("$far", far.shownPriceCents)
+        assertEquals("$far", "Centro" to "Uberlandia", far.draft.pickup to far.draft.dropoff)
+    }
+
+    @Test
+    fun `cidade no comeco ou parada no caminho nao ganha preco direto`() {
+        for (text in listOf("araguari, me leva do centro na boa vista", "leva a araguari do centro na boa vista", "quero ir pra boa vista saindo do centro passando na rodoviaria")) {
+            assertNull("'$text'", first(text).shownPriceCents)
+        }
+    }
+
+    @Test
+    fun `o que vem depois de saindo nunca entra no destino`() {
+        for (text in listOf(
+            "quero ir pra boa vista saindo agora", "quero ir pra boa vista saindo as 18h", "quero ir pra boa vista saindo da santa rita passando no centro",
+            "quero ir pra boa vista saindo do trabalho", "quero ir pra boa vista saindo agora da casa da maria no centro",
+        )) {
+            val state = first(text)
+            assertTrue("'$text' ${state.draft}", state.draft.dropoff in listOf("", "Boa Vista"))
+        }
+    }
+
+    @Test
+    fun `nome de gente antes do pedido nao e cidade`() {
+        for (text in listOf(
+            "sou a mariana, me leva do centro na boa vista", "leva a aparecida do centro na boa vista", "antes das 8 me leva do centro na boa vista",
+            "moto pra mariana do centro na boa vista",
+        )) {
+            val state = first(text)
+            assertEquals("'$text' $state", "Centro" to "Boa Vista", state.draft.pickup to state.draft.dropoff)
+        }
+    }
+
     @Test
     fun `cidade ou roca antes do ponto de referencia nao some`() {
         val list = places + Place("h", "Hospital", 1000)

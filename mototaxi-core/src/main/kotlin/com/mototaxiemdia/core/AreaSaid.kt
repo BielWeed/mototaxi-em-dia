@@ -168,7 +168,7 @@ private val PERSON_TITLES = setOf(
     "prof", "dona", "santa", "santo", "sao", "nossa", "senhora", "general", "tenente", "sargento", "engenheiro", "maestro", "barao", "visconde", "joao", "jose",
 )
 /** Nomes e sobrenomes que também são cidade: no fim de uma rua ou em "falar com Mariana" são gente. Os que faltarem custam uma pergunta. */
-private val PERSON_NAMES = setOf(
+internal val PERSON_NAMES = setOf(
     "dumont", "bocaiuva", "santos", "machado", "oliveira", "medeiros", "resende", "rezende", "sales", "salles", "silva", "souza", "sousa", "pereira", "ferreira",
     "alves", "gomes", "ribeiro", "carvalho", "almeida", "lopes", "soares", "vieira", "barbosa", "rocha", "dias", "nunes", "marques", "moreira", "cardoso",
     "teixeira", "correia", "correa", "cavalcanti", "cavalcante", "campos", "rodrigues", "fernandes", "goncalves", "martins", "lima", "araujo", "melo", "mello",
