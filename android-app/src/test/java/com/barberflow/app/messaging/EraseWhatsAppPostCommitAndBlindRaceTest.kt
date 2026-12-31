@@ -196,7 +196,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
         assertEquals(SendResult.Sent, askResult)
         assertTrue("pedido de confirmação não pode apagar nem limpar aviso", erasedCalls.isEmpty())
 
-        clock += 1_000L
+        clock += 4_000L
         val confirmResult = processor.process(
             OperationalBatch(
                 chatAnaExclusive,
@@ -286,7 +286,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
             ),
         )
 
-        clock += 1_000L
+        clock += 4_000L
         val confirmResult = processor.process(
             OperationalBatch(
                 chatAnaExclusive,
@@ -892,7 +892,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
         assertEquals(3, ms.dismissedConfirmationWarnings.size)
         assertEquals(warningAna, ms.lastDiagnostic)
 
-        clock += 1_000L
+        clock += 4_000L
         assertEquals(
             SendResult.Sent,
             processor.process(
@@ -986,7 +986,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
                 ),
             ),
         )
-        clock += 1_000L
+        clock += 4_000L
         assertNull(
             processor.process(
                 OperationalBatch(
@@ -1079,7 +1079,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
         }
         assertEquals("REVIEW", db.dao().conversation(chatAna)?.step)
         // Confirma a corrida, encerra a corrida aberta (WhatsApp só libera "apagar" sem corrida aberta) e pede "apagar".
-        clock += 1_000L
+        clock += 4_000L
         assertEquals(
             SendResult.Sent,
             setupProc.process(
@@ -1118,7 +1118,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
             replyPacing = ReplyPacing { ms.paused = true },
             conversationEngine = ProductionRideEngine,
         )
-        clock += 1_000L
+        clock += 4_000L
         val result = cancelProc.process(
             OperationalBatch(
                 chatAna,
@@ -1201,7 +1201,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
         assertTrue(erasedOrders.isEmpty())
         assertNotNull(shadowOf(manager).getNotification(RideAlerts.tagFor(RideNoticeKind.NEW, "ord-ana-done"), RideAlerts.NOTIFICATION_ID))
 
-        clock += 1_000L
+        clock += 4_000L
         assertEquals(
             SendResult.Sent,
             processor.process(
@@ -1291,7 +1291,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
                 ),
             ),
         )
-        clock += 1_000L
+        clock += 4_000L
         assertNull(
             processor.process(
                 OperationalBatch(
@@ -1353,7 +1353,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
             },
         )
         // Sequência real: confirma corrida (posta RideAlerts), verifica bloqueio com corrida aberta, cancela pelo WhatsApp e apaga.
-        clock += 1_000L
+        clock += 4_000L
         assertEquals(
             SendResult.Sent,
             batchProc.process(
@@ -1394,7 +1394,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
                 ),
             ),
         )
-        clock += 1_000L
+        clock += 4_000L
         assertEquals(
             SendResult.Sent,
             batchProc.process(
@@ -1419,7 +1419,7 @@ class EraseWhatsAppPostCommitAndBlindRaceTest {
                 ),
             ),
         )
-        clock += 1_000L
+        clock += 4_000L
         assertEquals(
             SendResult.Sent,
             batchProc.process(

@@ -137,6 +137,8 @@ class ProcessorConcurrencyGuardsTest {
             assertEquals("passo '$body'", SendResult.Sent, sendSingle(chat, label, "$prefix-$idx", body))
         }
         assertEquals(TalkStep.REVIEW, step(chat))
+        // Tempo de ler o resumo: em menos de 3 s o "1" mostra a tela de novo em vez de gravar.
+        clockCounter.addAndGet(4_000L)
     }
 
     @Before
