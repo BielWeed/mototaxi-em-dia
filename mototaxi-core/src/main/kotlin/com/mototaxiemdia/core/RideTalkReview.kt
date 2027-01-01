@@ -22,7 +22,9 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
         return advanceOrder(state.copy(draft = state.draft.withPickupDetail(said.detail), shownPriceCents = null, misses = 0), ctx)
     }
 
+    if (isStopOnly(text)) return noteStop(state, text, ctx)
     val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    if (!replacesPickup(text, u, state.draft, ctx)) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it) }
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val corrected = correctedDraft(state.draft, u, extraChange, ctx)
     whenStillOpen(state.copy(editing = true), corrected ?: state.draft, u, ctx)?.let { return it }
@@ -501,7 +503,7 @@ internal fun handleCancelCommand(state: TalkState, ctx: TalkContext): TalkTurn {
         TalkStep.ASK_NAME, TalkStep.ASK_PICKUP, TalkStep.ASK_PICKUP_AREA,
         TalkStep.ASK_DROPOFF, TalkStep.ASK_DROPOFF_AREA, TalkStep.PARCEL_WHAT,
         TalkStep.PARCEL_RECEIVER, TalkStep.PARCEL_PAYER, TalkStep.ASK_WHEN,
-        TalkStep.REVIEW, TalkStep.EDIT_MENU, TalkStep.ROUND_TRIP,
+        TalkStep.REVIEW, TalkStep.EDIT_MENU, TalkStep.ROUND_TRIP, TalkStep.ASK_WHICH,
         TalkStep.PRICE_ASK, TalkStep.PRICE_SHOWN,
     )
     if (inDraftFlow) return abandonDraft(ctx)
@@ -547,6 +549,8 @@ private fun askToCancel(group: List<OpenRide>, ctx: TalkContext): TalkTurn {
 }
 
 internal fun goBack(state: TalkState, ctx: TalkContext): TalkTurn {
+    // Voltar da dúvida é ficar com o que já estava anotado.
+    if (state.step == TalkStep.ASK_WHICH) return advanceOrder(state.copy(which = null, misses = 0), ctx)
     if (state.editing && state.step != TalkStep.ASK_PICKUP_AREA && state.step != TalkStep.ASK_DROPOFF_AREA) {
         // Endereço apagado no meio da troca: volta para a pergunta que falta, e não para um resumo vazio.
         return if (isDraftComplete(state.draft, ctx)) enterReview(state.copy(editing = false, misses = 0), ctx) else advanceOrder(state, ctx)
@@ -619,6 +623,7 @@ internal fun goBack(state: TalkState, ctx: TalkContext): TalkTurn {
         }
 
         TalkStep.EDIT_MENU -> enterReview(state.copy(misses = 0), ctx)
+        TalkStep.ASK_WHICH -> advanceOrder(state.copy(which = null, misses = 0), ctx)
         TalkStep.PRICE_ASK -> openMenuScreen(ctx)
         TalkStep.PRICE_SHOWN -> {
             val next = TalkState(step = TalkStep.PRICE_ASK)

@@ -137,7 +137,7 @@ private val PRICE_REGEX = Regex(
 
 private val PARCEL_STRONG_REGEX = Regex("\\b(?:encomenda|encomendas|entregar|entrega|entregas|motofrete|moto\\s+frete|frete)\\b")
 
-private val PARCEL_OBJECTS = setOf(
+internal val PARCEL_OBJECTS = setOf(
     "documento", "documentos", "remedio", "remedios", "chave", "chaves", "sacola", "sacolas", "caixa", "caixas",
     "pacote", "pacotes", "envelope", "envelopes", "marmita", "marmitas", "comida", "compra", "compras",
     "roupa", "roupas", "celular", "carregador", "carteira", "dinheiro", "exame", "exames", "receita",

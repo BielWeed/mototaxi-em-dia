@@ -6,6 +6,8 @@ enum class TalkStep {
     PARCEL_WHAT, PARCEL_RECEIVER, PARCEL_PAYER, ASK_WHEN, REVIEW, EDIT_MENU,
     /** "Espera e volta": a atendente combina, ou só a ida. */
     ROUND_TRIP,
+    /** Dois endereços possíveis, ou corrida e encomenda: a pessoa escolhe (ver [WhichDoubt]). */
+    ASK_WHICH,
     PRICE_ASK, PRICE_SHOWN,
     /** Já existe corrida aberta e o robô mostrou a situação: 1 atendente, 2 desistir. */
     RIDE_OPEN, CANCEL_CONFIRM, CLOSED_MENU, ERASE_CONFIRM,
@@ -49,6 +51,8 @@ data class TalkState(
     /** Grupo da corrida que a pessoa está cancelando. */
     val cancelGroupKey: String = "",
     val misses: Int = 0,
+    /** O que está em dúvida; só existe no passo [TalkStep.ASK_WHICH]. */
+    val which: WhichDoubt? = null,
 ) {
     companion object
 }

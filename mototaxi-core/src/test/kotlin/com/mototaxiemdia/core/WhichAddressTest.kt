@@ -1,0 +1,167 @@
+package com.mototaxiemdia.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** Com a busca já dada, outro endereço ou uma encomenda na frase viram pergunta, e nunca um preço escolhido pelo robô. */
+class WhichAddressTest {
+    private val places = listOf(
+        Place("centro", "Centro", 700), Place("santa-rita", "Santa Rita", 1000), Place("boa-vista", "Boa Vista", 1500),
+        Place("rodoviaria", "Rodoviária", 1000), Place("hospital", "Hospital", 1000), Place("mercado", "Mercado Central", 2500),
+    )
+    private val settings = BaseSettings(name = "Base", city = "Monte Carmelo, MG", normalPriceCents = 900)
+    private val hours = (1..7).map { DayHours(it, open = true, openMinute = 0, closeMinute = 1440) }
+    private val now = ZonedDateTime.of(2026, 12, 31, 14, 0, 0, 0, ZoneId.of(settings.zoneId)).toInstant().toEpochMilli()
+    private val ctx = TalkContext(settings, hours, places, Passenger("p-ana", "Ana"), emptyList(), freeDrivers = 2, now = now, newKey = { "chave" })
+    private val ride = arrayOf("quero uma moto", "rua c 30, santa rita")
+    private val street = "Rua C, 30, Santa Rita"
+
+    private fun last(vararg said: String): TalkTurn {
+        var turn = TalkTurn(TalkState(), null)
+        // O estado passa pelo banco entre uma mensagem e outra.
+        for (text in said) turn = RideTalk().handle(TalkStateCodec.fromMap(TalkStateCodec.toMap(turn.state))!!, TalkInput(text), ctx)
+        return turn
+    }
+
+    private fun after(vararg said: String) = last(*ride, *said)
+
+    @Test
+    fun `outro lugar de busca vira pergunta antes de qualquer preco`() {
+        for (said in listOf(
+            "to no mercado", "to no mercado da vila nova", "to na casa da minha mae", "to no trabalho",
+            "ela ta la no mercado central", "minha mae ta na praca da matriz",
+            "quero que busque minha mae na fazenda do joao e leve pra boa vista",
+            "quero ir da fazenda do joao pra boa vista", "quero ir de araguari pra boa vista", "me leva da rodoviaria pra boa vista",
+            "quero ir pra boa vista saindo da casa da maria",
+            "busca ele no boa vista rua do cedro 3",
+        )) {
+            for (turn in listOf(after(said), after("boa vista", said))) {
+                assertEquals(said, TalkStep.ASK_WHICH, turn.state.step)
+                assertNull(said, turn.state.shownPriceCents)
+                assertEquals(said, street, turn.state.draft.pickup)
+                assertTrue(said, turn.reply!!.contains("Onde o motoqueiro busca?") && turn.reply!!.contains(street))
+            }
+        }
+    }
+
+    @Test
+    fun `a escolha vale para a busca e o resto da frase nao some`() {
+        val question = "quero 2 motos, quero ir da rodoviaria pra boa vista"
+        val kept = after(question, "1").state
+        assertEquals(listOf(street, "Boa Vista", 2), kept.draft.run { listOf(pickup, dropoff, bikes) })
+        val changed = after(question, "2").state
+        assertEquals(listOf("Rodoviária", "Boa Vista", 2), changed.draft.run { listOf(pickup, dropoff, bikes) })
+        assertEquals(TalkStep.REVIEW, changed.step)
+        assertNull(changed.which)
+        assertEquals("Mercado Central", after("boa vista", "to no mercado", "no mercado central").state.draft.pickup)
+        assertEquals(street, after("boa vista", "to no mercado", "voltar").state.draft.pickup)
+    }
+
+    @Test
+    fun `fazenda e outra cidade escolhidas ficam sem preco`() {
+        for (said in listOf("quero que busque minha mae na fazenda do joao e leve pra boa vista", "quero ir de araguari pra boa vista")) {
+            val turn = after(said, "2")
+            assertNull(said, turn.state.shownPriceCents)
+            assertEquals(said, "Boa Vista", turn.state.draft.dropoff)
+            assertTrue(said, turn.state.draft.pickup != street)
+        }
+    }
+
+    @Test
+    fun `resposta que nao escolhe repete a pergunta e depois chama a atendente`() {
+        val first = after("to no mercado", "sei la moco")
+        assertEquals(TalkStep.ASK_WHICH, first.state.step)
+        assertEquals(TalkStep.HANDOFF, after("to no mercado", "hum hum", "hum hum", "hum hum").state.step)
+        assertEquals(TalkStep.HANDOFF, after("to no mercado", "quero falar com a atendente").state.step)
+        assertTrue(after("to no mercado", "cancelar").state.draft.pickup.isBlank())
+    }
+
+    @Test
+    fun `busca dita com todas as letras troca sem perguntar`() {
+        assertEquals("Centro", after("boa vista", "to no centro").state.draft.pickup)
+        val brother = after("eh pra buscar meu irmao na rodoviaria e levar pra boa vista").state
+        assertEquals(listOf("Rodoviária", "Boa Vista", TalkStep.REVIEW), listOf(brother.draft.pickup, brother.draft.dropoff, brother.step))
+        assertEquals(TalkStep.ASK_WHICH, after("tem como buscar minha tia na praca da matriz?").state.step)
+        // Na pergunta do destino, "tô no hospital" não pode virar o destino.
+        assertEquals(TalkStep.ASK_WHICH, after("to no hospital").state.step)
+        assertEquals(TalkStep.REVIEW, after("boa vista", "me busca na rodoviaria").state.step)
+    }
+
+    @Test
+    fun `destino e recado nao viram pergunta de busca`() {
+        for (said in listOf(
+            "vou pegar minha filha no colegio da boa vista", "quero ir de moto pra boa vista", "to com pressa, vou pra boa vista", "to no aguardo", "to na boa", "quanto fica da rodoviaria pra boa vista?",
+            "vem me buscar, vou na feira da boa vista", "boa vista, minha mae ta me esperando na porta", "fico esperando na porta", "mercado da vila nova",
+        )) {
+            assertTrue(said, after(said).state.step != TalkStep.ASK_WHICH)
+        }
+    }
+
+    @Test
+    fun `casa 2 sozinho pergunta de onde e`() {
+        val asked = after("casa 2")
+        assertEquals(TalkStep.ASK_WHICH, asked.state.step)
+        val pickup = after("casa 2", "1").state
+        assertEquals(listOf("$street, casa 2", "", TalkStep.ASK_DROPOFF), listOf(pickup.draft.pickup, pickup.draft.dropoff, pickup.step))
+        val dropoff = after("casa 2", "2").state
+        assertEquals(listOf(street, TalkStep.ASK_DROPOFF_AREA), listOf(dropoff.draft.pickup, dropoff.step))
+        assertTrue(dropoff.draft.dropoff.equals("casa 2", ignoreCase = true))
+    }
+
+    @Test
+    fun `encomenda no meio da corrida pergunta se a pessoa vai junto`() {
+        for (said in listOf("quero mandar uma encomenda pra boa vista", "leva um documento pra boa vista", "preciso mandar um remedio pra boa vista")) {
+            assertEquals(said, TalkStep.ASK_WHICH, after(said).state.step)
+            val parcel = after(said, "1").state
+            assertEquals(said, RideKind.PARCEL, parcel.draft.kind)
+            assertEquals(said, listOf(street, "Boa Vista"), listOf(parcel.draft.pickup, parcel.draft.dropoff))
+            val person = after(said, "2").state
+            assertEquals(said, listOf(RideKind.PASSENGER, "Boa Vista", TalkStep.REVIEW), listOf(person.draft.kind, person.draft.dropoff, person.step))
+        }
+        val otherPlace = after("pega um remedio na farmacia do centro e leva pra boa vista", "1")
+        assertEquals(WhichKind.PICKUP, otherPlace.state.which?.kind)
+        assertEquals(TalkStep.ASK_WHICH, after("boa vista", "busque uma marmita no restaurante").state.step)
+    }
+
+    @Test
+    fun `parada no caminho aparece no resumo e fica sem preco`() {
+        for (said in listOf(
+            "vou pra boa vista passando na usina", "boa vista, passa na padaria antes", "vou na usina e depois boa vista", "boa vista mas para na farmacia",
+            "vou no centro e volto na boa vista", "vou pra boa vista. na volta passa no centro", "centro, na volta a gente para na padaria",
+        )) {
+            val turn = after(said)
+            assertEquals(said, TalkStep.REVIEW, turn.state.step)
+            assertNull(said, turn.state.shownPriceCents)
+        }
+        val added = after("boa vista", "passa na padaria antes")
+        assertEquals("Boa Vista, passa na padaria antes", added.state.draft.dropoff)
+        assertNull(added.state.shownPriceCents)
+        assertNotNull(after("boa vista").state.shownPriceCents)
+        assertNotNull(after("rua d 5 depois do mercado, boa vista").state.shownPriceCents)
+    }
+
+    @Test
+    fun `rua para sem numero antes do bairro e o nome da rua`() {
+        for (said in listOf("rua para bairro vila nova", "na rua para bairro vila nova", "to na rua para, bairro vila nova")) {
+            val state = last("quero uma moto", said, "centro").state
+            assertTrue(said, state.draft.pickup.contains("Rua Pará") && state.draft.pickup.contains("Vila Nova"))
+            assertEquals(said, "Centro", state.draft.dropoff)
+        }
+        assertEquals("Centro", last("quero uma moto", "da minha rua para o centro").state.draft.dropoff)
+        // A dúvida guardada também volta com o nome certo.
+        val which = after("quero ir da casa do ze na rua para 50 pra boa vista")
+        assertTrue(!which.toString().contains("Parah"))
+    }
+
+    @Test
+    fun `povoado que cita a rodoviaria no caminho nao ganha o preco dela`() {
+        assertNull(after("rua d 5", "no povoado do jatoba, passa a rodoviaria e segue mais 12 km").state.shownPriceCents)
+        for (said in listOf("nao achei na lista", "nao tem bairro nessa opcao ai kkk")) assertEquals(said, TalkStep.ASK_DROPOFF, after(said).state.step)
+        assertNull(after("vila da ponte, na cidadezinha vizinha").state.shownPriceCents)
+    }
+}

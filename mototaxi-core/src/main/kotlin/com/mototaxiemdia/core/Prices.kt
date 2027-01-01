@@ -35,10 +35,14 @@ object Prices {
         at: Long,
         places: List<Place>,
         settings: BaseSettings,
-    ): Long? = quote(
-        pricedPlace(pickup, pickupPlaceId, places, settings),
-        pricedPlace(dropoff, dropoffPlaceId, places, settings),
-        at,
-        settings,
-    )
+    ): Long? = if (hasStop(dropoff)) {
+        null
+    } else {
+        quote(
+            pricedPlace(pickup, pickupPlaceId, places, settings),
+            pricedPlace(dropoff, dropoffPlaceId, places, settings),
+            at,
+            settings,
+        )
+    }
 }

@@ -26,13 +26,16 @@ object TalkStateCodec {
     private const val KEY_ORDER_KEY = "orderKey"
     private const val KEY_CANCEL_GROUP_KEY = "cancelGroupKey"
     private const val KEY_MISSES = "misses"
+    private const val KEY_WHICH = "which"
+    private const val KEY_WHICH_SAID = "whichSaid"
+    private const val KEY_WHICH_REST = "whichRest"
 
     private val KNOWN_KEYS = setOf(
         KEY_VERSION, KEY_STEP, KEY_KIND, KEY_BIKES, KEY_PICKUP, KEY_PICKUP_PLACE_ID,
         KEY_DROPOFF, KEY_DROPOFF_PLACE_ID, KEY_PICKUP_FROM_LAST, KEY_SCHEDULED_AT,
         KEY_PARCEL_WHAT, KEY_PARCEL_RECEIVER, KEY_PARCEL_PAYER, KEY_CHANGE_FOR_CENTS,
         KEY_ROUND_TRIP, KEY_EDITING, KEY_SHOWN_PRICE_CENTS, KEY_ORDER_KEY,
-        KEY_CANCEL_GROUP_KEY, KEY_MISSES,
+        KEY_CANCEL_GROUP_KEY, KEY_MISSES, KEY_WHICH, KEY_WHICH_SAID, KEY_WHICH_REST,
     )
 
     fun toMap(state: TalkState): Map<String, String> = buildMap {
@@ -57,6 +60,11 @@ object TalkStateCodec {
         put(KEY_ORDER_KEY, state.orderKey)
         put(KEY_CANCEL_GROUP_KEY, state.cancelGroupKey)
         put(KEY_MISSES, state.misses.toString())
+        state.which?.let {
+            put(KEY_WHICH, it.kind.name)
+            put(KEY_WHICH_SAID, it.said)
+            put(KEY_WHICH_REST, it.rest)
+        }
     }
 
     fun fromMap(map: Map<String, String>): TalkState? {
@@ -80,6 +88,10 @@ object TalkStateCodec {
         val shownPriceCents = parseOptionalLong(map, KEY_SHOWN_PRICE_CENTS) ?: return null
         val misses = parseInt(map[KEY_MISSES], default = 0, min = 0) ?: return null
 
+        val which = map[KEY_WHICH]?.let {
+            WhichDoubt(enumOrNull<WhichKind>(it) ?: return null, map[KEY_WHICH_SAID].orEmpty(), map[KEY_WHICH_REST].orEmpty())
+        }
+
         return TalkState(
             step = step,
             draft = RideDraft(
@@ -102,6 +114,7 @@ object TalkStateCodec {
             orderKey = map[KEY_ORDER_KEY].orEmpty(),
             cancelGroupKey = map[KEY_CANCEL_GROUP_KEY].orEmpty(),
             misses = misses,
+            which = which,
         )
     }
 

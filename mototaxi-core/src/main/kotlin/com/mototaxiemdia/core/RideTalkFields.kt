@@ -204,6 +204,7 @@ internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isP
         if (said.detail.isEmpty() && said.rest.isEmpty()) return notUnderstood(state, ctx)
         if (draft != state.draft && said.rest.isEmpty()) return repeatQuestion(state.copy(draft = draft), ctx, detailNoted(said.detail))
     }
+    if (!isPickup) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it) }
     val asked = if (isPickup) state.draft.pickup else state.draft.dropoff
     val doubt = doubtfulArea(asked, activePlaces(ctx.places), ctx.settings.city) ?: return handleAreaAnswer(state, text, ctx, isPickup, null)
     return handleDoubtfulArea(state, text, asked, doubt, ctx, isPickup)
@@ -233,7 +234,10 @@ private fun handleAreaAnswer(state: TalkState, text: String, ctx: TalkContext, i
     val matchedPlace = if (unknown) {
         null
     } else {
-        findUniquePlace(areaText, active) ?: findUniquePlace(text, active)
+        // "No povoado do Jatobá, passa a rodoviária e segue 12 km": a rodoviária é só o caminho.
+        (findUniquePlace(areaText, active) ?: findUniquePlace(text, active))?.takeIf { place ->
+            !isSurelyOutside(areaText, active, ctx.settings.city) || isInside(areaText, place.name) || startsWithName(areaText, place.name)
+        }
     }
 
     // Bairro fora da lista não dá preço, mas vai escrito no endereço: sem ele o motoqueiro não acha a rua.
@@ -395,31 +399,64 @@ private fun saysNewPickup(text: String, said: FoundPlace, ctx: TalkContext): Boo
     return RideUnderstanding.isClearPlace(said) && Regex("\\b$WHERE_NOW $name\\b").containsMatchIn(words)
 }
 
+private val BEFORE_AREA = setOf("no", "na", "em", "e", "eh", "fica", "bairro", "o", "a", "aqui", "la")
+
+private fun startsWithName(text: String, name: String): Boolean {
+    val words = splitWords(name)
+    return splitWords(text).dropWhile { it in BEFORE_AREA }.take(words.size) == words
+}
+
 /** "To no centro" não apaga a "Rua C 30, Centro" que já foi dita. */
-private fun isInside(said: String, address: String): Boolean =
+internal fun isInside(said: String, address: String): Boolean =
     " ${splitWords(address).joinToString(" ")} ".contains(" ${splitWords(said).joinToString(" ")} ")
 
 private fun detailNoted(detail: String) = if (detail.isEmpty()) "📍 *A busca já está anotada.*" else "📍 *Anotei na busca: $detail.*"
 
-internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+/** A parada pedida depois do destino entra junto dele, para o motoqueiro ver, e o valor fica com a atendente. */
+internal fun noteStop(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    val stop = text.trim(' ', '.', ',', ';', '!')
+    val draft = if (isInside(stop, state.draft.dropoff)) state.draft else state.draft.copy(dropoff = "${state.draft.dropoff}, $stop")
+    return advanceOrder(state.copy(draft = draft, shownPriceCents = null, misses = 0), ctx, prefix = STOP_NOTED)
+}
+
+/** A frase troca a busca com todas as letras ("me busca na rua B 10"): não há o que perguntar. */
+internal fun replacesPickup(text: String, u: Understanding, draft: RideDraft, ctx: TalkContext): Boolean {
+    val said = u.pickup ?: return false
+    if (isInside(said.text, draft.pickup) || !saysNewPickup(text, said, ctx)) return false
+    val words = splitWords(said.text)
+    val fully = said.place != null && splitWords(said.place.name) == words && isInside(said.text, text)
+    return fully || words.first() in STREET_WORDS || isSurelyOutside(said.text, ctx.places, ctx.settings.city)
+}
+
+/** "Não achei na lista": "lista" é quase "Vista", e não pode virar a Boa Vista. */
+private val NOT_ON_LIST = Regex("^(?:[a-z]+ ){0,4}(?:nao|n|num|nem) (?:[a-z]+ ){0,3}(?:na|nessa|dessa|da|essa) (?:lista|opcao|opcoes)(?: [a-z]+){0,3}$")
+
+private val STREET_WORDS = setOf("rua", "r", "av", "avenida", "travessa", "alameda", "praca", "beco", "viela")
+
+/** [askWhich] = falso quando a pessoa acabou de responder a essa pergunta e o resto da frase volta para ser lido. */
+internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext, askWhich: Boolean = true): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
-    if (state.draft.pickup.isNotBlank()) {
+    if (state.draft.pickup.isNotBlank() && askWhich) {
         pickupDetail(text, ctx)?.let { said ->
             val noted = state.copy(draft = state.draft.withPickupDetail(said.detail))
             return if (said.rest.isEmpty()) repeatQuestion(noted, ctx, detailNoted(said.detail)) else handleAskDropoff(noted, said.rest, ctx)
         }
     }
+    if (state.draft.dropoff.isNotBlank() && isStopOnly(text)) return noteStop(state, text, ctx)
 
     val active = activePlaces(ctx.places)
     val placeNames = active.map { it.name }
     handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
 
+    if (NOT_ON_LIST.matches(splitWords(text).joinToString(" "))) return notUnderstood(state, ctx)
     val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
     handleOtherWish(state, text, u, ctx)?.let { return it }
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val extraAt = validateScheduled(u.scheduledAt, ctx).validAt
     val extraBikes = u.bikes ?: RideUnderstanding.bikes(text)
     if (extraBikes != null && extraBikes > MAX_BIKES) return tooManyBikesReply()
+
+    if (askWhich && (u.dropoff == null || !replacesPickup(text, u, state.draft, ctx))) whichDoubt(state, text, ctx, askDetail = true)?.let { return askWhich(state, it) }
 
     val isRoundTrip = u.roundTrip || looksLikeRoundTrip(text)
     val said = if (extraAt != null) RideUnderstanding.withoutWhen(text, ctx.now, ctx.settings.zoneId) else text
@@ -428,7 +465,11 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext):
 
     // Em "mercado do zé na vila nova" a frase inteira é o destino, não só o que vem depois do "na".
     val wholeIsPlace = startsWithPlaceName(addressCandidate) && splitWords(addressCandidate).none { it in setOf("para", "pra", "pro", "ate") }
-    val dropoffFound = if (u.dropoff != null && !looksLikeRoundTrip(u.dropoff.text) && !wholeIsPlace) {
+    val withStop = !isRoundTrip && hasStop(addressCandidate)
+    val dropoffFound = if (withStop) {
+        // Com parada, vale a frase inteira: o destino sozinho daria o preço de ir direto.
+        FoundPlace(DROPOFF_START.replace(addressCandidate, "").trim().replaceFirstChar { it.uppercase() }, null)
+    } else if (u.dropoff != null && !looksLikeRoundTrip(u.dropoff.text) && !wholeIsPlace) {
         u.dropoff
     } else {
         if (!isValidOpenText(addressCandidate, placeNames)) return notUnderstood(state, ctx)
@@ -462,13 +503,15 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext):
         return TalkTurn(state = next, reply = roundTripPrompt(newDraft.dropoff))
     }
 
-    val changePrefix = extraChange?.let { "💵 *Anotei: troco para ${formatChangeMoney(it)}.*" }
-    if (!newDraft.roundTrip && needsArea(newDraft.dropoff, newDraft.dropoffPlaceId, ctx)) {
+    val changePrefix = extraChange?.let { "💵 *Anotei: troco para ${formatChangeMoney(it)}.*" } ?: if (withStop) STOP_NOTED else null
+    if (!newDraft.roundTrip && !withStop && needsArea(newDraft.dropoff, newDraft.dropoffPlaceId, ctx)) {
         val next = state.copy(step = TalkStep.ASK_DROPOFF_AREA, draft = newDraft, misses = 0)
         return TalkTurn(state = next, reply = areaQuestion(newDraft.dropoff, ctx, changePrefix))
     }
     return advanceOrder(state.copy(draft = newDraft, misses = 0), ctx, prefix = changePrefix)
 }
+
+private val DROPOFF_START = Regex("^\\s*(?:(?:eu|quero|queria|preciso|vou|ir|me leva|leva|é|eh|pra|para|pro|ate|até|o|a|no|na)\\s+)+", RegexOption.IGNORE_CASE)
 
 internal fun handleParcelWhat(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }

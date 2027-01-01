@@ -14,11 +14,36 @@ private val STREET_PARA = Regex(
 private val PARA_THE = Regex("^\\s+(?:o|a|os|as)\\s", RegexOption.IGNORE_CASE)
 /** Sem acento só é a rua com o número, a vírgula, o fim da frase ou outro "para" logo depois. */
 private val AFTER_STREET_NAME = Regex(
-    "^(?!\\s+\\d+\\s*(?:d[ae]\\s+(?:manh|tard|noit|madrug|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)|e\\s+(?:meia|pouco)))(?:\\s*(?:[,;.]|$)|\\s*,?\\s*(?:n[º°o]?\\.?|n[uú]mero)\\s*\\d|\\s+(?:pra|para|pro|at[eé])\\s" +
+    "^\\s+com\\s+(?:a|o)\\s|^(?!\\s+\\d+\\s*(?:d[ae]\\s+(?:manh|tard|noit|madrug|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)|e\\s+(?:meia|pouco)))(?:\\s*(?:[,;.]|$)|\\s*,?\\s*(?:n[º°o]?\\.?|n[uú]mero)\\s*\\d|\\s+(?:pra|para|pro|at[eé])\\s" +
         "|\\s+\\d+(?![\\d:h])(?!\\s*(?:h|hrs?|horas?|min|minutos?|reais|real|conto|pessoas?|passageiros?|motos?|kg|quilos?|dias?)(?!\\p{L})))",
     RegexOption.IGNORE_CASE,
 )
 private val SOME_STREET = Regex("(?:minha|sua|nossa|essa|esta|dessa|desta|nessa|nesta|mesma|outra)\\s+$", RegexOption.IGNORE_CASE)
+
+/** "Rua para bairro Vila Nova", no começo da resposta: uma rua sem nome não existe, então "para" é o nome dela. */
+private val ONLY_STREET_PARA = Regex(
+    "^(?:(?:é|e|eh|na|no|em|to|tou|tô|estou|aqui|me|busca|pega|oi|moço|moca|moça)[\\s,]+)*rua\\s+(?=para\\s+\\S)",
+    RegexOption.IGNORE_CASE,
+)
+private val AREA_START = Regex("^(?:no |na )?(?:bairro|vila|jardim|parque|conjunto|residencial|setor|centro)\\b")
+
+private fun startsWithArea(text: String, places: List<Place>): Boolean {
+    val words = splitWords(text).joinToString(" ")
+    return AREA_START.containsMatchIn(words) ||
+        places.any { place -> splitWords(place.name).joinToString(" ").let { it.isNotEmpty() && (words == it || words.startsWith("$it ")) } }
+}
+
+/** "De frente pra rodoviária" diz onde a pessoa está: o "pra" daí não é o do destino. */
+private val FACING = Regex("\\bde frente (?:(pra|para a)|(pro|para o))\\s+(?!ir\\b)", RegexOption.IGNORE_CASE)
+
+internal fun guardStreetPara(typed: String, places: List<Place>): String {
+    val text = FACING.replace(typed) { if (it.groups[1] != null) "em frente da " else "em frente do " }
+    val start = ONLY_STREET_PARA.find(text)?.range?.last?.plus(1)
+    if (start == null || !startsWithArea(text.substring(start + "para".length), places)) return guardStreetPara(text)
+    return text.substring(0, start) + SAFE_PARA + guardStreetPara(text.substring(start + "para".length))
+}
+
+internal fun WhichDoubt.withTexts(change: (String) -> String): WhichDoubt = copy(said = change(said), rest = change(rest))
 
 internal fun guardStreetPara(text: String): String {
     if (!text.contains("par", ignoreCase = true)) return text
@@ -46,7 +71,7 @@ internal fun TalkContext.guardStreetPara(): TalkContext = copy(
 )
 
 internal fun TalkTurn.showStreetPara(): TalkTurn = copy(
-    state = state.copy(draft = state.draft.withAddresses(::showStreetPara)),
+    state = state.copy(draft = state.draft.withAddresses(::showStreetPara), which = state.which?.withTexts(::showStreetPara)),
     reply = reply?.let(::showStreetPara),
     effects = effects.map { if (it is TalkEffect.CreateRides) it.copy(draft = it.draft.withAddresses(::showStreetPara)) else it },
 )
@@ -63,14 +88,14 @@ private const val SOMEONE = "(?: d[oa](?: seu| dona)? (?:ze|joao|jose|carlos|ant
 private const val NEAR_PLACE = "(?:mercado|supermercado|mercadinho|mercearia|igreja|posto|posto de gasolina|padaria|bar|lanchonete|restaurante|farmacia|drogaria|praca|" +
     "escola|creche|ponto|ponto de onibus|loja|salao|barbearia|acougue|oficina|banco|loterica|academia|sorveteria)$SOMEONE"
 private const val BESIDE = "(?:(?:na|no|em) )?(?:frente|esquina|porta|lado|perto|atras|calcada)"
-private const val I_AM = "(?:(?:eu|ja|oi|ah|e|moco|moca) )*(?:to|tou|estou|estarei|vou estar|espero)(?: (?:esperando|aqui|ja|agora|bem))*"
+private const val I_AM = "(?:(?:eu|ja|oi|ah|e|moco|moca) )*(?:to|tou|estou|estarei|vou estar|espero|fico(?= (?:te )?esperando))(?: (?:te|esperando|aqui|ja|agora|bem))*"
 private const val DETAIL_END = "(?: (?:aqui|esperando|ja|viu|ok|agora|por favor|te esperando))*"
 private val WAITING_IN_STREET = Regex("^$I_AM na rua(?: (?:aqui|esperando|ja|de casa|te esperando))*$")
 private val WHERE_I_AM = Regex("^$I_AM (?:(?:em|na|no) (?:$HOUSE|$NEAR_PLACE)|(?:ao lado|do lado|$BESIDE) d[aoe] (?:$NEAR_PLACE))$DETAIL_END$")
 private val JUST_HOUSE_PART = Regex("^(?:(?:$I_AM|e|eh|fica) )?(?:(?:na|no|em) )?$HOUSE$DETAIL_END$")
-private val LEADING_I_AM = Regex("^\\s*(?:(?:eu|j[aá]|oi|ah|e|mo[cç][oa])[\\s,]+)*(?:t[oô]u?|estou|estarei|vou estar|espero|[eé]|eh|fica)(?:\\s+(?:esperando|aqui|j[aá]|agora|bem))*\\s+", RegexOption.IGNORE_CASE)
+private val LEADING_I_AM = Regex("^\\s*(?:(?:eu|j[aá]|oi|ah|e|mo[cç][oa])[\\s,]+)*(?:t[oô]u?|estou|estarei|vou estar|espero|fico(?=\\s+(?:te\\s+)?esperando)|[eé]|eh|fica)(?:\\s+(?:te|esperando|aqui|j[aá]|agora|bem))*\\s+", RegexOption.IGNORE_CASE)
 /** "…, vou pra Boa Vista": daqui em diante é o destino. */
-private val THEN_GO = Regex("[\\s,;.]+(?:e\\s+)?(?=(?:vou|quero|preciso|me leva|pra|pro)\\s)", RegexOption.IGNORE_CASE)
+internal val THEN_GO = Regex("[\\s,;.]+(?:e\\s+)?(?=(?:vou|quero|preciso|me leva|pra|pro)\\s)", RegexOption.IGNORE_CASE)
 private val RIDE_INTENTS = setOf(null, Understanding.Intent.RIDE, Understanding.Intent.PARCEL)
 
 /** O que vem depois do detalhe tem que ser só o destino, sem perder motos, hora, troco ou volta que a frase inteira diz. */
@@ -85,6 +110,13 @@ private fun isOnlyDestination(whole: String, rest: String, ctx: TalkContext): Bo
 private val NOTHING_NEW = setOf("casa", "porta", "portao", "portaria", "frente", "calcada", "garagem", "esquina", "rua", "esperando", "aqui", "ja", "na", "no", "em", "de",
     "te", "viu", "ta", "ok", "agora", "por", "favor", "minha")
 private const val LONGEST_PICKUP = 120
+
+/** "Casa 2", "bloco B": só parte da casa, com alguma coisa que identifique. */
+internal fun houseOnly(text: String): String? {
+    val said = text.trim(' ', '.', ',', ';', '!')
+    if (!JUST_HOUSE_PART.matches(splitWords(said).joinToString(" ")) || splitWords(said).all { it in NOTHING_NEW }) return null
+    return said.replaceFirst(LEADING_I_AM, "").trim()
+}
 
 /** O detalhe da busca dito em [detail] (vazio = nada de novo) e o que sobrou da frase em [rest] (vazio = a frase era só o detalhe). */
 internal class PickupDetail(val detail: String, val rest: String)

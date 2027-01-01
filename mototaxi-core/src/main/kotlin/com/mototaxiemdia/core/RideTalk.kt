@@ -10,8 +10,8 @@ private val CONFIRM_STEPS = setOf(TalkStep.REVIEW, TalkStep.CANCEL_CONFIRM, Talk
 class RideTalk {
 
     fun handle(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn = handleGuarded(
-        state.copy(draft = state.draft.withAddresses(::guardStreetPara)),
-        input.copy(text = guardStreetPara(input.text)),
+        state.copy(draft = state.draft.withAddresses(::guardStreetPara), which = state.which?.withTexts(::guardStreetPara)),
+        input.copy(text = guardStreetPara(input.text, activePlaces(ctx.places))),
         ctx.guardStreetPara(),
     ).showStreetPara()
 
@@ -59,6 +59,7 @@ class RideTalk {
             TalkStep.REVIEW -> handleReview(current, text, ctx)
             TalkStep.EDIT_MENU -> handleEditMenu(current, text, ctx)
             TalkStep.ROUND_TRIP -> handleRoundTrip(current, text, ctx)
+            TalkStep.ASK_WHICH -> handleWhich(current, text, ctx)
             TalkStep.PRICE_ASK -> handlePriceAsk(current, text, ctx)
             TalkStep.PRICE_SHOWN -> handlePriceShown(current, text, ctx)
             TalkStep.RIDE_OPEN -> handleRideOpen(current, text, ctx)
@@ -405,7 +406,7 @@ internal fun advanceOrder(
     if (draft.dropoff.isBlank()) {
         return TalkTurn(state = state.copy(step = TalkStep.ASK_DROPOFF, misses = 0), reply = askDropoffPrompt(draft, prefix))
     }
-    if (checkDropoffArea && !draft.roundTrip && needsArea(draft.dropoff, draft.dropoffPlaceId, ctx)) {
+    if (checkDropoffArea && !draft.roundTrip && !hasStop(draft.dropoff) && needsArea(draft.dropoff, draft.dropoffPlaceId, ctx)) {
         return TalkTurn(
             state = state.copy(step = TalkStep.ASK_DROPOFF_AREA, misses = 0),
             reply = areaQuestion(draft.dropoff, ctx, prefix),
