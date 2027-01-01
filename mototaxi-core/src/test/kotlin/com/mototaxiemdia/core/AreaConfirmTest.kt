@@ -1,6 +1,7 @@
 package com.mototaxiemdia.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
@@ -243,25 +244,46 @@ class AreaConfirmTest {
     }
 
     @Test
-    fun `mais jeitos de dizer sim`() {
+    fun `sim inteiro so de confirmacao cortesia e risada da o valor`() {
         val order = arrayOf("quero uma moto", "centro", "rua b 7", "batuque")
-        listOf("sim kkk", "tá bom", "ta bom", "pode mandar", "pode vir", "sim, pode mandar logo", "certinho", "é esse mesmo", "é lá mesmo", "fechou", "sim obrigada", "sim, tô com pressa", "isso ai", "ta certo sim",
-            "isso mesmo obrigada viu", "certinho valeu demais", "sim corre que tô atrasada", "exato, pode mandar", "é esse mesmo kkk").forEach {
-            assertEquals("$it: ${say(*order, it).reply}", 900L, turnPrice(say(*order, it)))
-        }
-        val bikes = say(*order, "sim, 2 motos")
-        assertEquals(bikes.reply, 2 to 900L, bikes.state.draft.bikes to turnPrice(bikes))
-        // Vai mais alguém: ou são duas motos, ou o valor fica com a atendente.
-        listOf("sim, minha mãe vai junto", "sim, tem um idoso comigo", "sim, vou com minha mãe", "sim, minha amiga vai comigo").forEach {
-            val turn = say(*order, it)
-            assertTrue("$it: ${turn.reply}", turnPrice(turn) == null || turn.state.draft.bikes == 2)
-        }
-        val change = say(*order, "sim, troco pra 50")
-        assertEquals(change.reply, 5000L to 900L, change.state.draft.changeForCents to turnPrice(change))
         listOf(
-            "sim?", "sim, mas é na boa vista", "sim, só que não sei", "sim ou não", "acho que sim", "pode ser", "pode repetir", "isso pesa muito", "sim, batuque não",
-            "quase isso", "tá bom de chuva", "bom", "pode vir rapidinho que tô com 2 malas", "sim, 2 malas", "sim, às 18h", "certo, mas é na boa vista", "isso mesmo, na rua d 9", "certo que não", "exato, na minha tia", "sim, deus", "manda o motoqueiro ou não",
-        ).forEach { assertTrue("$it: ${say(*order, it).reply}", turnPrice(say(*order, it)) != 900L) }
+            "1", "sim kkk", "tá bom", "ok obrigado", "isso mesmo", "pode ser", "pode mandar", "pode vir", "certinho", "é esse mesmo", "é lá mesmo", "fechou", "sim obrigada", "isso ai",
+            "ta certo sim", "isso mesmo obrigada viu", "certinho valeu demais", "exato, pode mandar", "é esse mesmo kkk", "sim senhor, Deus abençoe", "perfeito", "opa, é sim", "sim, muito obrigada", "sim 🙏", "sim 😂😂", "com certeza", "pode mandar sim 👍🏽",
+        ).forEach {
+            val turn = say(*order, it)
+            assertEquals("$it: ${turn.reply}", 900L, turnPrice(turn))
+            assertEquals(it, "", originalMessageNote(turn.state.draft))
+        }
+    }
+
+    @Test
+    fun `sim com qualquer outra coisa junto fica sem valor e vai na observacao`() {
+        val extras = listOf(
+            "manda amanhã", "amanhã cedo", "hoje à noite", "de manhã", "daqui a pouco", "semana que vem", "às 18h", "agora", "já", "logo", "tô com pressa", "corre que tô atrasada",
+            "minha filha também", "minha amiga também precisa", "2 motos", "7 motos", "só uma moto", "troco pra 50", "pago no pix", "sou cadeirante", "tô de muleta", "tem cachorro bravo",
+            "traz capacete", "quero mandar uma encomenda", "traz minha mãe", "desculpa, é morro alto", "só que não sei", "mas é na boa vista", "na rua d 9", "na minha tia", "azul", "barro branco", "jajá", "com senhora", "mandar moça", "vir no senhor",
+        )
+        for (start in listOf("sim", "isso mesmo", "certinho", "1")) for (extra in extras) for (order in listOf(
+            arrayOf("quero uma moto", "centro", "rua b 7", "batuque"), arrayOf("quero uma moto", "rua b 7", "batuque", "centro"), arrayOf("quero mandar uma encomenda", "um documento", "centro", "rua b 7", "batuque", "maria", "1"),
+        )) {
+            val before = say(*order)
+            assertEquals(TalkStep.CONFIRM_AREA, before.state.step)
+            val said = "$start, $extra"
+            val turn = say(*order, said)
+            assertTrue("$said: ${turn.reply}", turnPrice(turn) == null && "Valor: R$" !in turn.reply.orEmpty())
+            // Nunca some calado: ou está na observação, ou entrou no pedido, ou o robô perguntou de novo.
+            val d = turn.state.draft
+            val kept = splitWords(extra).all { it in splitWords(originalMessageNote(d)) } || turn.state.step != TalkStep.REVIEW ||
+                d.scheduledAt != null || d.pickup != before.state.draft.pickup || d.dropoff != before.state.draft.dropoff
+            assertTrue("$said sumiu: ${turn.reply} / ${originalMessageNote(d)}", kept)
+        }
+        val order = arrayOf("quero uma moto", "centro", "rua b 7", "batuque")
+        for (said in listOf("99", "18:30", "sim, mandar moça", "sim 👎", "isso com senhora", "mandar vir")) say(*order, said).let {
+            assertNull(said, turnPrice(it))
+            assertTrue("$said: ${originalMessageNote(it.state.draft)}", said in originalMessageNote(it.state.draft))
+        }
+        listOf("sim?", "sim ou não", "acho que sim", "pode repetir", "pode ser lá", "isso pesa muito", "sim, batuque não", "quase isso", "tá bom de chuva", "bom", "obrigada", "certo que não", "manda o motoqueiro ou não", "sim 👎", "sim 🐶", "sim jajá")
+            .forEach { assertTrue("$it: ${say(*order, it).reply}", turnPrice(say(*order, it)) != 900L) }
     }
 
     @Test
