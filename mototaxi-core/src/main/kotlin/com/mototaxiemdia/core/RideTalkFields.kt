@@ -4,12 +4,16 @@ import java.util.Locale
 
 internal const val MAX_BIKES = 4
 
-private val CHANGE_CLAUSE = Regex("(?i)[.,;!?\\s]*(?:e\\s+)?(?:voce\\s+|vc\\s+)?(?:tem\\s+|preciso\\s+de\\s+|leva\\s+)?troco\\b.*$")
-private val ROUND_TRIP_CLAUSE = Regex("(?i)[.,;!?\\s]*(?:com\\s+)?(?:espera\\b.*|ida\\s+e\\s+volta\\b.*|e\\s+volta\\b.*)$")
+/** Troco e volta saem sozinhos da frase: o endereço que vem depois fica. */
+private val CHANGE_CLAUSE = Regex(
+    "(?i)[.,;!?\\s]*(?:\\b(?:e|n[aã]o|vou|precisar|preciso|de|tem|leva|levar|leve|traz|sem|com|quero|voc[eê]|vc)\\s+)*\\btroco\\b" +
+        "(?:\\s+(?:pra|para|de|pro)\\s+(?:r\\$\\s*)?(?:\\d+(?:[.,]\\d{2})?|vinte|trinta|quarenta|cinquenta|cem|cento|duzentos)(?:\\s+reais)?)?",
+)
+private val ROUND_TRIP_CLAUSE = Regex("(?i)[.,;!?\\s]*\\b(?:com\\s+)?(?:espera(?:r)?(?:\\s+\\d+\\s*min(?:utos)?)?\\s+e\\s+volta(?:r)?|espera(?:r)?\\s+\\d+\\s*min(?:utos)?|(?:vai|ida)\\s+e\\s+volta|e\\s+volta|com\\s+espera)\\b")
 private val DROPOFF_SPLIT = Regex(
     "(?i)(?:[,;.]\\s*|\\s+)(?:e\\s+)?(?:na\\s+verdade\\s+)?(?:eu\\s+)?(?:vou|quero\\s+ir|ir)\\s+(?:pra|para|pro|no|na|ate|até)\\s+(.+)$",
 )
-private val SIMPLE_TO_SPLIT = Regex("(?i)^(.+?)\\s+(?:para|pra|pro|ate|até)\\s+(.+)$")
+private val SIMPLE_TO_SPLIT = Regex("(?i)^(.+?)\\s+$NOT_AFTER_REFERENCE(?:para(?!\\s+em\\b)|pra|pro|ate|até)\\s+(.+)$")
 private val WISH_WORDS = setOf("quero", "queria", "preciso", "posso", "gostaria")
 private val NOW_WORDS = setOf("agora", "para agora", "pra agora", "ja", "imediato", "imediatamente")
 
@@ -142,6 +146,20 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
     val splitPair = splitPickupAndDropoff(withoutChange)
         ?: if (u.pickup == null && u.dropoff != null) splitSimplePair(withoutChange) else null
 
+    // "Preciso de uma moto pro hospital": o que vem antes da ligação não diz lugar, então a frase deu só o destino.
+    // "É pro meu pai" diz quem vai, e não para onde.
+    val onlyDropoff = if (splitPair != null && u.pickup == null && saysNoPlace(splitPair.first)) {
+        (u.dropoff ?: RideUnderstanding.address(splitPair.second, active)).takeIf { RideUnderstanding.isClearPlace(it) }
+    } else {
+        null
+    }
+    if (onlyDropoff != null) {
+        val dropoff = onlyDropoff
+        val noted = applyExtras(state.draft, extraChange, extraBikes, dropoff, u.roundTrip, extraAt)
+        whenStillOpen(state, noted, u, ctx)?.let { return it }
+        return repeatQuestion(state.copy(draft = noted), ctx, "🏁 *Destino: ${dropoff.text}.*")
+    }
+
     val pickupFound: FoundPlace
     val dropoffFound: FoundPlace?
     when {
@@ -163,6 +181,8 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
     }
 
     if (!isValidOpenText(pickupFound.text, placeNames)) return notUnderstood(state, ctx)
+    // Pergunta uma vez só: na resposta seguinte o endereço vai inteiro, e a conferência segura o valor.
+    if (state.misses == 0 && leftUndivided(pickupFound.text) && !hasStop(pickupFound.text)) return notUnderstood(state, ctx, customReply = ONLY_PICKUP)
 
     val finalPlaceId = pickupFound.place?.id ?: knownPlace?.id.orEmpty()
     val finalPickupText = if (pickupFound.place == null && knownPlace != null) {
@@ -192,6 +212,9 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
     }
     return advanceWithExtras(state, newDraft, ctx, extraChange, dropoffFound != null || dropoffUnasked(state), u.roundTrip)
 }
+
+internal const val ONLY_PICKUP = "🤔 *Não entendi direito.* Onde o motoqueiro busca? Escreva só o lugar da busca."
+internal const val ONLY_DROPOFF = "🤔 *Não entendi direito os dois endereços.* Para onde você vai? Escreva só o destino."
 
 /** Destino dito na primeira mensagem, antes da busca: ninguém perguntou ainda o bairro dele. */
 private fun dropoffUnasked(state: TalkState) = !state.editing && state.draft.dropoff.isNotBlank()
@@ -287,6 +310,10 @@ private val NOT_A_CITY = Regex("\\b(?:nao|n) e (?:a |uma |outra )?cidade\\b")
 private val POLITE_YES = Regex("^s+i+m+(?: (?:senhor|senhora|obrigado|obrigada|obg|moco|moca|por favor|e aqui|e sim|aqui|fica|fica aqui|mesmo|isso))*$|^(?:claro que sim|com certeza)$")
 
 private fun saysYesPolitely(text: String) = POLITE_YES.matches(splitWords(text).joinToString(" "))
+
+/** A frase inteira é um sim ou um não à pergunta do bairro. */
+internal fun isYesOrNo(text: String): Boolean =
+    saysYesPolitely(text) || splitWords(text).all { it in DOUBT_YES || it in DOUBT_YES_FILL || it in DOUBT_NO || it in DOUBT_NO_FILL || it == "aqui" || it == "fica" }
 
 private val HERE_FILL = setOf("aqui", "fica", "em", "na", "no", "de")
 
@@ -484,6 +511,13 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext, 
         RideUnderstanding.address(addressCandidate, active)
     }
     if (!isValidOpenText(dropoffFound.text, placeNames)) return notUnderstood(state, ctx)
+    // "Traz troco pra 20 pfv", "vou pagar no pix, tá": é recado. Anota o que der e pergunta o destino de novo.
+    if (dropoffFound.place == null && !withStop && saysNoPlace(dropoffFound.text)) {
+        val noted = applyExtras(state.draft, extraChange, extraBikes, null, isRoundTrip, extraAt)
+        return if (noted == state.draft) notUnderstood(state, ctx) else repeatQuestion(state.copy(draft = noted), ctx, "👍 *Anotei.*")
+    }
+    // Frase que não deu para dividir: pergunta um endereço de cada vez, em vez de juntar os dois num só. Uma vez só.
+    if (state.misses == 0 && leftUndivided(dropoffFound.text) && !hasStop(dropoffFound.text)) return notUnderstood(state, ctx, customReply = ONLY_DROPOFF)
     // "Vou pra boa vista saindo da vila nova" troca a busca; "sorveteria do centro na boa vista" é só o nome do destino.
     val newPickup = u.pickup?.takeIf {
         (dropoffFound === u.dropoff || stopAndPickup) && !isInside(it.text, state.draft.pickup) && saysNewPickup(text, it, ctx)

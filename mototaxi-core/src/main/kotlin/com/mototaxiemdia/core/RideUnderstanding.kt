@@ -135,7 +135,8 @@ private val PRICE_REGEX = Regex(
         "|^(?:qual\\s+)?(?:o\\s+)?(?:preco|valor|valores|tarifa)$",
 )
 
-private val PARCEL_STRONG_REGEX = Regex("\\b(?:encomenda|encomendas|entregar|entrega|entregas|motofrete|moto\\s+frete|frete)\\b")
+/* "Ponto de entrega" e "rua da entrega" são nome de lugar, e não pedido de encomenda. */
+private val PARCEL_STRONG_REGEX = Regex("(?<!\\b(?:ponto|rua|posto|local|portao|setor|loja) (?:de|da|das|do) )\\b(?:encomenda|encomendas|entregar|entrega|entregas|motofrete|moto\\s+frete|frete)\\b")
 
 internal val PARCEL_OBJECTS = setOf(
     "documento", "documentos", "remedio", "remedios", "chave", "chaves", "sacola", "sacolas", "caixa", "caixas",
@@ -196,6 +197,10 @@ private val LOWERCASE_TITLE_WORDS = setOf(
 private val PLACE_PREPOSITIONS = setOf("no", "na", "nos", "nas", "do", "da", "dos", "das", "de", "em", "ao", "aos", "a", "o", "as", "os")
 private val LOCATION_PREFIX_VERB = Regex("^(?:to|tô|estou)\\s+(?=(?:na|no|em|aqui|perto)\\b)", RegexOption.IGNORE_CASE)
 
+/** "Subindo pro posto", "de frente pra praça", "saída pra Araguari": é referência do lugar, e não ligação com o destino. */
+internal const val NOT_AFTER_REFERENCE = "(?<!\\b(?:frente|saida|saída|entrada|estrada|subindo|subida|descendo|descida|sentido|rumo|caminho|virado|virada|que da|que vai) )"
+
+/* Sinal de que a frase pode ter mais que a busca (até um "no" solto): aí ela não vira busca inteira, e o robô pergunta qual é. */
 private val FROM_TO_DEST_SEP = Regex(
     "\\s+(?:para(?:\\s+ir\\s+(?:no|na|em|pro|pra|para))?|" +
         "pra(?:\\s+ir\\s+(?:no|na|em|pro|pra|para))?|pro|ate(?:\\s+(?:o|a|no|na))?|ao|no|na)\\s+",
@@ -204,9 +209,9 @@ private val FROM_TO_DEST_SEP = Regex(
 private val EXPLICIT_PICKUP_AND_DEST = Regex(
     "\\b(?:(?:me\\s+)?(?:busca|buscar|pega|pegar|retirar|retira)(?:\\s+(?:um|uma|o|a|meu|minha)\\s+[a-z]+)?|saindo|to|estou)\\s+" +
         "(?:aqui\\s+)?(?:(?=(?:em|na)\\s+frente\\b|perto\\b)|(?:em|no|na|de|do|da)\\s+)(.+?)" +
-        "(?:(?:\\s*,\\s*|\\s+e\\s+)(?:(?:me\\s+)?(?:leva|levar|entregar|entrega|trazer|traz|ir|vou)\\s+)?" +
-        "(?:(?:para|pra|pro|no|na|em|ate|ao)\\s+|(?=aqui\\s+em\\s+casa\\b))|" +
-        "\\s+(?:para|pra|pro|ate)\\s+(?:ir\\s+(?:no|na|em)\\s+)?)([^!?\\n]+)",
+        "(?:(?:\\s*,\\s*|\\s+e\\s+)(?:(?:me\\s+)?(?:leva|levar|entregar|entrega|trazer|traz|ir|vou)\\s+(?:(?:para|pra|pro|no|na|em|ate|ao)\\s+|(?=aqui\\s+em\\s+casa\\b))|" +
+        "(?=aqui\\s+em\\s+casa\\b))|" +
+        "(?:\\s*,\\s*|\\s+e\\s+|\\s+)$NOT_AFTER_REFERENCE(?:para|pra|pro|ate)\\s+(?:ir\\s+(?:no|na|em)\\s+)?)([^!?\\n]+)",
 )
 
 private val EXPLICIT_PICKUP_ONLY = Regex(
@@ -216,10 +221,14 @@ private val EXPLICIT_PICKUP_ONLY = Regex(
 
 // Tenta separador forte de destino (para/pra/pro/ate/ao) antes de "no/na", para não quebrar "da rua x no centro pra rodoviaria".
 private val EXPLICIT_ORIGIN_DEST_STRONG = Regex(
-    "(?:^|[,.!?\\s])(?:saindo\\s+)?(?:de|do|da)\\s+(.+?)\\s+" +
+    "(?:^|[,.!?\\s])(?:saindo\\s+)?(?:de|do|da)\\s+(.+?)\\s+$NOT_AFTER_REFERENCE" +
         "(?:(?:para|pra)\\s+ir\\s+(?:no|na|em|pro|pra|para)|(?:para|pra)(?:\\s+(?:o|a))?|" +
-        "pro|ate(?:\\s+(?:o|a))?|ao)\\s+([^!?\\n]+)",
+        "pro|ate(?:\\s+(?:o|a))?)\\s+([^!?\\n]+)",
 )
+/** "Quero ir da rodoviária na entrada pro bar": com o verbo de ir e a origem ditos, a última ligação separa mesmo depois de "entrada". */
+private val GO_VERB = Regex("\\b(?:leva|levar|leve|vou|vamos|ir|indo)\\b")
+private val GOING_FROM = Regex("(?:^|[,.!?\\s])(?:quero|queria|preciso|vou)\\s+ir\\s+(?:de|do|da)\\s")
+private val EXPLICIT_GO_FROM = Regex("(?:^|[,.!?\\s])(?:de|do|da)\\s+(.+)\\s+(?:para|pra|pro)(?:\\s+(?:o|a))?\\s+([^!?\\n]+)")
 private val EXPLICIT_ORIGIN_DEST_SOFT = Regex(
     "(?:^|[,.!?\\s])(?:saindo\\s+)?(?:de|do|da)\\s+(.+?)\\s+(?:no|na)\\s+([^!?\\n]+)",
 )
@@ -237,7 +246,7 @@ private val BIKE_AT = Regex(
     "(?:^|\\b(?:quero|queria|manda|mandar|mande|preciso|chama|chamar|pede|pedir|envia|enviar|gostaria)\\s+(?:de\\s+)?(?:me\\s+)?)(?:(?:uma?|\\d+|duas|dois|tres)\\s+)?(?:motos?|mototaxis?|moto\\s+taxis?|motoqueiro)\\s+(?:(?:urgente|agora|hoje|rapido|por\\s+favor|aqui|ai)[\\s,]+)*(?:na|no|em)\\s+([^!?\\n]+)$",
 )
 private val THEN_TO = Regex(
-    "(?:\\s*,\\s*|\\s+)(?:e\\s+)?(?:(?:me\\s+)?(?:leva|levar)\\s+|(?:quero\\s+|preciso\\s+)?ir\\s+|vou\\s+|indo\\s+)?(?:para|pra|pro|ate)\\s+(?:ir\\s+(?:no|na|em|pra|pro|para)\\s+)?" +
+    "(?:\\s*,\\s*|\\s+)(?:e\\s+)?(?:(?:me\\s+)?(?:leva|levar)\\s+|(?:quero\\s+|preciso\\s+)?ir\\s+|vou\\s+|indo\\s+)?$NOT_AFTER_REFERENCE(?:para|pra|pro|ate)\\s+(?:ir\\s+(?:no|na|em|pra|pro|para)\\s+)?" +
         "|(?:\\s*,\\s*|\\s+)(?:e\\s+)?(?:me\\s+leva|(?:quero\\s+|preciso\\s+)?ir|vou)\\s+(?:no|na|em|ao)\\s+",
 )
 
@@ -259,15 +268,15 @@ private val NO_WORD = Regex("\\b(?:nao|nem|n)\\b")
 private val STREET_THEN_DEST = Regex(
     "\\b((?:rua|r\\.?|av\\.?|avenida|travessa|tv\\.?|alameda|praca|estrada|rodovia|beco|viela)\\s+[^,.!?\\n]+?)" +
         "(?:\\s*,\\s*(?:e\\s+)?(?:na\\s+verdade\\s+)?(?:vou|ir|indo|quero\\s+ir|preciso\\s+ir)?\\s*|\\s+(?:vou|ir|indo)\\s+|\\s+)" +
-        "(?:para(?:\\s+(?:o|a))?|pra(?:\\s+ir\\s+(?:no|na|em))?|pro|ate(?:\\s+(?:o|a))?|ir\\s+(?:no|na|em))\\s+([^!?\\n]+)",
+        "$NOT_AFTER_REFERENCE(?:para(?:\\s+(?:o|a))?|pra(?:\\s+ir\\s+(?:no|na|em))?|pro|ate(?:\\s+(?:o|a))?|ir\\s+(?:no|na|em))\\s+([^!?\\n]+)",
 )
 
 private val DEST_ONLY_REGEX = Regex(
     "(?:^|[,.!?\\s])(?:(?:vou|ir|indo)\\s+(?:no|na|em|para|pra|pro|ate|ao)" +
         "|(?:levar|leva|entregar|entrega|mandar|enviar|deixar)(?:\\s+(?:um|uma|o|a|meu|minha)\\s+[a-z]+)?\\s+" +
         "(?:no|na|em|para|pra|pro|ate|ao)" +
-        "|(?:para|pra)\\s+ir\\s+(?:no|na|em|para|pra|pro)" +
-        "|para|pra|pro|ate)\\s+([^!?\\n]+)",
+        "|$NOT_AFTER_REFERENCE(?:para|pra)\\s+ir\\s+(?:no|na|em|para|pra|pro)" +
+        "|$NOT_AFTER_REFERENCE(?:para(?!\\s+em\\b)|pra|pro|ate))\\s+([^!?\\n]+)",
 )
 
 private val NON_PLACE_SINGLE_WORDS = setOf(
@@ -291,7 +300,7 @@ private val CLEAN_LEADING_FILLERS = Regex(
     "^(?:(?:e|mas|so|que|ai|entao|por\\s+favor|pfv|pf|aqui|ali|la)[\\s,.:;!?-]+)+",
 )
 private val CLEAN_TRAILING_FILLERS = Regex(
-    "(?:[\\s,.:;!?-]+(?:por\\s+favor|pfv|pf|obrigado|obrigada|valeu|vlw|ta|ok|blz|beleza))+$",
+    "(?:[\\s,.:;!?-]+(?:por\\s+favor|pfv|pf|obrigado|obrigada|valeu|vlw|ta|ok|blz|beleza|pra|pro|para|ate|no|na|em|ao))+$",
 )
 private val CLEAN_BIKE_PHRASE = Regex(
     "\\b(?:(?:preciso\\s+de|quero|manda|mandar|chama|chamar)\\s+)?" +
@@ -431,6 +440,13 @@ object RideUnderstanding {
     /** A mesma frase sem a hora marcada: "rua goias 120 centro, as 17:30" -> "rua goias 120 centro". */
     internal fun withoutWhen(text: String, now: Long, zoneId: String): String =
         WhenReader.parse(text, now, zoneId)?.let { EDGE_PUNCT.replace(normalizedText(text).removeRanges(it.ranges), "").trim() } ?: text
+
+    /** A frase sem troco, volta, hora e "2 motos", que são lidos à parte: o que sobra é o que pode falar de lugar. */
+    internal fun placeTalk(text: String, now: Long, zoneId: String): String {
+        val norm = normalizedText(text)
+        val ranges = listOfNotNull(extractChange(norm)?.second) + extractRoundTrip(norm) + WhenReader.parse(text, now, zoneId)?.ranges.orEmpty()
+        return norm.removeRanges(ranges)
+    }
 
     /** Lê valor em reais para centavos: "50", "50,00", "R$ 50", "50 reais", "cinquenta". */
     fun money(text: String): Long? {
@@ -652,6 +668,13 @@ object RideUnderstanding {
         val norm = normalizedText(stripped)
         val plain = norm.plain
 
+        // "Tô no centro vou pro hospital": uma ligação clara só, e cada lado fica inteiro.
+        spokenRoute(plain)?.let { route ->
+            val p = parsePlaceCandidate(norm.slice(route.pickup.first, route.pickup.last + 1), places)
+            val d = parsePlaceCandidate(norm.slice(route.dropoff.first, route.dropoff.last + 1), places)
+            if (p != null && d != null) return p to d
+        }
+
         // 1. "buscar em X e levar pra Y" / "to no X pro Y".
         EXPLICIT_PICKUP_AND_DEST.find(plain)?.let { m ->
             val pRange = m.groups[1]?.range
@@ -671,7 +694,9 @@ object RideUnderstanding {
         }
 
         // 3. "de/do/da X para/pra/pro/ate Y" (forte) e depois "de/do/da X no/na Y" (como "do centro no santa rita").
-        for (regex in listOf(EXPLICIT_ORIGIN_DEST_STRONG, EXPLICIT_ORIGIN_DEST_SOFT)) {
+        // O verbo de ir sai junto com o pedido; por isso é conferido na frase como ela veio.
+        val goingFrom = EXPLICIT_GO_FROM.takeIf { GOING_FROM.containsMatchIn(normalizedText(rawText).plain) }
+        for (regex in listOfNotNull(EXPLICIT_ORIGIN_DEST_STRONG, goingFrom, EXPLICIT_ORIGIN_DEST_SOFT)) {
             for (m in regex.findAll(plain)) {
                 val pRange = m.groups[1]?.range ?: continue
                 val dRange = m.groups[2]?.range ?: continue
@@ -681,10 +706,16 @@ object RideUnderstanding {
                 if (looksLikeCommandBeforeOrigin(plain, m.range.first, rawFrom)) continue
                 // "em fazenda do joao preciso...", "vou viajar uberlandia do centro pra rodoviaria": a roça e a cidade não podem sumir.
                 val before = VIAJAR_E_PEDIR.replace(plain.substring(0, m.range.first), "")
-                if (if (regex === EXPLICIT_ORIGIN_DEST_STRONG) hidesOutside(before, places) else splitWords(before).any(::isRuralPlace)) continue
+                if (if (regex !== EXPLICIT_ORIGIN_DEST_SOFT) hidesOutside(before, places) else splitWords(before).any(::isRuralPlace)) continue
                 val p = parsePlaceCandidate(rawFrom, places)
                 if (regex === EXPLICIT_ORIGIN_DEST_SOFT && !isOrigin(plain.substring(0, pRange.first), rawFrom, p)) continue
                 val d = parsePlaceCandidate(rawTo, places)
+                // "No" e "na" só separam dois lugares da lista ("do centro na boa vista") ou com verbo de ir ("quero ir do mercado na boa vista").
+                // Sem isso é um endereço só ("da rua das flores 10 no centro"), e ele fica inteiro como busca.
+                if (regex === EXPLICIT_ORIGIN_DEST_SOFT && (p?.place == null || d?.place == null) && !GO_VERB.containsMatchIn(normalizedText(rawText).plain)) {
+                    parsePlaceCandidate(norm.slice(pRange.first, dRange.last + 1), places)?.let { return it to null }
+                    continue
+                }
                 if (p != null && d != null) return p to d
                 // "do hospital pra casa": guarda a origem mesmo quando o destino "casa" ainda precisa de endereço.
                 if (p != null && d == null && splitWords(rawTo) in listOf(listOf("casa"), listOf("minha", "casa"))) {
@@ -701,7 +732,7 @@ object RideUnderstanding {
                 val pRange = m.groups[1]?.range
                 if (pRange != null) {
                     val tailPlain = plain.substring(pRange.first, pRange.last + 1)
-                    if (!FROM_TO_DEST_SEP.containsMatchIn(tailPlain)) {
+                    if (!FROM_TO_DEST_SEP.containsMatchIn(withoutAreaAtEnd(tailPlain, places))) {
                         val rawOrigin = norm.slice(pRange.first, pRange.last + 1)
                         val p = parsePlaceCandidate(rawOrigin, places)
                         if (p != null) return p to null
@@ -804,6 +835,13 @@ object RideUnderstanding {
     internal fun isClearPlace(found: FoundPlace): Boolean =
         found.place != null || splitWords(found.text).firstOrNull() in STREET_TYPES || startsWithPlaceName(found.text) || areaSaidIn(found.text, "") != null ||
             splitWords(found.text).any(::isRuralPlace)
+
+    /** "Tô na rua B 10, no Centro": vírgula e bairro da lista no fim é o bairro da própria busca, e não outro lugar. */
+    private fun withoutAreaAtEnd(said: String, places: List<Place>): String {
+        val names = places.filterNot { it.archived }.map { splitWords(it.name).joinToString(" ") }.filter { it.isNotEmpty() }
+        if (names.isEmpty()) return said
+        return Regex(",\\s*(?:no|na)\\s+(?:bairro\\s+)?(?:${names.joinToString("|", transform = Regex::escape)})\\W*$").replace(said, "")
+    }
 
     private fun looksLikeCommandBeforeOrigin(plain: String, matchStart: Int, rawFrom: String): Boolean {
         val fromWords = splitWords(rawFrom)

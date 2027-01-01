@@ -30,13 +30,15 @@ object TalkStateCodec {
     private const val KEY_WHICH_SAID = "whichSaid"
     private const val KEY_WHICH_REST = "whichRest"
     private const val KEY_WHICH_ASK_WHEN = "whichAskWhen"
+    private const val KEY_SAID = "said"
+    private const val KEY_RELEASED = "released"
 
     private val KNOWN_KEYS = setOf(
         KEY_VERSION, KEY_STEP, KEY_KIND, KEY_BIKES, KEY_PICKUP, KEY_PICKUP_PLACE_ID,
         KEY_DROPOFF, KEY_DROPOFF_PLACE_ID, KEY_PICKUP_FROM_LAST, KEY_SCHEDULED_AT,
         KEY_PARCEL_WHAT, KEY_PARCEL_RECEIVER, KEY_PARCEL_PAYER, KEY_CHANGE_FOR_CENTS,
         KEY_ROUND_TRIP, KEY_EDITING, KEY_SHOWN_PRICE_CENTS, KEY_ORDER_KEY,
-        KEY_CANCEL_GROUP_KEY, KEY_MISSES, KEY_WHICH, KEY_WHICH_SAID, KEY_WHICH_REST, KEY_WHICH_ASK_WHEN,
+        KEY_CANCEL_GROUP_KEY, KEY_MISSES, KEY_WHICH, KEY_WHICH_SAID, KEY_WHICH_REST, KEY_WHICH_ASK_WHEN, KEY_SAID, KEY_RELEASED,
     )
 
     fun toMap(state: TalkState): Map<String, String> = buildMap {
@@ -56,6 +58,9 @@ object TalkStateCodec {
         draft.parcelPayer?.let { put(KEY_PARCEL_PAYER, it.name) }
         draft.changeForCents?.let { put(KEY_CHANGE_FOR_CENTS, it.toString()) }
         put(KEY_ROUND_TRIP, draft.roundTrip.toString())
+        // Só quando há o que guardar: conversa sem pedido fica igual à de antes.
+        if (draft.said.isNotEmpty()) put(KEY_SAID, draft.said)
+        if (draft.released.isNotEmpty()) put(KEY_RELEASED, draft.released)
         put(KEY_EDITING, state.editing.toString())
         state.shownPriceCents?.let { put(KEY_SHOWN_PRICE_CENTS, it.toString()) }
         put(KEY_ORDER_KEY, state.orderKey)
@@ -115,6 +120,8 @@ object TalkStateCodec {
                 parcelPayer = parcelPayer,
                 changeForCents = changeForCents.value,
                 roundTrip = roundTrip,
+                said = map[KEY_SAID].orEmpty(),
+                released = map[KEY_RELEASED].orEmpty(),
             ),
             editing = editing,
             shownPriceCents = shownPriceCents.value,

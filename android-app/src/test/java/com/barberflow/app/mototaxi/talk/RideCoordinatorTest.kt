@@ -92,6 +92,13 @@ class RideCoordinatorTest {
     }
 
     @Test
+    fun `a corrida leva na observacao a mensagem que diz mais que o endereco`() = runBlocking<Unit> {
+        listOf("Oi, boa noite", "1", "Lucas", "Rua Goiás, 120, Centro, troco pra 50", "Rodoviária").forEach { say(it) }
+        say("1")
+        assertEquals("Mensagem do passageiro: Rua Goiás, 120, Centro, troco pra 50", rides().single().note)
+    }
+
+    @Test
     fun `segundo sim depois de gravar nao cria outra corrida`() = runBlocking<Unit> {
         untilReview()
         say("1")

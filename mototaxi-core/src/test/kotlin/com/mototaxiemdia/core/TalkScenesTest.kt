@@ -445,6 +445,7 @@ class TalkScenesTest {
         assertNull(t3.state.shownPriceCents)
         assertEquals(
             """
+            🏁 *Destino agora: Fazenda do Seu Ze. Antes era: Santa Rita.*
             📋 *Confira a corrida:*
             📍 Buscar em: ${t3.state.draft.pickup}
             🏁 Ir para: ${t3.state.draft.dropoff}

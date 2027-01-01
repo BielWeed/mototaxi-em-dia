@@ -143,6 +143,9 @@ internal fun askWhenPrompt(prefix: String? = null): String {
     }
 }
 
+/** Começo da linha do valor no resumo: a conferência troca dela para baixo. */
+internal const val PRICE_LINE = "💰 Valor:"
+
 internal fun reviewPrompt(
     draft: RideDraft,
     shownPriceCents: Long?,
@@ -189,7 +192,7 @@ internal fun reviewPrompt(
 }
 
 private fun reviewPriceLine(draft: RideDraft, shownPriceCents: Long?): String {
-    if (shownPriceCents == null) return "💰 Valor: a atendente vai combinar com você"
+    if (shownPriceCents == null) return "$PRICE_LINE a atendente vai combinar com você"
     val formatted = TalkTexts.money(shownPriceCents)
     if (draft.kind == RideKind.PARCEL && draft.parcelPayer != null) {
         val payer = when (draft.parcelPayer) {

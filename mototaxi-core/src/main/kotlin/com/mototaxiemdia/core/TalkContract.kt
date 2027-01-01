@@ -37,6 +37,10 @@ data class RideDraft(
     val changeForCents: Long? = null,
     /** Espera e volta: sem preço da lista, a atendente combina. */
     val roundTrip: Boolean = false,
+    /** O que a pessoa escreveu neste pedido sobre lugar, uma mensagem por linha (ver Conference.kt). */
+    val said: String = "",
+    /** O que ela mesma trocou ou recusou, uma linha cada: "quantas mensagens havia antes|o que saiu". */
+    val released: String = "",
 )
 
 data class TalkState(

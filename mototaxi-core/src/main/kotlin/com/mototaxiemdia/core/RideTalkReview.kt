@@ -1,6 +1,8 @@
 package com.mototaxiemdia.core
 
-private val PRICE_PAIR_SPLIT = Regex("(?i)\\b(?:do|da|de)\\s+(.+?)\\s+(?:para|pra|pro|no|na|ate|até)\\s+(.+)$")
+private val PRICE_PAIR_SPLIT = Regex("(?i)\\b(?:do|da|de)\\s+(.+?)\\s+$NOT_AFTER_REFERENCE(?:para|pra|pro|ate|até)\\s+(.+)$")
+/** "No" e "na" só separam quando a pergunta não tem "pra": "quanto é do centro na boa vista". */
+private val PRICE_PAIR_LOOSE = Regex("(?i)\\b(?:do|da|de)\\s+(.+?)\\s+(?:no|na)\\s+(.+)$")
 
 internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     val options = reviewOptions(state.draft, state.shownPriceCents)
@@ -243,7 +245,7 @@ private fun placeForQuestion(part: String, ctx: TalkContext, loose: Boolean): Pl
 internal fun knownPricePlace(draft: RideDraft, ctx: TalkContext): Place? =
     activePlaceById(draft.pickupPlaceId, ctx.places)
         ?: activePlaceById(draft.dropoffPlaceId, ctx.places)
-        ?: draft.pickup.ifBlank { null }?.let { pricedPlace(it, "", activePlaces(ctx.places), ctx.settings) }
+        ?: draft.pickup.ifBlank { draft.dropoff }.ifBlank { null }?.let { pricedPlace(it, "", activePlaces(ctx.places), ctx.settings) }
 
 private fun samePlace(a: Place, b: Place) = a.id == b.id && a.name == b.name
 
@@ -288,12 +290,19 @@ internal fun handlePriceFromUnderstanding(state: TalkState, text: String, u: Und
     if (single != null && placesSaid < 2) {
         when {
             existing != null && !samePlace(existing, single) -> {
-                from = existing
-                to = single
+                // "Quanto fica pra Boa Vista?" e depois "tô no Centro": a viagem é do Centro para Boa Vista, e não o contrário.
+                val wasGoing = state.draft.run { dropoffPlaceId.isNotBlank() || dropoff.isNotBlank() }
+                val back = if (wasGoing) u.dropoff == null else pickupSaid != null
+                from = if (back) single else existing
+                to = if (back) existing else single
             }
             ctx.settings.priceRule == PriceRule.DESTINATION && from == null -> from = single
             else -> {
-                val known = if (single.id.isNotBlank()) RideDraft(pickupPlaceId = single.id) else RideDraft(pickup = single.name)
+                val known = when {
+                    u.dropoff != null && pickupSaid == null -> if (single.id.isNotBlank()) RideDraft(dropoffPlaceId = single.id) else RideDraft(dropoff = single.name)
+                    single.id.isNotBlank() -> RideDraft(pickupPlaceId = single.id)
+                    else -> RideDraft(pickup = single.name)
+                }
                 val next = TalkState(step = TalkStep.PRICE_ASK, draft = known)
                 return TalkTurn(state = next, reply = priceAskPrompt(next.draft, ctx))
             }
@@ -647,7 +656,7 @@ internal fun goBack(state: TalkState, ctx: TalkContext): TalkTurn {
 
 private fun splitTwoPlaces(text: String): Pair<String?, String?> {
     val cleaned = text.trim(' ', '?', '!', '.')
-    PRICE_PAIR_SPLIT.find(cleaned)?.let { return it.groupValues[1].trim() to it.groupValues[2].trim() }
+    (PRICE_PAIR_SPLIT.find(cleaned) ?: PRICE_PAIR_LOOSE.find(cleaned))?.let { return it.groupValues[1].trim() to it.groupValues[2].trim() }
     splitSimplePair(cleaned)?.let { return it.first to it.second }
     return null to null
 }

@@ -9,11 +9,13 @@ private val CONFIRM_STEPS = setOf(TalkStep.REVIEW, TalkStep.CANCEL_CONFIRM, Talk
  */
 class RideTalk {
 
-    fun handle(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn = handleGuarded(
-        state.copy(draft = state.draft.withAddresses(::guardStreetPara), which = state.which?.withTexts(::guardStreetPara)),
-        input.copy(text = guardStreetPara(input.text, activePlaces(ctx.places))),
-        ctx.guardStreetPara(),
-    ).showStreetPara()
+    fun handle(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn {
+        val before = state.copy(draft = state.draft.withAddresses(::guardStreetPara), which = state.which?.withTexts(::guardStreetPara))
+        val said = input.copy(text = guardStreetPara(input.text, activePlaces(ctx.places)))
+        val guarded = ctx.guardStreetPara()
+        // Toda resposta passa pela conferência antes de sair: nenhum resumo mostra valor sem ela.
+        return conferred(before, said, input.text, handleGuarded(before, said, guarded), guarded).showStreetPara()
+    }
 
     private fun handleGuarded(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn {
         if (state.step == TalkStep.HANDOFF) return TalkTurn(state = state, reply = null)

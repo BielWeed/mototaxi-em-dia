@@ -48,6 +48,7 @@ import com.mototaxiemdia.core.TalkState
 import com.mototaxiemdia.core.TalkStep
 import com.mototaxiemdia.core.isClearYes
 import com.mototaxiemdia.core.isSmallTalk
+import com.mototaxiemdia.core.originalMessageNote
 import java.util.UUID
 
 internal const val REPLY_ID_PREFIX = "reply:"
@@ -228,6 +229,7 @@ class RideCoordinator(
                         RideRequest(
                             draft = effect.draft, priceCents = effect.priceCents, groupKey = effect.orderKey, passengerId = turn.clientId,
                             conversationId = turn.conversationId, name = name, phone = phoneOf(turn.conversationId, client),
+                            note = originalMessageNote(effect.draft),
                         ),
                     )
                     if (result is CreateResult.Created) createdGroup = effect.orderKey
