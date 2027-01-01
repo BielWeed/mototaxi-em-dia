@@ -45,7 +45,7 @@ object Prices {
     private val SAME_ADDRESS = setOf(
         "na", "no", "em", "da", "do", "de", "ao", "bairro", "vila", "rua", "av", "avenida", "travessa", "praca", "casa", "numero", "num",
         "perto", "lado", "frente", "depois", "antes", "atras", "esquina", "proximo", "junto", "colado", "encostado", "vizinho", "entre", "com", "pertinho", "referencia", "ponto", "quadra", "quadras", "fundos", "ap", "apto", "apartamento", "bloco", "sobrado",
-        "portao", "portaria", "entrada", "quarto", "sala", "loja", "andar", "sn", "municipal",
+        "portao", "portaria", "entrada", "quarto", "sala", "loja", "andar", "sn", "municipal", "principal", "guiche", "uma", "predio", "azul", "amarela", "amarelo", "branca", "branco", "verde",
     )
 
     /** Preço entre dois endereços escritos; null = a atendente combina (ver [pricedPlace]). */

@@ -419,7 +419,7 @@ class WhichAddressTest {
         val home = "Rua E, 20, Boa Vista"
         for (wait in listOf(
             "ela vai ficar na portaria", "ela desce no portao", "quando chegar na portaria me liga", "vou ficar na portaria", "ela vai ficar na calcada", "entra e vai na recepcao",
-            "chegar na portaria e perguntar por ela", "ela vai pra portaria", "ela vai ficar na rua b 10", "ela vai ficar na lanchonete da frente", "ela quer ir no centro",
+            "chegar na portaria e perguntar por ela", "ela vai pra portaria", "ela vai ficar na rua b 10", "ela vai ficar na lanchonete da frente",
         )) {
             for ((answer, kept) in listOf("1" to false, "2" to true)) {
                 val draft = after("rua e 20, boa vista", "busca minha mae no hospital, $wait", answer).state.draft
@@ -435,6 +435,34 @@ class WhichAddressTest {
         // Mandar levar, ou "pra", continua trocando o destino.
         for (go in listOf("e leva no centro", "leva ela pro centro", "e deixa no centro")) {
             assertEquals(go, "Centro", after("boa vista", "busca minha mae no hospital $go", "2").state.draft.dropoff)
+        }
+    }
+
+    @Test
+    fun `portaria com ordem de levar e nome do lugar e destino`() {
+        for ((said, to) in listOf(
+            "leva um documento do centro pra recepcao do hospital" to "Recepcao do Hospital",
+            "leva um documento da rodoviaria pra portaria do predio azul na boa vista" to "Portaria do Predio Azul na Boa Vista",
+            "quero ir do centro pra portaria do hospital" to "Portaria do Hospital", "me leva da rodoviaria pra porta da escola na boa vista" to "Porta da Escola na Boa Vista",
+            "busca minha mae no hospital, ela precisa ir na boa vista" to "Boa Vista", "busca minha mae no hospital, ela quer ir na boa vista" to "Boa Vista",
+        )) {
+            val parcel = if ("documento" in said) arrayOf("1") else emptyArray()
+            for (answer in listOf("1", "2")) for (before in listOf(emptyArray(), arrayOf("rua e 20, centro"))) {
+                assertEquals("$said $answer", to.lowercase(), after(*before, said, *parcel, answer).state.draft.dropoff.lowercase())
+            }
+        }
+    }
+
+    @Test
+    fun `o destino dito depois da busca vale com qualquer comeco de frase`() {
+        for (start in listOf("busca minha mae no hospital", "minha mae ta no hospital", "to no hospital", "to saindo do hospital")) {
+            for (go in listOf("e leva pro centro", "levando no centro", ", ela quer ir no centro", ", vou pro centro", "e leva pra portaria do centro")) {
+                for (answer in listOf("1", "2")) for (before in listOf(emptyArray(), arrayOf("boa vista"))) {
+                    val first = after(*before, "$start $go").state
+                    val state = if (first.step == TalkStep.ASK_WHICH) after(*before, "$start $go", answer).state else first
+                    assertTrue("$start $go $answer: ${state.draft}", state.draft.dropoff.endsWith("Centro"))
+                }
+            }
         }
     }
 }

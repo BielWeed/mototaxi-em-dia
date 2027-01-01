@@ -48,7 +48,7 @@ private const val MOVES = "(?:leva|leve|levar|levasse|levando|traz|traga|trazer|
 private const val WHO_MOVES = "(?:(?:que|ai|dai|depois|ela|ele|elas|eles|eu|a gente|a|o|minha|meu|minha [a-z]+|meu [a-z]+|quer|quero|precisa|preciso|vai|vou) )*"
 
 /** Só é destino com verbo de ir ou levar, ou com "pra": "busca minha mãe no hospital, ela tá na portaria" não diz para onde. */
-private const val THEN_TO = "(?: e)?(?: $WHO_MOVES$MOVES(?: (?:ela|ele|eles|elas|ate|la|a gente))* " +
+private const val THEN_TO = "(?: (?:e e pra|e pra|e para|pra|para|e))?(?: $WHO_MOVES$MOVES(?: (?:ela|ele|eles|elas|ate|la|a gente))* " +
     "(?:pra|para|pro|ate|na|no|em|ao|la na|la no|aqui|ca)| (?:pra|para|pro|ate))"
 
 /** "quero ir da fazenda do João pra Boa Vista", "me leva de Araguari até o Centro". */
@@ -56,6 +56,8 @@ private val FROM_TO = Regex("^(.*?)\\b$GO (?:de|da|do|das|dos) (.+?) ((?:pra|par
 
 /** "busca minha mãe na fazenda e leva pra Boa Vista". */
 private val FETCH_AND_TAKE = Regex("^(.*?)\\b$FETCH (?:$SOMEONE_ELSE )?(?:la )?(?:em|na|no|nas|nos) (.+?)$THEN_TO(?: (.+))?$")
+
+private val PLACE_AND_TAKE = Regex("^(.+?)$THEN_TO(?: (.+))?$")
 
 /** "busca minha mãe na fazenda do João", sem dizer para onde. */
 private val FETCH_ONLY = Regex("^(.*?)\\b$FETCH (?:$SOMEONE_ELSE )?(?:la )?(?:em|na|no|nas|nos) (.+)$")
@@ -201,7 +203,7 @@ private fun saysDropoff(text: String, ctx: TalkContext): Boolean =
 private val HOW_MANY = Regex("^(?:\\d+|duas|dois|tres) (?:pessoas?|passageiros?|lugares|motos?)\\b", RegexOption.IGNORE_CASE)
 
 /** Um destino já respondido só muda se a frase manda levar, diz "pra" ou diz que a própria pessoa vai. "Ela vai ficar na portaria" não muda nada. */
-private val SAYS_MOVE = Regex("\\b(?:levar?|leve|levando|traz|traga|trazer|deixa|deixe|deixar|deixando|entregar?|entregue|pra|para|pro|ate|vou|vamos|quero ir|preciso ir)\\b")
+private val SAYS_MOVE = Regex("\\b(?:levar?|leve|levando|traz|traga|trazer|deixa|deixe|deixar|deixando|entregar?|entregue|pra|para|pro|ate|vou|vamos|indo|(?:quer|quero|precisa|preciso) ir)\\b")
 
 private val NAMES_PLACE = Regex("\\b(?:na|no|nas|nos|em|rua|av|avenida|bairro)\\b")
 private const val PREP = "(?:na|no|nas|nos|em|ao|pra|para|pro|ate)"
@@ -212,11 +214,17 @@ private val WAITS_THERE = Regex(
         "|^(?:(?!$PREP\\b)[a-z0-9]+ )*$PREP (?:(?:$PREP|a|o|la) )*(?:portaria|portao|porta|entrada|saida|recepcao|frente|calcada|garagem|esquina)\\b(?! (?:da|do) (?:rua|av|avenida|casa)\\b)",
 )
 
+/** "Leva um documento pra recepção do hospital": com ordem de levar e o nome do lugar, é destino mesmo. */
+private val TAKES_THERE = Regex(
+    "\\b(?:levar?|leve|levando|traz|traga|trazer|deixa|deixe|deixar|deixando|entregar?|entregue)\\b.*" +
+        "\\b(?:portaria|portao|porta|entrada|saida|recepcao|frente|calcada|garagem|esquina) (?:da|do|das|dos|de) [a-z0-9]+",
+)
+
 /** Separa a busca do destino. O trecho que não é destino volta inteiro para a busca: nada do que a pessoa disse é descartado. */
 private fun pickupAndRest(spoken: OtherPickup, draft: RideDraft, ctx: TalkContext): Pair<String, String> {
     fun counts(rest: String, link: String): Boolean {
         val plain = splitWords(link).joinToString(" ")
-        return saysDropoff(rest, ctx) && !WAITS_THERE.containsMatchIn(plain) && (draft.dropoff.isBlank() || SAYS_MOVE.containsMatchIn(plain))
+        return saysDropoff(rest, ctx) && (!WAITS_THERE.containsMatchIn(plain) || TAKES_THERE.containsMatchIn(plain)) && (draft.dropoff.isBlank() || SAYS_MOVE.containsMatchIn(plain))
     }
     val before = spoken.before.takeIf { counts(it, it) }.orEmpty()
     if (spoken.to.isBlank()) return spoken.place to before
@@ -252,6 +260,15 @@ private fun hasPlaceAfter(said: String, ctx: TalkContext): Boolean {
 /** [place] = o lugar de busca; [to] = o que vem depois e parece destino, como foi dito em [link]; [whole] = o lugar com tudo o que vem depois; [before] = o começo da frase. */
 private class OtherPickup(val place: String, val to: String = "", val link: String = to, val whole: String = place, val before: String = "")
 
+/** "Hospital e leva pro Centro", "Hospital, ela quer ir no Centro": a mesma separação para qualquer começo de frase. */
+private fun placeAndTake(whole: String): OtherPickup? {
+    val spoken = Spoken(whole)
+    val m = PLACE_AND_TAKE.find(spoken.plain) ?: return null
+    val place = spoken.raw(m.groups[1]!!.range)
+    val to = m.groups[2]?.let { spoken.raw(it.range) }.orEmpty()
+    return if (splitWords(to).all { it in HERE_AGAIN }) OtherPickup(place) else OtherPickup(place, to = "pra $to", link = whole.substring(place.length), whole = whole)
+}
+
 /** O outro lugar de busca dito na frase, e o que sobra dela para ler depois. */
 private fun otherPickup(text: String): OtherPickup? {
     val spoken = Spoken(text)
@@ -261,6 +278,7 @@ private fun otherPickup(text: String): OtherPickup? {
 
     (I_AM_AT.find(plain) ?: THEY_ARE_AT.find(plain) ?: I_AM_LEAVING.find(plain))?.let { m ->
         val whole = m.raw(1)
+        placeAndTake(whole)?.let { return it }
         val cut = THEN_GO.find(whole) ?: return OtherPickup(whole)
         return OtherPickup(whole.substring(0, cut.range.first), to = whole.substring(cut.range.last + 1), whole = whole)
     }
@@ -271,16 +289,17 @@ private fun otherPickup(text: String): OtherPickup? {
         return OtherPickup(m.raw(2), to = "pra $to", link = whole.substring(m.raw(2).length), whole = whole, before = m.raw(1))
     }
     FETCH_ONLY.find(plain)?.takeIf { !GOES_HERSELF.containsMatchIn(it.groupValues[1]) }?.let { m -> return OtherPickup(m.raw(2), before = m.raw(1)) }
-    FROM_TO.find(plain)?.let { m -> return OtherPickup(m.raw(2), to = m.raw(3), whole = m.from(2), before = m.raw(1)) }
+    FROM_TO.find(plain)?.let { m -> return OtherPickup(m.raw(2), to = m.raw(3), link = "leva ${m.raw(3)}", whole = m.from(2), before = m.raw(1)) }
     TO_FROM.find(plain)?.let { m -> return OtherPickup(m.raw(2), before = m.raw(1)) }
     THING_IS_AT.find(plain)?.let { m ->
         val whole = m.raw(1)
+        placeAndTake(whole)?.let { return it }
         val cut = THEN_DELIVER.find(whole) ?: return OtherPickup(whole)
         val to = whole.substring(cut.range.last + 1).trim()
         val place = whole.substring(0, cut.range.first)
         return if (splitWords(to).all { it in HERE_AGAIN }) OtherPickup(place) else OtherPickup(place, to = "pra $to", link = whole.substring(cut.range.first), whole = whole)
     }
-    THING_FROM_TO.find(plain)?.takeIf { SOMEONES.find(it.groupValues[2]) == null }?.let { m -> return OtherPickup(m.raw(2), to = m.raw(3), whole = m.from(2)) }
+    THING_FROM_TO.find(plain)?.takeIf { SOMEONES.find(it.groupValues[2]) == null }?.let { m -> return OtherPickup(m.raw(2), to = m.raw(3), link = "leva ${m.raw(3)}", whole = m.from(2)) }
     return null
 }
 
