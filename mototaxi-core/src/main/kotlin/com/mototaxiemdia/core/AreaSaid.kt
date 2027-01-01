@@ -191,7 +191,7 @@ private fun isCity(words: List<String>, city: String, typos: Boolean = false): B
 }
 
 /** O que o endereço diz sobre cidade: nenhuma outra, talvez (o nome também pode ser de bairro), ou com certeza outra. */
-private sealed interface CityHint {
+internal sealed interface CityHint {
     data object None : CityHint
     data class Maybe(val name: String, val partOfName: Boolean = false) : CityHint
     data object Sure : CityHint
@@ -201,7 +201,7 @@ private sealed interface CityHint {
  * Nome de cidade solto em QUALQUER ponto vira pergunta ([CityHint.Maybe]), nunca preço. Só não conta o que faz parte de outro nome:
  * "bairro Santa Luzia", "Jardim Primavera", "Rua Patrocínio", "Clínica Santa Luzia", ou um lugar que a base pôs na lista.
  */
-private fun cityHint(address: String, places: List<Place>, city: String): CityHint {
+internal fun cityHint(address: String, places: List<Place>, city: String): CityHint {
     val listed = places.filterNot { it.archived }.map { splitWords(it.name) }.toSet()
     val pieces = PIECE_BREAK.split(address).map(::splitWords)
     val hints = pieces.mapIndexed { i, piece ->

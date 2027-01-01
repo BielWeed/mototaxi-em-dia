@@ -9,7 +9,13 @@ private val CONFIRM_STEPS = setOf(TalkStep.REVIEW, TalkStep.CANCEL_CONFIRM, Talk
  */
 class RideTalk {
 
-    fun handle(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn {
+    fun handle(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn = handleGuarded(
+        state.copy(draft = state.draft.withAddresses(::guardStreetPara)),
+        input.copy(text = guardStreetPara(input.text)),
+        ctx.guardStreetPara(),
+    ).showStreetPara()
+
+    private fun handleGuarded(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn {
         if (state.step == TalkStep.HANDOFF) return TalkTurn(state = state, reply = null)
 
         var current = normalizeState(state, ctx)

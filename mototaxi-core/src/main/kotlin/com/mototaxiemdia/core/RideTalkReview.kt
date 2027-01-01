@@ -17,6 +17,11 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
 
     handleGlobalCommand(state, text, ctx)?.let { return it }
 
+    // "Tô no mercado" completa a busca e o resumo volta: a rua que a pessoa deu não some.
+    pickupDetail(text, ctx)?.takeIf { it.rest.isEmpty() }?.let { said ->
+        return advanceOrder(state.copy(draft = state.draft.withPickupDetail(said.detail), shownPriceCents = null, misses = 0), ctx)
+    }
+
     val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val corrected = correctedDraft(state.draft, u, extraChange, ctx)

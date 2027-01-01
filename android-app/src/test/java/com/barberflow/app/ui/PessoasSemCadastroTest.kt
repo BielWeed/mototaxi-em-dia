@@ -112,7 +112,7 @@ class PessoasSemCadastroTest : ClientesTelaHarness() {
         bloquearNaPagina("Ana Paula")
         esperar("bloqueou") { binding(ana.conversationId)?.blocked == true }
         esperar("a faixa apareceu") { texts().contains("Ana Paula bloqueado.") && !ocupado }
-        assertNull("a linha saiu", nodeWithDescriptionOrNull("Bloquear Ana Paula"))
+        esperar("a linha saiu") { nodeWithDescriptionOrNull("Bloquear Ana Paula") == null }
         mostra("João Entregas", "Desfazer")
         assertFalse("só ela foi bloqueada", binding(joao.conversationId)!!.blocked)
 

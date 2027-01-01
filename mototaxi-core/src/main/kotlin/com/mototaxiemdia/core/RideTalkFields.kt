@@ -198,6 +198,12 @@ private fun dropoffUnasked(state: TalkState) = !state.editing && state.draft.dro
 
 internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isPickup: Boolean): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
+    // "Tô na casa 2" não é o bairro: fica na busca, e a pergunta volta. Repetido, segue a leitura de sempre.
+    pickupDetail(text, ctx, housePartOnly = isPickup)?.let { said ->
+        val draft = state.draft.withPickupDetail(said.detail)
+        if (said.detail.isEmpty() && said.rest.isEmpty()) return notUnderstood(state, ctx)
+        if (draft != state.draft && said.rest.isEmpty()) return repeatQuestion(state.copy(draft = draft), ctx, detailNoted(said.detail))
+    }
     val asked = if (isPickup) state.draft.pickup else state.draft.dropoff
     val doubt = doubtfulArea(asked, activePlaces(ctx.places), ctx.settings.city) ?: return handleAreaAnswer(state, text, ctx, isPickup, null)
     return handleDoubtfulArea(state, text, asked, doubt, ctx, isPickup)
@@ -393,8 +399,16 @@ private fun saysNewPickup(text: String, said: FoundPlace, ctx: TalkContext): Boo
 private fun isInside(said: String, address: String): Boolean =
     " ${splitWords(address).joinToString(" ")} ".contains(" ${splitWords(said).joinToString(" ")} ")
 
+private fun detailNoted(detail: String) = if (detail.isEmpty()) "📍 *A busca já está anotada.*" else "📍 *Anotei na busca: $detail.*"
+
 internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
+    if (state.draft.pickup.isNotBlank()) {
+        pickupDetail(text, ctx)?.let { said ->
+            val noted = state.copy(draft = state.draft.withPickupDetail(said.detail))
+            return if (said.rest.isEmpty()) repeatQuestion(noted, ctx, detailNoted(said.detail)) else handleAskDropoff(noted, said.rest, ctx)
+        }
+    }
 
     val active = activePlaces(ctx.places)
     val placeNames = active.map { it.name }

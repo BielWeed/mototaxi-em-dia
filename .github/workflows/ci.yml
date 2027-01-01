@@ -76,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-tests-fatia-${{ matrix.shard }}
+          name: android-tests-fatia-${{ matrix.shard }}-t${{ github.run_attempt }}
           retention-days: 7
           if-no-files-found: warn
           path: |
@@ -134,7 +134,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-tests-fatia-nativos-${{ matrix.shard }}
+          name: android-tests-fatia-nativos-${{ matrix.shard }}-t${{ github.run_attempt }}
           retention-days: 7
           if-no-files-found: warn
           path: |
@@ -163,6 +163,15 @@ jobs:
           python3 - <<'PY'
           import glob, re, sys
           arquivos = sorted(glob.glob("fatias/**/testDebugUnitTest-*-fatia-*-de-*.txt", recursive=True))
+          # Fatia repetida ("Re-run failed jobs") deixa um pacote por tentativa: vale o da mais nova.
+          tentativa = lambda a: re.search(r"android-tests-fatia-(.+)-t(\d+)[\\/]", a)
+          if not all(map(tentativa, arquivos)):
+              sys.exit("pacote sem numero de tentativa")
+          nova = {}
+          for a in arquivos:
+              nome, t = tentativa(a).groups()
+              nova[nome] = max(nova.get(nome, 0), int(t))
+          arquivos = [a for a in arquivos if nova[tentativa(a).group(1)] == int(tentativa(a).group(2))]
           if not arquivos:
               sys.exit("nenhuma lista encontrada")
           grupos, totais, onde = {"comum": {}, "nativo": {}}, {}, {}
