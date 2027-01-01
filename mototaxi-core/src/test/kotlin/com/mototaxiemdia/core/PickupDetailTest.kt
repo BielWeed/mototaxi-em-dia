@@ -99,6 +99,41 @@ class PickupDetailTest {
         }
     }
 
+    @Test
+    fun `desistencia motos hora volta e troco nunca viram detalhe`() {
+        val given = "rua c 30, santa rita"
+        for (text in listOf("to no mercado cancela a moto", "to no mercado nao precisa mais", "to no mercado e nao quero mais", "to na casa 2 cancela")) {
+            val state = last("quero uma moto", given, "boa vista", text).state
+            assertEquals("$text $state", TalkStep.START to null, state.step to state.shownPriceCents)
+        }
+        for (said in listOf(listOf("to na casa 2, 2 motos"), listOf("to na casa 2, quero 2 motos pra boa vista"))) {
+            assertEquals("$said", 2, last("quero uma moto", given, *said.toTypedArray()).state.draft.bikes)
+        }
+        for (said in listOf(listOf("to na casa 2 as 18h"), listOf("to na casa 2, vou pra boa vista as 18h"), listOf("boa vista", "to no mercado amanha as 8h"))) {
+            assertTrue("$said", last("quero uma moto", given, *said.toTypedArray()).state.draft.scheduledAt != null)
+        }
+        assertTrue(last("quero uma moto", given, "boa vista", "to no mercado, ida e volta").state.draft.roundTrip)
+        assertTrue(last("quero uma moto", given, "to na casa 2, vou pra boa vista ida e volta").state.draft.roundTrip)
+        for (text in listOf("to na casa 2, troco pra 50", "to na casa 2, vou pra boa vista, troco pra 50")) {
+            assertEquals(text, 5000L, last("quero uma moto", given, text).state.draft.changeForCents)
+        }
+    }
+
+    @Test
+    fun `detalhe com outro endereco ou nome de lugar nao sai pelo preco da rua dada`() {
+        for (place in listOf(
+            "na casa 45 da rua b", "no mercado na rua b 10", "no mercado da vila nova", "na igreja de celso bueno", "no posto da 365", "no posto da br 365", "na casa da minha mae",
+            "no mercado do planalto", "no bar da fazenda", "na escola do assentamento", "no posto na saida pra uberlandia", "na casa grande", "na casa de campo",
+        )) assertEquals(place, null, last("quero uma moto", "rua c 30, santa rita", "to $place, vou na boa vista").state.shownPriceCents)
+    }
+
+    @Test
+    fun `referencia do destino nao vai para a busca e quem repete nao fica preso no bairro`() {
+        val state = last("quero uma moto", "rua c 30, santa rita", "rua d 5", "ta perto da escola").state
+        assertEquals("Rua C, 30, Santa Rita", state.draft.pickup)
+        assertEquals(TalkStep.HANDOFF, last("quero uma moto", "rua c 30", "to na porta", "to na porta", "to na porta", "to na porta").state.step)
+    }
+
     private val templates = listOf(
         "quero uma moto|@ 50, bairro vila nova|boa vista|1", "quero uma moto|centro|@ 50, bairro vila nova|1", "quero uma moto na @ 50, bairro vila nova, pra boa vista|1",
         "quero uma moto da @ 50, bairro vila nova pra boa vista|1", "me busca na @ 50, bairro vila nova e me leva na boa vista|1", "quero ir do centro pra @ 50, vila nova|1",
@@ -124,6 +159,9 @@ class PickupDetailTest {
         for (template in templates) {
             for (turn in turns(*template.replace("@", "rua para").split("|").toTypedArray())) assertFalse("$template $turn", turn.toString().contains("parah", ignoreCase = true))
         }
+        for (turn in turns("leva uma encomenda", "documento", "rua c 30 centro", "boa vista", "maria na rua pará 50", "1", "1")) {
+            assertFalse("$turn", turn.toString().contains("parah", ignoreCase = true))
+        }
         val listed = ctx(places + Place("para", "Rua Pará", 2000), last = "Rua Pará, 50, Centro")
         for (turn in turns("quero uma moto", "rua pará", "centro", c = listed)) assertFalse(turn.toString(), turn.toString().contains("parah", ignoreCase = true))
         assertEquals(2000L, turns("quero ir do centro pra rua pará", c = listed).last().state.shownPriceCents)
@@ -133,7 +171,7 @@ class PickupDetailTest {
     fun `a palavra para continua separando busca e destino`() {
         for (text in listOf(
             "moto na minha rua para 2 pessoas", "me pega na rua para o centro", "me pega na rua pará o centro", "to na rua para 15h", "quero ir da santa rita para boa vista",
-            "me busca nessa rua para 50", "moto na rua para 2 motos", "to na rua para 50 reais", "pará de minas", "vou parar na rua",
+            "me busca nessa rua para 50", "moto na rua para 2 motos", "me busca na praça para 7 da noite", "na praca para 8 e meia", "moto na rua para 10 de janeiro", "na rua para 7 da manhã", "to na rua para 50 reais", "pará de minas", "vou parar na rua",
         )) assertEquals(text, guardStreetPara(text))
         for (text in listOf("rua para 50", "Rua Para, 50", "av. para n 50", "rua pará", "rua para pra boa vista", "rua pará centro", "rua para numero 50")) {
             assertTrue(text, guardStreetPara(text).contains("Parah"))

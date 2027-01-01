@@ -14,7 +14,7 @@ private val STREET_PARA = Regex(
 private val PARA_THE = Regex("^\\s+(?:o|a|os|as)\\s", RegexOption.IGNORE_CASE)
 /** Sem acento só é a rua com o número, a vírgula, o fim da frase ou outro "para" logo depois. */
 private val AFTER_STREET_NAME = Regex(
-    "^(?:\\s*(?:[,;.]|$)|\\s*,?\\s*(?:n[º°o]?\\.?|n[uú]mero)\\s*\\d|\\s+(?:pra|para|pro|at[eé])\\s" +
+    "^(?!\\s+\\d+\\s*(?:d[ae]\\s+(?:manh|tard|noit|madrug|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)|e\\s+(?:meia|pouco)))(?:\\s*(?:[,;.]|$)|\\s*,?\\s*(?:n[º°o]?\\.?|n[uú]mero)\\s*\\d|\\s+(?:pra|para|pro|at[eé])\\s" +
         "|\\s+\\d+(?![\\d:h])(?!\\s*(?:h|hrs?|horas?|min|minutos?|reais|real|conto|pessoas?|passageiros?|motos?|kg|quilos?|dias?)(?!\\p{L})))",
     RegexOption.IGNORE_CASE,
 )
@@ -28,7 +28,8 @@ internal fun guardStreetPara(text: String): String {
         val isName = if (accent) {
             !PARA_THE.containsMatchIn(after)
         } else {
-            AFTER_STREET_NAME.containsMatchIn(after) && !SOME_STREET.containsMatchIn(text.substring(0, m.range.first))
+            // "Na praça para 8": praça sem acento fica com o "para".
+            !m.groupValues[1].startsWith("pra", ignoreCase = true) && AFTER_STREET_NAME.containsMatchIn(after) && !SOME_STREET.containsMatchIn(text.substring(0, m.range.first))
         }
         if (isName) m.groupValues[1] + m.groupValues[2] + SAFE_PARA else m.value
     }
@@ -36,7 +37,8 @@ internal fun guardStreetPara(text: String): String {
 
 internal fun showStreetPara(text: String): String = SAFE_PARA_WORD.replace(text, "Pará")
 
-internal fun RideDraft.withAddresses(change: (String) -> String): RideDraft = copy(pickup = change(pickup), dropoff = change(dropoff))
+internal fun RideDraft.withAddresses(change: (String) -> String): RideDraft =
+    copy(pickup = change(pickup), dropoff = change(dropoff), parcelReceiver = change(parcelReceiver), parcelWhat = change(parcelWhat))
 
 internal fun TalkContext.guardStreetPara(): TalkContext = copy(
     places = places.map { place -> guardStreetPara(place.name).let { if (it == place.name) place else place.copy(name = it) } },
@@ -51,18 +53,34 @@ internal fun TalkTurn.showStreetPara(): TalkTurn = copy(
 
 /*
  * "Tô na casa 2", "tô no mercado": depois de dada a busca, é um detalhe dela, e não outro endereço nem o destino.
+ * Só valem as formas daqui, por inteiro: com qualquer outra palavra junto ("cancela", "2 motos", "da Vila Nova", "na rua B"), decide a leitura de sempre.
  */
-private const val HOUSE_PART = "casa|apartamento|apto|ap|bloco|portao|porta|portaria|esquina|frente|calcada|fundos|lote|quadra|kitnet|sobrado|garagem"
-private const val NEAR_PLACE = "mercado|supermercado|mercadinho|mercearia|igreja|posto|padaria|bar|lanchonete|restaurante|farmacia|drogaria|praca|escola|" +
-    "creche|ponto|loja|salao|barbearia|acougue|oficina|predio|banco|loterica|academia|sorveteria"
-private const val I_AM = "(?:(?:eu|ja|oi|ah|e|moco|moca) )*(?:to|tou|estou|ta|esta|fico|estarei|vou estar|to esperando|estou esperando|espero)(?: (?:aqui|ja|agora|bem))*"
-private const val DETAIL_END = "(?: (?:aqui|esperando|ja|viu|ta|ok|agora|por favor|te esperando))*"
+private const val HOUSE_NUMBER = "(?:(?: n| numero)? \\d{1,4}[a-z]?| [a-z])"
+private const val HOUSE_PART = "(?:casa(?:$HOUSE_NUMBER| (?:amarela|azul|branca|rosa|cinza|vermelha|de esquina|do fundo|dos fundos|da frente))?" +
+    "|(?:apartamento|apto|ap|bloco|bl|lote|quadra|kitnet|sobrado|predio)$HOUSE_NUMBER?|portao|porta|portaria|esquina|frente|calcada|fundos|garagem)"
+private const val HOUSE = "$HOUSE_PART(?:(?: e| no| na| do| da)? $HOUSE_PART){0,2}"
+private const val SOMEONE = "(?: d[oa](?: seu| dona)? (?:ze|joao|jose|carlos|antonio|paulo|pedro|chico|toninho|tonho|tiao|marcos|luiz|luis|maria|ana))?"
+private const val NEAR_PLACE = "(?:mercado|supermercado|mercadinho|mercearia|igreja|posto|posto de gasolina|padaria|bar|lanchonete|restaurante|farmacia|drogaria|praca|" +
+    "escola|creche|ponto|ponto de onibus|loja|salao|barbearia|acougue|oficina|banco|loterica|academia|sorveteria)$SOMEONE"
+private const val BESIDE = "(?:(?:na|no|em) )?(?:frente|esquina|porta|lado|perto|atras|calcada)"
+private const val I_AM = "(?:(?:eu|ja|oi|ah|e|moco|moca) )*(?:to|tou|estou|fico|estarei|vou estar|espero)(?: (?:esperando|aqui|ja|agora|bem))*"
+private const val DETAIL_END = "(?: (?:aqui|esperando|ja|viu|ok|agora|por favor|te esperando))*"
 private val WAITING_IN_STREET = Regex("^$I_AM na rua(?: (?:aqui|esperando|ja|de casa|te esperando))*$")
-private val WHERE_I_AM = Regex("^$I_AM (?:em|na|no|perto d[aoe]|ao lado d[aoe]|do lado d[aoe]|atras d[aoe]) (?:$HOUSE_PART|$NEAR_PLACE)(?: [a-z0-9]+){0,4}$")
-private val JUST_HOUSE_PART = Regex("^(?:(?:$I_AM|e|eh|fica) )?(?:(?:na|no|em) )?(?:(?:$HOUSE_PART)(?: [a-z0-9]{1,4}){0,2}|casa [a-z]+)$DETAIL_END$")
-private val LEADING_I_AM = Regex("^\\s*(?:(?:eu|j[aá]|oi|ah|e|mo[cç][oa])[\\s,]+)*(?:t[oô]u?|estou|t[aá]|est[aá]|fico|estarei|vou estar|espero|[eé]|eh|fica)(?:\\s+(?:esperando|aqui|j[aá]|agora|bem))*\\s+", RegexOption.IGNORE_CASE)
+private val WHERE_I_AM = Regex("^$I_AM (?:(?:em|na|no) (?:$HOUSE|$NEAR_PLACE)|(?:ao lado|do lado|$BESIDE) d[aoe] (?:$NEAR_PLACE))$DETAIL_END$")
+private val JUST_HOUSE_PART = Regex("^(?:(?:$I_AM|e|eh|fica) )?(?:(?:na|no|em) )?$HOUSE$DETAIL_END$")
+private val LEADING_I_AM = Regex("^\\s*(?:(?:eu|j[aá]|oi|ah|e|mo[cç][oa])[\\s,]+)*(?:t[oô]u?|estou|fico|estarei|vou estar|espero|[eé]|eh|fica)(?:\\s+(?:esperando|aqui|j[aá]|agora|bem))*\\s+", RegexOption.IGNORE_CASE)
 /** "…, vou pra Boa Vista": daqui em diante é o destino. */
 private val THEN_GO = Regex("[\\s,;.]+(?:e\\s+)?(?=(?:vou|quero|preciso|me leva|pra|pro)\\s)", RegexOption.IGNORE_CASE)
+private val RIDE_INTENTS = setOf(null, Understanding.Intent.RIDE, Understanding.Intent.PARCEL)
+
+/** O que vem depois do detalhe tem que ser só o destino, sem perder motos, hora, troco ou volta que a frase inteira diz. */
+private fun isOnlyDestination(whole: String, rest: String, ctx: TalkContext): Boolean {
+    val (a, b) = listOf(whole, rest).map { RideUnderstanding.read(it, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId) }
+    return b.dropoff != null && a.intent in RIDE_INTENTS && b.intent in RIDE_INTENTS && a.bikes == b.bikes &&
+        RideUnderstanding.bikes(whole) == RideUnderstanding.bikes(rest) && a.scheduledAt == b.scheduledAt &&
+        a.whenUnclear == b.whenUnclear && a.changeForCents == b.changeForCents && a.roundTrip == b.roundTrip
+}
+
 /** "Tô na porta", "tô em casa": já é o endereço dado. Não há nada para anotar. */
 private val NOTHING_NEW = setOf("casa", "porta", "portao", "portaria", "frente", "calcada", "garagem", "esquina", "rua", "esperando", "aqui", "ja", "na", "no", "em", "de",
     "te", "viu", "ta", "ok", "agora", "por", "favor", "minha")
@@ -79,7 +97,7 @@ internal fun pickupDetail(text: String, ctx: TalkContext, housePartOnly: Boolean
     val rest = if (cut == null) "" else text.trim().substring(cut.range.last + 1)
     val words = splitWords(said).joinToString(" ")
     val matches = if (housePartOnly) JUST_HOUSE_PART.matches(words) else WHERE_I_AM.matches(words) || WAITING_IN_STREET.matches(words)
-    if (!matches) return null
+    if (!matches || (rest.isNotEmpty() && !isOnlyDestination(text, rest, ctx))) return null
     val detail = said.replaceFirst(LEADING_I_AM, "").trim()
     // Lugar da lista, bairro, outra cidade ou roça no meio: é endereço, e a leitura de sempre decide.
     val active = activePlaces(ctx.places)
