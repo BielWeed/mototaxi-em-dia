@@ -61,7 +61,7 @@ class AreaConfirmTest {
     fun `nao pergunta de novo uma vez e depois fica com a atendente`() {
         val no = say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "não")
         assertEquals(no.reply, TalkStep.ASK_DROPOFF_AREA, no.state.step)
-        assertEquals(no.reply, "Mercado", no.state.draft.dropoff)
+        assertEquals(no.reply, "Mercado, 2 ref. Malas", no.state.draft.dropoff)
         assertEquals(1500L, turnPrice(say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "não", "boa vista")))
         assertEquals(900L, turnPrice(say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "não", "batuque", "sim")))
         val twice = say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "não", "batuque", "não")
@@ -187,6 +187,20 @@ class AreaConfirmTest {
             val note = originalMessageNote(parcel.state.draft)
             if (parcel.state.step == TalkStep.REVIEW) assertTrue("$it: $note", it in note)
         }
+    }
+
+    @Test
+    fun `rua numero e complemento ditos com o bairro ficam depois do nao`() {
+        listOf("rua d 5, bairro batuque" to "Rua D, 5", "casa 2, vila nova" to "casa 2", "apto 3, bairro vila nova" to "apto 3", "numero 80, bairro batuque" to "80").forEach { (answer, kept) ->
+            listOf("não, é na boa vista", "não", "não, é vila esperança", "boa vista", "talvez", "errado").forEach { next ->
+                val turn = say("quero uma moto", "centro", "mercado", answer, next)
+                assertTrue("$answer | $next: ${turn.reply}", turn.state.draft.dropoff.let { it.contains(kept, ignoreCase = true) && it.startsWith("Mercado") })
+                val from = say("quero uma moto", "mercado", answer, "centro", next)
+                assertTrue("$answer | $next: ${from.reply}", from.state.draft.pickup.let { it.contains(kept, ignoreCase = true) && it.startsWith("Mercado") })
+            }
+        }
+        val full = say("quero uma moto", "centro", "mercado", "rua d 5, bairro batuque", "não, é na boa vista")
+        assertEquals(full.reply, "Mercado, Rua D, 5, Bairro Boa Vista" to 1500L, full.state.draft.dropoff to turnPrice(full))
     }
 
     @Test

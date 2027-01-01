@@ -11,8 +11,6 @@ package com.mototaxiemdia.core
 private const val CONFIRMED = "0|#bairro:"
 /** Bairro da lista dito no meio de outra conversa: também precisa do sim. */
 private const val TO_CHECK = "0|#conferir:"
-/** O endereço como era antes de a pessoa responder o bairro: é ele que volta quando ela diz "não". */
-private const val BEFORE = "0|#antes:"
 /** Cada lado tem uma segunda chance, e só uma. */
 private const val ASKED_AGAIN = "0|#denovo:"
 /** "<nº da mensagem>:<endereço novo> <= <endereço de antes>": outro nome dito sem um "não" não apaga o bairro que já estava escrito. */
@@ -42,8 +40,8 @@ internal fun withoutNo(text: String): String = SAYS_NO.replace(text, "")
 /** As marcas que este turno acrescentou ao pedido. */
 internal fun newMarks(before: RideDraft, now: RideDraft): List<String> = now.marks() - lastingMarks(before).lines().toSet()
 
-/** As marcas do pedido que só se somam. As duas que um turno pode apagar ou trocar ficam de fora: dessas vale o que o turno deixou. */
-internal fun lastingMarks(draft: RideDraft): String = draft.marks().filterNot { it.startsWith(BEFORE) || it.startsWith(INSTEAD_OF) }.joinToString("\n")
+/** As marcas do pedido que só se somam. A de troca pendente, que um turno apaga, fica de fora: dela vale o que o turno deixou. */
+internal fun lastingMarks(draft: RideDraft): String = draft.marks().filterNot { it.startsWith(INSTEAD_OF) }.joinToString("\n")
 
 internal fun isPriceOnly(draft: RideDraft): Boolean = PRICE_ONLY in draft.marks()
 
@@ -227,25 +225,25 @@ private val PLACE_FILL = setOf("e", "eh", "fica", "aqui", "bairro", "no", "na", 
 internal fun isOnlyThePlace(said: String, placeName: String): Boolean =
     splitWords(said).count { it !in PLACE_FILL } <= splitWords(placeName).count { it !in PLACE_FILL }
 
-/** A resposta à pergunta do bairro: guarda o endereço de antes e, se o lugar da lista veio no meio de uma frase, pede o sim. */
-internal fun RideDraft.withAreaAnswer(addressBefore: String, said: String, place: Place?): RideDraft {
-    val marked = withoutMarks(BEFORE).withMark(BEFORE + showStreetPara(addressBefore).replace('\n', ' '))
-    return if (place == null || isOnlyThePlace(said, place.name)) marked else marked.withMark(TO_CHECK + key(place.name))
-}
+/** A resposta à pergunta do bairro: se o lugar da lista veio no meio de uma frase, pede o sim. */
+internal fun RideDraft.withAreaAnswer(said: String, place: Place?): RideDraft =
+    if (place == null || isOnlyThePlace(said, place.name)) this else withMark(TO_CHECK + key(place.name))
 
 private fun RideDraft.withSide(isPickup: Boolean, address: String, placeId: String = "") =
     if (isPickup) copy(pickup = address, pickupPlaceId = placeId, pickupFromLast = false) else copy(dropoff = address, dropoffPlaceId = placeId)
 
 private val LABEL_END = Regex("[\\s,;-]*(?:\\b(?:bairro|no|na)\\s*)*$", RegexOption.IGNORE_CASE)
 
-/** O endereço sem o bairro recusado. Vazio = ele era só o bairro. */
-private fun baseAddress(draft: RideDraft, open: OpenArea): String {
-    val before = draft.marks().firstOrNull { it.startsWith(BEFORE) }?.removePrefix(BEFORE)?.let { guardStreetPara(it) }
-    if (!before.isNullOrBlank() && open.address != before && open.address.startsWith(before)) return before
+/** O endereço sem o nome do bairro recusado, e só ele: rua, número e complemento ditos junto ficam. Vazio = ele era só o bairro. */
+private fun baseAddress(open: OpenArea, ctx: TalkContext): String {
     val written = asWritten(open.address, open.name)
     val at = open.address.lastIndexOf(written)
-    if (at < 0) return ""
-    return LABEL_END.replace(open.address.substring(0, at), "") + open.address.substring(at + written.length)
+    if (at < 0) return open.address
+    val tail = open.address.substring(at + written.length)
+    val base = LABEL_END.replace(open.address.substring(0, at), "") + tail
+    // "Tenho 2 malas": recusado o "Tenho", as "2 Malas" que sobraram também não são o bairro.
+    val doubt = doubtfulArea(base, activePlaces(ctx.places), ctx.settings.city)?.takeIf { !it.maybeCity && splitWords(tail).containsAll(splitWords(it.name)) }
+    return if (doubt == null) base else denyArea(base, doubt.name)
 }
 
 private fun resume(state: TalkState, ctx: TalkContext): TalkTurn {
@@ -260,7 +258,7 @@ private fun resume(state: TalkState, ctx: TalkContext): TalkTurn {
 }
 
 private fun askAgain(state: TalkState, open: OpenArea, ctx: TalkContext): TalkTurn {
-    val base = baseAddress(state.draft, open)
+    val base = baseAddress(open, ctx)
     val draft = state.draft.withSide(open.isPickup, if (isPriceOnly(state.draft)) "" else base).withMark(againMark(open.isPickup))
     val step = when {
         isPriceOnly(draft) -> TalkStep.PRICE_ASK
@@ -274,7 +272,7 @@ private fun askAgain(state: TalkState, open: OpenArea, ctx: TalkContext): TalkTu
 
 /** "Não, é na Boa Vista": a mesma mensagem já traz a resposta. */
 private fun answerAgain(state: TalkState, open: OpenArea, area: String, ctx: TalkContext): TalkTurn {
-    val base = baseAddress(state.draft, open)
+    val base = baseAddress(open, ctx)
     val draft = state.draft.withMark(againMark(open.isPickup))
     val place = findUniquePlace(area, activePlaces(ctx.places))
     if (isPriceOnly(draft) || base.isBlank()) {
@@ -294,7 +292,7 @@ private fun noPriceForThis() = TalkTurn(
 private fun giveUp(state: TalkState, open: OpenArea, text: String, ctx: TalkContext, wrongArea: Boolean): TalkTurn {
     if (isPriceOnly(state.draft)) return noPriceForThis()
     val swap = pendingSwap(state.draft, open.isPickup)
-    val base = swap?.address ?: if (wrongArea) baseAddress(state.draft, open).ifBlank { open.address } else open.address
+    val base = swap?.address ?: if (wrongArea) baseAddress(open, ctx).ifBlank { open.address } else open.address
     val given = state.draft.withSide(open.isPickup, base).let { if (swap == null) it else it.withMark(swap.held(open.isPickup)) }
     val draft = withSaidExtras(given, text, ctx)
     val earlier = if (draft.said.isBlank()) 0 else draft.said.lines().size

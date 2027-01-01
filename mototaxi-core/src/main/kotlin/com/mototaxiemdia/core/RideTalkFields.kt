@@ -271,7 +271,7 @@ private fun handleAreaAnswer(state: TalkState, text: String, ctx: TalkContext, i
     val updatedDraft = if (isPickup) {
         val updatedPickup = writeArea(state.draft.pickup, areaName, active, ctx.settings.city)
         applyExtras(
-            state.draft.copy(pickup = updatedPickup, pickupPlaceId = matchedPlace?.id.orEmpty()).withAreaAnswer(state.draft.pickup, written, matchedPlace),
+            state.draft.copy(pickup = updatedPickup, pickupPlaceId = matchedPlace?.id.orEmpty()).withAreaAnswer(written, matchedPlace),
             extraChange = extraChange,
             extraBikes = extraBikes,
             extraDropoff = u.dropoff,
@@ -281,7 +281,7 @@ private fun handleAreaAnswer(state: TalkState, text: String, ctx: TalkContext, i
     } else {
         val updatedDropoff = writeArea(state.draft.dropoff, areaName, active, ctx.settings.city)
         applyExtras(
-            state.draft.copy(dropoff = updatedDropoff, dropoffPlaceId = matchedPlace?.id.orEmpty()).withAreaAnswer(state.draft.dropoff, written, matchedPlace),
+            state.draft.copy(dropoff = updatedDropoff, dropoffPlaceId = matchedPlace?.id.orEmpty()).withAreaAnswer(written, matchedPlace),
             extraChange = extraChange,
             extraBikes = extraBikes,
             extraDropoff = null,
