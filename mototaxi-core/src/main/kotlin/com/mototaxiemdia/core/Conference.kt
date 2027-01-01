@@ -334,7 +334,8 @@ private fun heardNow(before: TalkState, text: String, turn: TalkTurn, ctx: TalkC
 
 /** O que se respondeu sobre o bairro fica guardado sempre, mesmo sem falar de lugar: é o que explica à atendente um bairro estranho. */
 private fun heard(before: TalkState, message: String, turn: TalkTurn, ctx: TalkContext): String {
-    if (before.step == TalkStep.CONFIRM_AREA && confirmedNow(before.draft, turn.state.draft)) return ""
+    // Na confirmação do bairro só some a mensagem que é inteira um sim: nela não há recado para guardar.
+    if (before.step == TalkStep.CONFIRM_AREA && confirmedNow(before.draft, turn.state.draft) && saysYesToArea(before.draft, message, ctx)) return ""
     val text = if (before.step == TalkStep.CONFIRM_AREA && !gaveUpNow(before.draft, turn.state.draft)) withoutNo(message) else message
     return heardNow(before, text, turn, ctx).ifEmpty {
         val asked = before.step == TalkStep.ASK_PICKUP_AREA || before.step == TalkStep.ASK_DROPOFF_AREA

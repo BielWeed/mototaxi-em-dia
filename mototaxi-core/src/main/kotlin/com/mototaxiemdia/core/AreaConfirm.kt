@@ -99,11 +99,7 @@ private fun withoutUnconfirmedName(turn: TalkTurn, ctx: TalkContext): TalkTurn {
 
 private val SCREEN_START = listOf("📋", "💰")
 
-private val YES = setOf("sim", "s", "ss", "isso", "issu", "exato", "exatamente", "claro", "correto", "certo", "aham", "uhum", "positivo", "mesmo", "msm", "blz", "beleza", "certeza", "certinho", "confirmado", "confirmo", "certim", "certissimo", "corretissimo", "fechou", "fechado", "positvo")
-private val YES_FILL = setOf(
-    "e", "eh", "o", "ai", "la", "aqui", "esse", "este", "nesse", "desse", "com", "ok", "ta", "esta", "moca", "moco", "senhor", "senhora", "uai",
-    "obrigado", "obrigada", "obg", "pfv", "pf", "bairro", "no", "na", "pode", "mandar", "vir", "vim",
-)
+private val YES = setOf("sim", "s", "ss", "isso", "issu", "exato", "exatamente", "claro", "correto", "certo", "aham", "uhum", "positivo", "mesmo", "msm", "blz", "beleza", "certeza", "certinho", "confirmado", "confirmo", "certim", "certissimo", "corretissimo", "fechou", "fechado", "positvo", "ok", "perfeito", "acertou", "correta", "certa")
 /** "Simm", "siiim". */
 private val LONG_YES = Regex("s+i+m+")
 private val NO = setOf("nao", "n", "nn", "num", "nun", "errado", "errou", "negativo")
@@ -111,39 +107,48 @@ private val WRONG = setOf("errado", "errada", "errou")
 private val NO_FILL = setOf("e", "eh", "esse", "este", "o", "bairro", "isso", "ta", "esta", "nesse", "certo", "moca", "moco")
 
 private val ONLY_YES = setOf("sim", "s", "ss")
-/** A frase inteira: "tá bom", "pode mandar", "é esse mesmo", "é lá". */
+/** "Tá bom", "pode mandar", "é esse", "é lá", "pode ser" ("pode ser lá" já aponta outro lugar). */
 private val YES_PHRASE = Regex(
-    "^(?:(?:ta|esta) (?:bom|otimo)|(?:pode|pd) (?:mandar|manda|vir|vim|confirmar)|(?:e|eh) (?:esse|este|ai|la|aqui)(?: (?:ai|msm|mesmo|memo|sim|uai))*)(?: (?:sim|uai|moco|moca|obrigado|obrigada|obg|por favor|pfv|pf))*$",
+    "\\b(?:com certeza|(?:ta|esta) (?:bom|otimo)|(?:pode|pd) (?:mandar|manda|vir|vim|confirmar|ser(?! (?:ai|la|aqui|no|na|com)\\b))|(?:e|eh) (?:esse|este|ai|la|aqui))\\b",
 )
-/** A resposta começa afirmando com força: "isso mesmo", "certinho", "é esse mesmo sim". "Isso" ou "é" sozinhos ainda podem ser outra conversa ("isso pesa muito"). */
-private val STARTS_WITH_YES = Regex(
-    "^(?:(?:uai|ah|e|eh) )*(?:sim|s|ss|aham|uhum|certo|certinho|certim|certissimo|correto|corretissimo|exato|exatamente|positivo|confirmo|confirmado|(?:isso|issu|(?:e|eh) esse) (?:mesmo|msm|memo|ai))" +
-        "(?: (?:sim|mesmo|msm|memo|ai|esse|uai))*(?= |$)",
+/** O que pode sobrar em volta do sim sem dizer nada ("isso aí", "é esse mesmo"). "Com", "no", "mandar" já puxam outro assunto. */
+private val YES_AROUND = setOf("e", "eh", "o", "ai", "la", "aqui", "esse", "este", "ta", "esta", "bairro", "pode")
+private val HAPPY = "👍👌🙏🙌👏💪🤝✅☑✔😀😃😄😁😆😅😂🤣😊🙂😉😍🥰😘😇🤗❤💙💚💛🧡💜".codePoints().toArray().toSet()
+private fun hasOtherPicture(text: String) = text.codePoints().anyMatch { Character.getType(it) == Character.OTHER_SYMBOL.toInt() && it !in HAPPY }
+/** "Jajá" parece risada, mas é hora. */
+private val SOON = Regex("(?:ja)+")
+/** Cortesia que não diz nada do pedido. Dia, hora, pressa, quantidade, troco e qualquer recado ficam de fora de propósito. */
+private val COURTESY = setOf(
+    "obrigado", "obrigada", "obg", "brigado", "brigada", "brigadao", "obrigadao", "valeu", "vlw", "agradeco", "viu", "querido", "querida", "amigo", "amiga", "chefe", "patrao",
+    "opa", "ah", "uai", "moco", "moca", "senhor", "senhora", "pfv", "pf", "memo",
 )
+private val COURTESY_PHRASE = Regex("\\b(?:(?:muito|mto|mt) (?=obrigad|brigad|obg)|valeu demais|deus (?:te |lhe )?abencoe|bom dia|boa tarde|boa noite)")
 private val POLITE_YES = Regex("\\bpor favor\\b|(?<=\\bclaro )que(?= sim\\b)")
 
 /**
- * Só o sim claro: "acho que sim", "sim?" e "é que tenho duas malas" não contam. Repetir o que estava na pergunta não confirma nada;
- * com o nome junto, só vale o "sim" dito antes dele ("sim, batuque").
+ * Só o sim claro: a mensagem INTEIRA tem de ser confirmação, cortesia ou risada. Sobrou uma palavra ("sim, manda amanhã", "sim, 2 motos",
+ * "acho que sim"), não confirma: fica sem valor e vai na observação, porque o que confirma não é guardado em lugar nenhum.
+ * Repetir o que estava na pergunta não confirma nada; com o nome junto, só vale o "sim" dito antes dele ("sim, batuque").
  */
-private fun saysYes(text: String, name: String, ctx: TalkContext): Boolean {
-    val plain = POLITE_YES.replace(splitWords(text).joinToString(" "), " ")
-    if ('?' in text) return false
+private fun saysYes(text: String, name: String): Boolean {
+    if ('?' in text || hasOtherPicture(text)) return false
     if (parseMenuNumber(text) == 1 || isClearYes(text)) return true
-    val words = splitWords(plain).filterNot { isLaughOnly(it) }.map { if (LONG_YES.matches(it)) "sim" else it }
-    if (YES_PHRASE.matches(words.joinToString(" "))) return true
+    val polite = COURTESY_PHRASE.replace(POLITE_YES.replace(splitWords(text).joinToString(" "), " "), " ")
+    val all = splitWords(polite).filterNot { isLaughOnly(it) && !SOON.matches(it) }.map { if (LONG_YES.matches(it)) "sim" else it }
+    val numbered = all.firstOrNull() == "1"
+    val words = (if (numbered) all.drop(1) else all).filterNot { it in COURTESY }
     if (words == listOf("e") || words == listOf("eh")) return true
     val area = splitWords(name)
     val at = (0..words.size - area.size).firstOrNull { words.subList(it, it + area.size) == area }
     val rest = if (at == null) words else words.take(at) + words.drop(at + area.size)
-    val affirms = if (at == null) rest.any { it in YES } else words.take(at).any { it in ONLY_YES }
-    if (affirms && rest.all { it in YES || it in YES_FILL }) return true
-    val said = words.joinToString(" ")
-    return at == null && STARTS_WITH_YES.find(said)?.let { isJustChatAfterYes(said.substring(it.range.last + 1), ctx) } == true
+    val said = rest.joinToString(" ")
+    val phrase = at == null && YES_PHRASE.containsMatchIn(said)
+    val affirms = numbered || phrase || if (at == null) rest.any { it in YES } else words.take(at).any { it in ONLY_YES }
+    return affirms && splitWords(if (phrase) YES_PHRASE.replace(said, " ") else said).all { it in YES || it in YES_AROUND }
 }
 
 /** A resposta é o sim da pergunta que está na tela? */
-internal fun saysYesToArea(draft: RideDraft, text: String, ctx: TalkContext): Boolean = openArea(draft, ctx)?.let { saysYes(text, it.name, ctx) } == true
+internal fun saysYesToArea(draft: RideDraft, text: String, ctx: TalkContext): Boolean = openArea(draft, ctx)?.let { saysYes(text, it.name) } == true
 
 private val LEADING_NO = Regex("^\\s*(?:n[ãa]o|n|nn|num|nun|errado|errou|negativo)\\b[\\s,.;!-]*", RegexOption.IGNORE_CASE)
 private val AREA_IS = Regex("^(?:o\\s+bairro\\s+)?(?:(?:é|e|eh|fica|aqui)\\s+)?(?:(?:no|na|o|a)\\s+)?(?:bairro\\s+)?", RegexOption.IGNORE_CASE)
@@ -159,13 +164,10 @@ private fun otherArea(text: String, saidNo: Boolean): String {
     return AREA_IS.replace(name, "").trim(' ', '.', ',', ';', '!')
 }
 
-/** "Sim, 2 motos", "sim, troco pra 50": o que veio junto entra no pedido. Na pergunta só de preço ainda não há pedido. */
-private fun withYesExtras(draft: RideDraft, text: String, ctx: TalkContext): RideDraft = if (isPriceOnly(draft)) draft else withSaidExtras(draft, text, ctx)
-
 internal fun handleConfirmArea(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
     val open = openArea(state.draft, ctx) ?: return resume(state, ctx)
-    if (saysYes(text, open.name, ctx)) return resume(state.copy(draft = withYesExtras(state.draft, text, ctx).withConfirmedArea(open.name).withoutMarks(INSTEAD_OF)), ctx)
+    if (saysYes(text, open.name)) return resume(state.copy(draft = state.draft.withConfirmedArea(open.name).withoutMarks(INSTEAD_OF)), ctx)
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
     clearChange(state, text, ctx)?.let { return it }
     handleOtherWish(state, text, RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId), ctx)?.let { return it }
@@ -315,9 +317,16 @@ private fun giveUp(state: TalkState, open: OpenArea, text: String, ctx: TalkCont
     return enterReview(state.copy(draft = draft.withMark(heldMark(open.isPickup, message, base)), misses = 0), ctx)
 }
 
-/** O que a pessoa respondeu fica guardado, menos o sim, o não e o número. */
-internal fun isSavedAnswer(text: String): Boolean =
-    text.any(Char::isLetter) && !isClearYes(text) && !splitWords(text).all { it in YES || it in YES_FILL || it in NO || it in NO_FILL }
+/**
+ * O que a pessoa respondeu fica guardado. Só não se guarda o que é inteiro um sim com cortesia, inteiro um "não" ou o número da opção:
+ * "não, querida" conta à atendente que o bairro foi negado.
+ */
+internal fun isSavedAnswer(text: String): Boolean {
+    if (hasOtherPicture(text)) return true
+    if (isClearYes(text) || parseMenuNumber(text) in 1..2 || text.none(Char::isLetterOrDigit)) return false
+    val words = splitWords(text)
+    return !words.all { it in YES || it in YES_AROUND || it in COURTESY } && !words.all { it in NO || it in NO_FILL }
+}
 
 /** "Voltar" na pergunta do bairro pede de novo aquele endereço. */
 internal fun backFromConfirmArea(state: TalkState, ctx: TalkContext): TalkTurn {
