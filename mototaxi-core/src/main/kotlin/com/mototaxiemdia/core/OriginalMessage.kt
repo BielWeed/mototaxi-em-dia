@@ -32,9 +32,10 @@ private fun saysMore(message: String, known: Set<String>): Boolean = splitWords(
 fun originalMessageNote(draft: RideDraft): String {
     if (draft.said.isBlank()) return ""
     val addresses = splitWords(listOf(draft.pickup, draft.dropoff, draft.parcelWhat, draft.parcelReceiver).joinToString(" ")).toSet()
+    val inDoubt = messagesInDoubt(draft)
     val more = draft.said.lines().filterIndexed { i, message ->
         val swapped = draft.released.lineSequence().filter { (it.substringBefore('|').toIntOrNull() ?: 0) > i }.flatMap { splitWords(it.substringAfter('|')) }
-        saysMore(message, addresses + swapped)
+        i in inDoubt || saysMore(message, addresses + swapped)
     }
     if (more.isEmpty()) return ""
     val note = LABEL + more.joinToString(" / ", transform = ::withoutPersonalData)

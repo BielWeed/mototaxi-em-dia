@@ -28,7 +28,7 @@ class AddressLockTest {
         "to na porta de blusa azul", "to no portao com uma mala", "to na esquina de camisa preta", "to do lado de fora", "to do lado do portao",
         "to na recepcao de blusa azul", "to de salto", "to de camisa do cruzeiro", "to atrasada pro trabalho", "to atrasado pra consulta",
         "e pra uma amiga", "e pra um amigo", "e pra outra pessoa", "e pro joao", "to de blusa azul na upa", "to com minha mae na upa",
-        "to com a perna quebrada", "to de legging preta", "to de blusa azul no batuque", "to de blusa azul no centro", "to de carona na vila nova", "muda a busca pra rua b 10, centro",
+        "to com a perna quebrada", "leva no colo", "vou na garupa", "vou ao banheiro", "leva na mao", "na verdade e pra minha irma", "to de legging preta", "to de blusa azul no batuque", "to de blusa azul no centro", "to de carona na vila nova", "muda a busca pra rua b 10, centro",
     )
 
     private fun order() = arrayOf("quero uma moto", "rua c 30, santa rita", "hospital")
@@ -51,6 +51,28 @@ class AddressLockTest {
             assertEquals("$it: ${turn.reply}", null, turn.state.shownPriceCents)
             assertTrue("$it: ${originalMessageNote(turn.state.draft)}", it in originalMessageNote(turn.state.draft))
         }
+    }
+
+    @Test
+    fun `a duvida dura ate o fim do pedido ou ate a troca clara`() {
+        val route = arrayOf("quero uma moto", "rua e 7, centro", "rua f 9, santa rita")
+        val doubt = "vou pro mercado bom dia to na boa vista quanto vc cobra?"
+        val asked = say(*route, doubt, "boa vista")
+        assertEquals(asked.reply, TalkStep.REVIEW, asked.state.step)
+        assertEquals(asked.reply, null, asked.state.shownPriceCents)
+        assertTrue(originalMessageNote(asked.state.draft), doubt in originalMessageNote(asked.state.draft))
+        assertEquals(null, say(*route, doubt, "boa vista", "troco pra 50").state.shownPriceCents)
+        assertEquals(null, say(*route, "não to mais na boa vista, to no centro vou pro salao da lia", "boa vista").state.shownPriceCents)
+        val cleared = say(*route, doubt, "boa vista", "me busca na rua d 5, boa vista")
+        assertEquals(cleared.reply, "Rua D, 5, Boa Vista", cleared.state.draft.pickup)
+        assertEquals(cleared.reply, 1500L, cleared.state.shownPriceCents)
+    }
+
+    @Test
+    fun `o aviso diz qual endereco continua`() {
+        val turn = say(*order(), "to na recepcao de blusa azul, vou pra boa vista")
+        assertTrue(turn.reply, "Destino agora: Boa Vista." in turn.reply!!)
+        assertTrue(turn.reply, "A busca continua a mesma." in turn.reply!!)
     }
 
     @Test

@@ -6,7 +6,28 @@ package com.mototaxiemdia.core
  * Ela confere o resultado de qualquer passo, e por isso não depende de reconhecer cada recado.
  */
 
-internal const val ADDRESS_KEPT = "📝 *Anotei o recado. O endereço continua o mesmo.*"
+private const val BOTH_KEPT = "📝 *Anotei o recado. O endereço continua o mesmo.*"
+private const val PICKUP_KEPT = "📝 *Anotei o recado. A busca continua a mesma.*"
+private const val DROPOFF_KEPT = "📝 *Anotei o recado. O destino continua o mesmo.*"
+
+private const val HELD_PICKUP = "0|#busca:"
+private const val HELD_DROPOFF = "0|#destino:"
+
+/**
+ * A dúvida fica guardada no pedido, presa ao endereço que a trava manteve: "0|#busca:<nº da mensagem>:<endereço>", junto do que a pessoa trocou.
+ * O "0" não solta mensagem nenhuma. Ela acaba sozinha quando esse endereço é trocado com clareza.
+ */
+internal fun heldMarks(answered: RideDraft, locked: RideDraft, message: Int): List<String> = listOfNotNull(
+    "$HELD_PICKUP$message:${showStreetPara(locked.pickup)}".takeIf { answered.pickup != locked.pickup },
+    "$HELD_DROPOFF$message:${showStreetPara(locked.dropoff)}".takeIf { answered.dropoff != locked.dropoff },
+)
+
+/** As mensagens que puseram em dúvida um endereço que ainda está no pedido; vazio = nenhuma. */
+internal fun messagesInDoubt(draft: RideDraft): Set<Int> = draft.released.lines().mapNotNull { line ->
+    val mark = listOf(HELD_PICKUP to draft.pickup, HELD_DROPOFF to draft.dropoff).firstOrNull { line.startsWith(it.first) } ?: return@mapNotNull null
+    val rest = line.removePrefix(mark.first)
+    rest.substringBefore(':').toIntOrNull()?.takeIf { splitWords(showStreetPara(mark.second)).containsAll(splitWords(rest.substringAfter(':'))) }
+}.toSet()
 
 /** "Mudei", "na verdade", "errei": a pessoa diz com todas as letras que está corrigindo. */
 private val ASKS_TO_CHANGE = Regex(
@@ -23,7 +44,7 @@ private val GO_TO = Regex("\\b$GOING$WHO (?:pra|pro|para|ate|no|na|nos|nas|em|ao
 /** Parte da casa, jeito de estar ou gente: depois de "busca na" ou "vai pra" continua não sendo outro endereço. */
 private val NOT_AN_ADDRESS = setOf(
     "porta", "portao", "portaria", "frente", "calcada", "esquina", "recepcao", "lado", "fora", "dentro", "garagem", "fundos", "rua", "casa", "pe", "mim", "gente",
-    "amigo", "amiga", "pessoa", "pessoas", "alguem", "consulta", "minha", "meu", "ela", "ele", "pressa",
+    "amigo", "amiga", "irma", "irmao", "mae", "pai", "filha", "filho", "colo", "garupa", "mao", "banheiro", "pessoa", "pessoas", "alguem", "consulta", "minha", "meu", "ela", "ele", "pressa",
 )
 
 private fun plain(text: String) = splitWords(text).joinToString(" ")
@@ -79,13 +100,14 @@ internal fun lockAddresses(before: TalkState, said: String, turn: TalkTurn, ctx:
     val pickupKept = if (keepPickup) new.copy(pickup = old.pickup, pickupPlaceId = old.pickupPlaceId, pickupFromLast = old.pickupFromLast) else new
     val draft = if (keepDropoff) pickupKept.copy(dropoff = old.dropoff, dropoffPlaceId = old.dropoffPlaceId) else pickupKept
     val moved = draft.pickup != old.pickup || draft.dropoff != old.dropoff
+    val kept = if (!moved) BOTH_KEPT else if (keepPickup) PICKUP_KEPT else DROPOFF_KEPT
     if (!moved && before.step != TalkStep.REVIEW) {
         val same = before.copy(draft = draft, misses = 0)
-        val (reply, effects) = screenPromptFor(same, ctx, prefix = ADDRESS_KEPT)
+        val (reply, effects) = screenPromptFor(same, ctx, prefix = kept)
         return TalkTurn(state = same, reply = reply, effects = effects)
     }
     val next = advanceOrder(
-        before.copy(draft = draft, shownPriceCents = null, misses = 0), ctx, prefix = ADDRESS_KEPT,
+        before.copy(draft = draft, shownPriceCents = null, misses = 0), ctx, prefix = kept,
         checkPickupArea = draft.pickup != old.pickup, checkDropoffArea = draft.dropoff != old.dropoff,
     )
     return if (next.state.step == TalkStep.REVIEW) withoutPrice(next, ctx) else next

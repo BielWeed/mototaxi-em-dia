@@ -289,7 +289,7 @@ private fun destinationUnheard(draft: RideDraft, ctx: TalkContext): Boolean {
 
 /** Pode mostrar o valor: nada sumiu, nada se misturou e cada endereço fala de um preço só. */
 internal fun conferencePasses(draft: RideDraft, ctx: TalkContext): Boolean =
-    draft.said.length <= MOST_SAID && unheard(draft, ctx).isEmpty() && !destinationUnheard(draft, ctx) &&
+    draft.said.length <= MOST_SAID && messagesInDoubt(draft).isEmpty() && unheard(draft, ctx).isEmpty() && !destinationUnheard(draft, ctx) &&
         !mixesPlaces(draft.pickup, FETCH_LEAD) && !mixesPlaces(draft.dropoff, TAKE_LEAD) &&
         listOf(draft.pickup to draft.pickupPlaceId, draft.dropoff to draft.dropoffPlaceId).none { (address, placeId) ->
             twoPrices(address, ctx.places) || otherPrice(address, placeId, ctx) || takesBack(address)
@@ -360,7 +360,9 @@ internal fun conferred(before: TalkState, input: TalkInput, typed: String, answe
     val turn = if (input.kind == InputKind.TEXT) lockAddresses(previous, input.text, answered, ctx) else answered
     // A frase que a trava segurou vai sempre junto: é ela que explica à atendente o que a pessoa quis dizer.
     val said = if (turn !== answered) collapseSpaces(input.text) else if (input.kind == InputKind.TEXT) heardNow(previous, input.text, turn, ctx) else ""
-    val state = turn.state.copy(draft = remember(previous, turn, asTyped(said, typed)))
+    val remembered = remember(previous, turn, asTyped(said, typed))
+    val marks = heldMarks(answered.state.draft, turn.state.draft, remembered.said.lines().lastIndex)
+    val state = turn.state.copy(draft = remembered.copy(released = (listOf(remembered.released) + marks).filter { it.isNotEmpty() }.joinToString("\n")))
     val changed = listOfNotNull(
         newAddress("📍 *Busca", previous.draft.pickup, state.draft.pickup),
         newAddress("🏁 *Destino", previous.draft.dropoff, state.draft.dropoff),
