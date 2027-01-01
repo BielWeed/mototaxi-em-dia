@@ -41,6 +41,7 @@ private val NOT_PLACE = setOf(
     "pera", "perai", "calma", "momento", "instante", "aguarda", "aguarde", "aguardar", "demorando", "cade", "bora", "otimo", "perfeito",
     "show", "joia", "fechado", "fechou", "combinado", "bom", "dia", "tarde", "noite", "manha", "cedo", "logo", "pouco", "pouquinho",
     "minutinho", "minutinhos", "tambem", "tbm", "aki", "mt", "mto", "msm", "ne", "viajar", "sou", "somos", "pessoa", "pessoas", "passageiro", "passageiros",
+    "moro", "cheguei", "descer", "visitar", "trabalhar", "muda", "mudar", "troca", "trocar", "destino", "mulher", "caro", "vcs", "quantos",
 )
 
 /** "Rua E", "rua Vinte": a palavra depois do tipo de via é o nome dela, mesmo que em outra frase fosse só conversa. */
@@ -151,8 +152,8 @@ internal fun unheard(draft: RideDraft, ctx: TalkContext): List<String> {
 }
 
 private val STARTS_ANOTHER_PLACE = Regex(
-    "\\b(?:to|tou|estou|ta|esta|tao|estao) (?:(?:aqui|la|ali|esperando) )*(?:na|no|nas|nos|em|num|numa|perto|saindo)\\b" +
-        "|\\b(?:vou|vamos|leva|levar|leve|levando|deixa|deixar|deixe|busca|buscar|busque|pega|pegar|pegue|destino|saindo|quero ir|preciso ir)\\b" +
+    "\\b(?:to|tou|estou|ta|esta|tao|estao) (?:(?:aqui|la|ali|esperando) )*(?!(?:na|no) (?:porta|portao|portaria|calcada|recepcao)\\b(?! d))(?:na|no|nas|nos|em|num|numa|perto|saindo)\\b" +
+        "|\\b(?:vou(?! (?:com|pagar|esperar|estar|ficar)\\b)|vamos|leva|levar|leve|levando|deixa|deixar|deixe|busca|buscar|busque|pega|pegar|pegue|destino|saindo|quero ir|preciso ir)\\b" +
         "|\\b(?:preciso|quero|queria|manda|mandar|chama|chamar)(?: de)?(?: uma?| \\d)? (?:moto|mototaxi|corrida)\\b" +
         "|\\b(?:vai|quer ir|precisa ir) (?:pra|para|pro|na|no|em|ao)\\b",
 )
@@ -164,11 +165,19 @@ internal fun mixesPlaces(address: String): Boolean =
 /** "Me pega no centro", "busca minha mãe na rodoviária": na busca, o pedido do começo é dela mesma, e não de outro lugar. */
 private val FETCH_LEAD = Regex("^(?:(?:e|eh|pode|manda|mandar|vem|vir) )*(?:(?:me )?(?:busca|buscar|busque|pega|pegar|pegue)|(?:ele|ela|eles|elas|(?:o |a )?(?:minha|meu) $KIN) (?:ta|esta|tao|estao)) ")
 /** "Leva ela no centro": o mesmo, no destino. */
-private val TAKE_LEAD = Regex("^(?:(?:e|eh|pode|ai) )*(?:me )?(?:leva|levar|leve|deixa|deixar|deixe) ")
+private val TAKE_LEAD = Regex("^(?:(?:e|eh|pode|ai|eu) )*(?:(?:me )?(?:leva|levar|leve|deixa|deixar|deixe)|vou(?: (?:la|ali|descer|visitar|trabalhar|passear|almocar|ficar))?) ")
 
 private fun mixesPlaces(address: String, lead: Regex): Boolean = mixesPlaces(lead.replace(splitWords(address).joinToString(" "), ""))
 
-private val AS_REFERENCE = setOf("perto", "pertinho", "proximo", "proxima", "frente", "lado", "atras", "esquina", "junto", "colado", "vizinho", "depois", "antes", "entre", "sentido", "referencia", "ref", "encostado", "saida", "entrada", "estrada", "subindo", "descendo", "virado", "caminho")
+private val AS_REFERENCE = setOf("perto", "pertinho", "proximo", "proxima", "frente", "lado", "atras", "esquina", "junto", "colado", "vizinho", "depois", "antes", "entre", "sentido", "referencia", "ref", "encostado", "saida", "entrada", "estrada", "subindo", "descendo", "subida", "descida", "virado", "caminho")
+
+/** "Depois da Boa Vista" é referência; "depois na Boa Vista" e "depois Boa Vista" são outro destino. */
+private val AFTER_IT = setOf("depois", "antes")
+
+private fun isReference(before: List<String>): Boolean {
+    val near = before.takeLast(3)
+    return near.withIndex().any { (i, word) -> word in AS_REFERENCE && (word !in AFTER_IT || near.getOrNull(i + 1) in setOf("de", "da", "do")) }
+}
 
 /** Antes do nome de um lugar da lista, faz dele parte de outro nome ("Rua Santa Rita", "Mercado Boa Vista"). */
 private val NAMED_AFTER = setOf(
@@ -191,8 +200,8 @@ internal fun leftUndivided(address: String): Boolean {
     return !saysNoPlace(words.substring(0, link.range.first))
 }
 
-/** Dois lugares da lista com preços diferentes no mesmo endereço, sem nenhum ser referência do outro: não dá para saber qual vale. */
-internal fun twoPrices(address: String, places: List<Place>): Boolean {
+/** Os preços dos lugares da lista ditos no endereço, sem contar os que são só referência ou nome de outra coisa. */
+private fun pricesIn(address: String, places: List<Place>): Set<Long> {
     val words = splitWords(address)
     val found = places.filterNot { it.archived }.flatMap { place ->
         val name = splitWords(place.name)
@@ -201,16 +210,32 @@ internal fun twoPrices(address: String, places: List<Place>): Boolean {
     val whole = found.filter { one -> found.none { it !== one && it.first <= one.first && it.second >= one.second && it.second - it.first > one.second - one.first } }
     val claimed = whole.filter { (start, _, _) ->
         val before = words.subList(0, start)
-        before.takeLast(3).none { it in AS_REFERENCE } && before.lastOrNull { it !in CONNECTORS } !in NAMED_AFTER
+        !isReference(before) && before.lastOrNull { it !in CONNECTORS } !in NAMED_AFTER
     }
-    return claimed.map { it.third }.distinct().size > 1
+    return claimed.map { it.third }.toSet()
 }
+
+/** Dois lugares da lista com preços diferentes no mesmo endereço, sem nenhum ser referência do outro: não dá para saber qual vale. */
+internal fun twoPrices(address: String, places: List<Place>): Boolean = pricesIn(address, places).size > 1
+
+/** "Boa Vista, somos 2" com o preço de um bairro "Somos": o endereço diz um lugar da lista, e o valor usado é de outro. */
+private fun otherPrice(address: String, placeId: String, ctx: TalkContext): Boolean {
+    val said = pricesIn(address, ctx.places).singleOrNull() ?: return false
+    val used = pricedPlace(address, placeId, activePlaces(ctx.places), ctx.settings) ?: return false
+    return used.priceCents != said
+}
+
+/** "Centro, não, mercado do Zé", "rua D 5, mas primeiro no Centro": não dá para saber qual dos dois lugares vale. */
+private val TAKEN_BACK = Regex("\\b(?:nao|nem|quer dizer|ou melhor|alias|mas (?:antes|primeiro)|primeiro (?:na|no|em|pra|pro|para))\\b")
+private fun takesBack(address: String): Boolean = TAKEN_BACK.containsMatchIn(splitWords(address).joinToString(" "))
 
 /** Pode mostrar o valor: nada sumiu, nada se misturou e cada endereço fala de um preço só. */
 internal fun conferencePasses(draft: RideDraft, ctx: TalkContext): Boolean =
     draft.said.length <= MOST_SAID && unheard(draft, ctx).isEmpty() &&
         !mixesPlaces(draft.pickup, FETCH_LEAD) && !mixesPlaces(draft.dropoff, TAKE_LEAD) &&
-        listOf(draft.pickup, draft.dropoff).none { twoPrices(it, ctx.places) }
+        listOf(draft.pickup to draft.pickupPlaceId, draft.dropoff to draft.dropoffPlaceId).none { (address, placeId) ->
+            twoPrices(address, ctx.places) || otherPrice(address, placeId, ctx) || takesBack(address)
+        }
 
 /** A mensagem a guardar no pedido. Número, "sim", opção da tela, comando, cumprimento e pergunta não falam de lugar. */
 private fun heardNow(before: TalkState, text: String, turn: TalkTurn, ctx: TalkContext): String {

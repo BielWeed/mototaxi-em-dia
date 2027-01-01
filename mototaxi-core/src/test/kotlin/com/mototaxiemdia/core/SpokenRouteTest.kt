@@ -86,6 +86,36 @@ class SpokenRouteTest {
     }
 
     @Test
+    fun `pergunta de preco no meio da frase nao inverte a viagem`() {
+        listOf(
+            "to no centro quanto fica pra boa vista?", "me busca no centro quanto fica pra boa vista?",
+            "quero ir pra boa vista me busca no centro, qual o valor?", "vou pra boa vista to no centro quanto fica?",
+        ).forEach { asked ->
+            val turn = say(asked)
+            assertTrue("$asked: ${turn.reply}", "*Do Centro para Boa Vista: R$ 15,00.*" in turn.reply!!)
+        }
+    }
+
+    @Test
+    fun `valor de outro bairro nao passa quando o endereco diz um lugar da lista`() {
+        listOf("boa vista, somos 2", "boa vista, me liga no (34) 90000-1234", "boa vista, tenho 2 malas", "hospital, quarto 12").forEach { to ->
+            val asked = say("quero uma moto", "centro", to)
+            val turn = if (asked.state.step == TalkStep.REVIEW) asked else talk.handle(asked.state, TalkInput("sim"), ctx)
+            val right = if (to.startsWith("boa")) 1500L else 1000L
+            assertTrue("$to: ${turn.reply}", turn.state.shownPriceCents == null || turn.state.shownPriceCents == right)
+        }
+    }
+
+    @Test
+    fun `dois destinos ou destino desdito ficam sem valor`() {
+        listOf("vou no hospital, depois na boa vista", "hospital, depois boa vista", "centro, nao, mercado do ze", "vou pra rua d 5, mas primeiro no centro").forEach {
+            val turn = say("quero uma moto", "rua c 30, santa rita", it)
+            assertNull("$it: ${turn.reply}", turn.state.shownPriceCents)
+        }
+        assertRide(say("quero uma moto", "centro", "santa rita, depois da boa vista"), "Centro", "Santa Rita, Depois da Boa Vista", 1000)
+    }
+
+    @Test
     fun `quem vai na moto nao vira destino`() {
         assertRide(say("quero uma moto", "e pro meu pai", "ele ta no centro", "vai pra boa vista"), "Ele Ta no Centro", "Boa Vista", 1500)
     }

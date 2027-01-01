@@ -249,7 +249,21 @@ internal fun knownPricePlace(draft: RideDraft, ctx: TalkContext): Place? =
 
 private fun samePlace(a: Place, b: Place) = a.id == b.id && a.name == b.name
 
-internal fun handlePriceFromUnderstanding(state: TalkState, text: String, u: Understanding, ctx: TalkContext): TalkTurn {
+/** "Tô no Centro, quanto fica pra Boa Vista?": a pergunta no meio da frase esconde os dois lugares. */
+private val PRICE_QUESTION = Regex(
+    "\\b(?:(?:quanto|qto|qnt|qnto)\\s+(?:que\\s+)?(?:é|e|eh|fica|ficaria|custa|custaria|sai|sairia|dá|da|seria|cobra|cobram|(?:vc|voc[eê]s?|vcs)\\s+cobram?)|qual\\s+(?:é\\s+|e\\s+|eh\\s+)?(?:o\\s+)?(?:valor|pre[cç]o)(?:\\s+da\\s+corrida)?)(?!\\p{L})",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun withoutPriceQuestion(text: String, u: Understanding, ctx: TalkContext): Understanding {
+    val asked = PRICE_QUESTION.find(text) ?: return u
+    val rest = collapseSpaces(text.removeRange(asked.range).replace("?", " "))
+    val said = RideUnderstanding.read(rest, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    return if (said.pickup != null && said.dropoff != null) u.copy(pickup = said.pickup, dropoff = said.dropoff) else u
+}
+
+internal fun handlePriceFromUnderstanding(state: TalkState, text: String, understood: Understanding, ctx: TalkContext): TalkTurn {
+    val u = withoutPriceQuestion(text, understood, ctx)
     val active = activePlaces(ctx.places)
     val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
     val existing = knownPricePlace(state.draft, ctx)
@@ -299,7 +313,7 @@ internal fun handlePriceFromUnderstanding(state: TalkState, text: String, u: Und
             ctx.settings.priceRule == PriceRule.DESTINATION && from == null -> from = single
             else -> {
                 val known = when {
-                    u.dropoff != null && pickupSaid == null -> if (single.id.isNotBlank()) RideDraft(dropoffPlaceId = single.id) else RideDraft(dropoff = single.name)
+                    from == null && u.dropoff != null -> if (single.id.isNotBlank()) RideDraft(dropoffPlaceId = single.id) else RideDraft(dropoff = single.name)
                     single.id.isNotBlank() -> RideDraft(pickupPlaceId = single.id)
                     else -> RideDraft(pickup = single.name)
                 }

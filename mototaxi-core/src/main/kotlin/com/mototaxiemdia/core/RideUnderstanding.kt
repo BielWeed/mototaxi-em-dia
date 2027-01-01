@@ -669,9 +669,11 @@ object RideUnderstanding {
         val plain = norm.plain
 
         // "Tô no centro vou pro hospital": uma ligação clara só, e cada lado fica inteiro.
-        spokenRoute(plain)?.let { route ->
-            val p = parsePlaceCandidate(norm.slice(route.pickup.first, route.pickup.last + 1), places)
-            val d = parsePlaceCandidate(norm.slice(route.dropoff.first, route.dropoff.last + 1), places)
+        // Primeiro na frase como ela veio: a limpeza do pedido tira o "quero ir" que liga os dois.
+        for (said in listOf(normalizedText(rawText), norm)) {
+            val route = spokenRoute(said.plain) ?: continue
+            val p = parsePlaceCandidate(said.slice(route.pickup.first, route.pickup.last + 1), places)
+            val d = parsePlaceCandidate(said.slice(route.dropoff.first, route.dropoff.last + 1), places)
             if (p != null && d != null) return p to d
         }
 
