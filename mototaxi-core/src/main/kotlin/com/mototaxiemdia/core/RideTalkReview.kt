@@ -249,6 +249,11 @@ internal fun knownPricePlace(draft: RideDraft, ctx: TalkContext): Place? =
 
 private fun samePlace(a: Place, b: Place) = a.id == b.id && a.name == b.name
 
+/** "Quanto fica pra rua D 5, Boa Vista": o preço é o do bairro, mas a rua vai com o pedido. Só vale o texto que é mesmo um endereço dali. */
+private fun fullAddress(place: Place, said: String?, ctx: TalkContext): String? = said?.takeIf {
+    it.isNotBlank() && place.id.isNotBlank() && isInside(place.name, it) && !hasPriceWord(it) && !mixesPlaces(it) && !hasStop(it) && !twoPrices(it, ctx.places)
+}
+
 /** "Tô no Centro, quanto fica pra Boa Vista?": a pergunta no meio da frase esconde os dois lugares. */
 private val PRICE_QUESTION = Regex(
     "\\b(?:(?:quanto|qto|qnt|qnto)\\s+(?:que\\s+)?(?:é|e|eh|fica|ficaria|custa|custaria|sai|sairia|dá|da|seria|cobra|cobram|(?:vc|voc[eê]s?|vcs)\\s+cobram?)|qual\\s+(?:é\\s+|e\\s+|eh\\s+)?(?:o\\s+)?(?:valor|pre[cç]o)(?:\\s+da\\s+corrida)?)(?!\\p{L})",
@@ -313,7 +318,7 @@ internal fun handlePriceFromUnderstanding(state: TalkState, text: String, unders
             ctx.settings.priceRule == PriceRule.DESTINATION && from == null -> from = single
             else -> {
                 val known = when {
-                    from == null && u.dropoff != null -> if (single.id.isNotBlank()) RideDraft(dropoffPlaceId = single.id) else RideDraft(dropoff = single.name)
+                    from == null && u.dropoff != null -> if (single.id.isNotBlank()) RideDraft(dropoffPlaceId = single.id, dropoff = fullAddress(single, u.dropoff.text, ctx).orEmpty()) else RideDraft(dropoff = single.name)
                     single.id.isNotBlank() -> RideDraft(pickupPlaceId = single.id)
                     else -> RideDraft(pickup = single.name)
                 }
@@ -327,7 +332,7 @@ internal fun handlePriceFromUnderstanding(state: TalkState, text: String, unders
         val draft = RideDraft(
             pickup = if (from.id.isBlank()) from.name else "",
             pickupPlaceId = from.id,
-            dropoff = to.name,
+            dropoff = fullAddress(to, u.dropoff?.text, ctx) ?: fullAddress(to, state.draft.dropoff, ctx) ?: to.name,
             dropoffPlaceId = to.id,
         )
         val next = TalkState(step = TalkStep.PRICE_SHOWN, draft = draft)

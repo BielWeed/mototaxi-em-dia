@@ -41,7 +41,7 @@ private val NOT_PLACE = setOf(
     "pera", "perai", "calma", "momento", "instante", "aguarda", "aguarde", "aguardar", "demorando", "cade", "bora", "otimo", "perfeito",
     "show", "joia", "fechado", "fechou", "combinado", "bom", "dia", "tarde", "noite", "manha", "cedo", "logo", "pouco", "pouquinho",
     "minutinho", "minutinhos", "tambem", "tbm", "aki", "mt", "mto", "msm", "ne", "viajar", "sou", "somos", "pessoa", "pessoas", "passageiro", "passageiros",
-    "moro", "cheguei", "descer", "visitar", "trabalhar", "muda", "mudar", "troca", "trocar", "destino", "mulher", "caro", "vcs", "quantos",
+    "moro", "cheguei", "tenho", "temos", "descer", "visitar", "trabalhar", "muda", "mudar", "troca", "trocar", "destino", "mulher", "caro", "vcs", "quantos",
 )
 
 /** "Rua E", "rua Vinte": a palavra depois do tipo de via é o nome dela, mesmo que em outra frase fosse só conversa. */
@@ -226,7 +226,7 @@ private fun otherPrice(address: String, placeId: String, ctx: TalkContext): Bool
 }
 
 /** "Centro, não, mercado do Zé", "rua D 5, mas primeiro no Centro": não dá para saber qual dos dois lugares vale. */
-private val TAKEN_BACK = Regex("\\b(?:nao|nem|quer dizer|ou melhor|alias|mas (?:antes|primeiro)|primeiro (?:na|no|em|pra|pro|para))\\b")
+private val TAKEN_BACK = Regex("\\b(?:nao|nem|quer dizer|ou melhor|alias|mas (?:antes|primeiro)|primeiro (?:na|no|em|pra|pro|para)|depois (?:na|no|em|pra|pro|para|vou)|passando (?:na|no|em|pela|pelo))\\b")
 private fun takesBack(address: String): Boolean = TAKEN_BACK.containsMatchIn(splitWords(address).joinToString(" "))
 
 /** Pode mostrar o valor: nada sumiu, nada se misturou e cada endereço fala de um preço só. */
@@ -260,7 +260,8 @@ private fun heardNow(before: TalkState, text: String, turn: TalkTurn, ctx: TalkC
     val intent = RideUnderstanding.read(said, active, ctx.now, ctx.settings.zoneId).intent
     // Só perguntou o preço. Se a mesma frase também mudou um endereço, o que ela diz conta.
     val sameAddresses = before.draft.pickup == turn.state.draft.pickup && before.draft.dropoff == turn.state.draft.dropoff
-    if ((intent == Understanding.Intent.PRICE && sameAddresses) || intent == Understanding.Intent.WHERE_IS_IT) return ""
+    // Com o resumo na tela, "Centro, quanto fica?" pode ser outro destino: também conta.
+    if ((intent == Understanding.Intent.PRICE && sameAddresses && before.step != TalkStep.REVIEW) || intent == Understanding.Intent.WHERE_IS_IT) return ""
     // "Com certeza", "é sim" à pergunta de sim ou não: responde à pergunta, e não diz lugar.
     if ((before.step == TalkStep.ASK_PICKUP_AREA || before.step == TalkStep.ASK_DROPOFF_AREA) && isYesOrNo(said)) return ""
     // "Tô na porta": já é o endereço dado.

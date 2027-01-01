@@ -107,6 +107,20 @@ class SpokenRouteTest {
     }
 
     @Test
+    fun `rua dita na pergunta de preco vai com o pedido`() {
+        val turn = say("to no centro quanto fica pra rua d 5, boa vista?", "1", "rua b 10, centro")
+        assertRide(turn, "Rua B, 10, Centro", "Rua D, 5, Boa Vista", 1500)
+    }
+
+    @Test
+    fun `conversa nao e nome de bairro`() {
+        listOf("mercado do ze, somos 2", "salao da lia, quanto fica?").forEach {
+            val turn = say("quero uma moto", "centro", it)
+            assertTrue("$it: ${turn.reply}", "O bairro é" !in turn.reply!!)
+        }
+    }
+
+    @Test
     fun `dois destinos ou destino desdito ficam sem valor`() {
         listOf("vou no hospital, depois na boa vista", "hospital, depois boa vista", "centro, nao, mercado do ze", "vou pra rua d 5, mas primeiro no centro").forEach {
             val turn = say("quero uma moto", "rua c 30, santa rita", it)

@@ -122,6 +122,8 @@ internal fun doubtfulArea(address: String, places: List<Place>, city: String): D
     for (piece in pieces.drop(1)) {
         if (piece.any { it in STREETS }) continue
         val name = afterNumber(piece)
+        // "Boa Vista, somos 2", "salão da Lia, quanto fica?": conversa não é nome de bairro.
+        if (saysNoPlace(name.joinToString(" "))) continue
         if (name.isNotEmpty() && isAreaName(name, city)) return DoubtfulArea(name.joinToString(" "), maybeCity = false)
     }
     return null
