@@ -77,6 +77,12 @@ class RemarkTest {
     }
 
     @Test
+    fun `onde a pessoa mora nao da o preco do lugar aonde ela vai`() {
+        assertEquals(null, say("quero uma moto", "centro", "mercado bom dia, moro no hospital").state.shownPriceCents)
+        assertEquals(1500L, say("quero uma moto", "moro na rua b 10, centro", "boa vista").state.shownPriceCents)
+    }
+
+    @Test
     fun `busca nova de verdade ainda troca a rua`() {
         val turn = say("quero uma moto", "rua goias 120, bairro vila nova", "hospital", "na verdade me busca na rua b 10", "centro")
         assertEquals("Rua B, 10, Bairro Centro", turn.state.draft.pickup)

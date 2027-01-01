@@ -259,7 +259,10 @@ private fun otherPrice(address: String, placeId: String, ctx: TalkContext): Bool
 
 /** "Centro, não, mercado do Zé", "rua D 5, mas primeiro no Centro": não dá para saber qual dos dois lugares vale. */
 private val TAKEN_BACK = Regex("\\b(?:nao|nem|quer dizer|ou melhor|alias|mas (?:antes|primeiro)|primeiro (?:na|no|em|pra|pro|para)|depois (?:na|no|em|pra|pro|para|vou)|passando (?:na|no|em|pela|pelo))\\b")
-private fun takesBack(address: String): Boolean = TAKEN_BACK.containsMatchIn(splitWords(address).joinToString(" "))
+/** "Mercado Bom Dia, moro no Hospital": o segundo lugar é onde a pessoa mora, e não o preço do primeiro. */
+private val LIVES_ELSEWHERE = Regex("[a-z0-9]+ (?:(?:eu|ela|ele|minha mae|meu pai) )?(?:moro|mora|moram|trabalho|trabalha) (?:no|na|nos|nas|em|perto)\\b")
+private fun takesBack(address: String): Boolean =
+    splitWords(address).joinToString(" ").let { TAKEN_BACK.containsMatchIn(it) || LIVES_ELSEWHERE.containsMatchIn(it) }
 
 /** "Pro Centro" com o Centro só na busca: o destino que a pessoa disse não entrou. "Vem pro Centro" é a busca mesmo. */
 private fun destinationUnheard(draft: RideDraft, ctx: TalkContext): Boolean {
