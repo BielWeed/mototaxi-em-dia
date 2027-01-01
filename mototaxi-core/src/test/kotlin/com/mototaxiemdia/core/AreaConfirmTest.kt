@@ -160,6 +160,36 @@ class AreaConfirmTest {
     }
 
     @Test
+    fun `bairro confirmado nao volta atras com recado nenhum`() {
+        val order = arrayOf("quero uma moto", "centro", "rua d 5, bairro batuque", "não, é vila esperança", "sim")
+        listOf("to do lado de fora", "leva no colo", "portao verde", "casa amarela", "perto da igreja", "to de blusa azul na boa vista", "não").forEach {
+            val turn = say(*order, it)
+            assertEquals("$it: ${turn.reply}", "Rua D, 5, Vila Esperança", turn.state.draft.dropoff)
+        }
+    }
+
+    @Test
+    fun `nome novo sem o sim vai na observacao com as palavras da pessoa`() {
+        val order = arrayOf("quero uma moto", "centro", "rua d 5, bairro batuque")
+        listOf("não, é vila esperança", "não bate palma não").forEach { said ->
+            val turn = say(*order, said, "to do lado de fora").let { if (it.state.step == TalkStep.REVIEW) it else talk.handle(it.state, TalkInput("não"), ctx) }
+            assertEquals("$said: ${turn.reply}", "Rua D, 5, Bairro Batuque" to null, turn.state.draft.dropoff to turnPrice(turn))
+            assertTrue("$said: ${originalMessageNote(turn.state.draft)}", said in originalMessageNote(turn.state.draft))
+        }
+    }
+
+    @Test
+    fun `a resposta de um bairro nao mexe no outro endereco`() {
+        listOf("entrega na portaria", "entrega na mao dela", "leva na mao", "leva no colo").forEach {
+            val parcel = say("quero mandar uma encomenda", "documento", "rua goias 120, vila nova", "rua d 5, santa rita", "maria", "1", it)
+            assertEquals("$it: ${parcel.reply}", "Rua Goias, 120, Vila Nova" to "Rua D, 5, Santa Rita", parcel.state.draft.pickup to parcel.state.draft.dropoff)
+            assertEquals("$it: ${parcel.reply}", null, turnPrice(parcel))
+            val note = originalMessageNote(parcel.state.draft)
+            if (parcel.state.step == TalkStep.REVIEW) assertTrue("$it: $note", it in note)
+        }
+    }
+
+    @Test
     fun `sim adiantado volta a pergunta`() {
         val asked = say("quero uma moto", "centro", "mercado", "batuque").state
         listOf("1", "isso mesmo", "é", "claro", "uhum", "s", "simm", "sim, batuque").forEach {

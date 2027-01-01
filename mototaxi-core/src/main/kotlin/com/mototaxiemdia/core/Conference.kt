@@ -357,7 +357,7 @@ private fun remember(before: TalkState, turn: TalkTurn, said: String): RideDraft
     }
     return draft.copy(
         said = listOf(old.said, said).filter { it.isNotEmpty() }.joinToString("\n"),
-        released = (listOf(old.released) + given + newMarks(old, turn.state.draft)).filter { it.isNotEmpty() }.joinToString("\n"),
+        released = (listOf(lastingMarks(old)) + given + newMarks(old, turn.state.draft)).filter { it.isNotEmpty() }.joinToString("\n"),
     )
 }
 

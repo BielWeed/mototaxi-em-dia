@@ -15,7 +15,7 @@ private const val TO_CHECK = "0|#conferir:"
 private const val BEFORE = "0|#antes:"
 /** Cada lado tem uma segunda chance, e só uma. */
 private const val ASKED_AGAIN = "0|#denovo:"
-/** "<endereço novo> <= <endereço de antes>": outro nome dito sem um "não" não apaga o bairro que já estava escrito. */
+/** "<nº da mensagem>:<endereço novo> <= <endereço de antes>": outro nome dito sem um "não" não apaga o bairro que já estava escrito. */
 private const val INSTEAD_OF = "0|#era:"
 private const val WAS = " <= "
 private const val PRICE_ONLY = "0|#preco"
@@ -34,13 +34,16 @@ internal fun confirmedNow(before: RideDraft, now: RideDraft): Boolean = newMarks
 /** Ficou sem o sim: a mensagem vai inteira na observação. */
 internal fun gaveUpNow(before: RideDraft, now: RideDraft): Boolean = newMarks(before, now).any { it.startsWith(HELD_PICKUP) || it.startsWith(HELD_DROPOFF) }
 
-private val SAYS_NO = Regex("(?<![\\p{L}])(?:n[ãa]o|nn|num|nun|errad[oa]|errou|negativo)(?![\\p{L}])[\\s,.;!]*", RegexOption.IGNORE_CASE)
+private val SAYS_NO = Regex("^\\s*(?:errad[oa]|errou|negativo)(?![\\p{L}])[\\s,.;!]*", RegexOption.IGNORE_CASE)
 
-/** "Errou, é no Jardim América": o que fica guardado é o lugar. */
+/** "Errou, é no Jardim América": o que fica guardado é o lugar. O "não" fica: sem ele, "não bate palma" diria o contrário. */
 internal fun withoutNo(text: String): String = SAYS_NO.replace(text, "")
 
 /** As marcas que este turno acrescentou ao pedido. */
-internal fun newMarks(before: RideDraft, now: RideDraft): List<String> = now.marks() - before.marks().toSet()
+internal fun newMarks(before: RideDraft, now: RideDraft): List<String> = now.marks() - lastingMarks(before).lines().toSet()
+
+/** As marcas do pedido que só se somam. As duas que um turno pode apagar ou trocar ficam de fora: dessas vale o que o turno deixou. */
+internal fun lastingMarks(draft: RideDraft): String = draft.marks().filterNot { it.startsWith(BEFORE) || it.startsWith(INSTEAD_OF) }.joinToString("\n")
 
 internal fun isPriceOnly(draft: RideDraft): Boolean = PRICE_ONLY in draft.marks()
 
@@ -88,9 +91,9 @@ internal fun askToConfirmArea(before: TalkState, answered: TalkTurn, ctx: TalkCo
 private fun withoutUnconfirmedName(turn: TalkTurn, ctx: TalkContext): TalkTurn {
     if (turn.state.step != TalkStep.REVIEW || turn.state.shownPriceCents != null) return turn
     val restored = listOf(true, false).fold(turn.state.draft) { draft, isPickup ->
-        val address = draft.side(isPickup)
-        val before = draft.marks().firstOrNull { address.isNotBlank() && it.startsWith(INSTEAD_OF + showStreetPara(address) + WAS) }?.substringAfter(WAS)
-        if (before == null) draft else draft.withSide(isPickup, guardStreetPara(before)).withMark(heldMark(isPickup, draft.said.lines().lastIndex, before))
+        val name = areaSaidIn(draft.side(isPickup), ctx.settings.city)
+        val swap = if (name != null && CONFIRMED + key(name) in draft.marks()) null else pendingSwap(draft, isPickup)
+        if (swap == null) draft else draft.withSide(isPickup, swap.address).withMark(swap.held(isPickup))
     }
     if (restored == turn.state.draft) return turn
     return turn.copy(state = turn.state.copy(draft = restored), reply = reviewPrompt(restored, null, ctx))
@@ -166,23 +169,35 @@ internal fun handleConfirmArea(state: TalkState, text: String, ctx: TalkContext)
     val alone = place == null || words.none { it !in splitWords(other) && it !in NO && it !in NO_FILL && it !in PLACE_FILL && it !in YES }
     val asked = if (alone) state else state.copy(draft = state.draft.withMark(TO_CHECK + key(place!!.name)))
     val named = firstTime && '?' !in text && looksLikeName(other) && isAreaOrCity(other, ctx)
-    if (place != null) return answerAgain(asked, open, other, ctx)
+    // Dizer o bairro de um lado não mexe no outro: "entrega na portaria" não é um destino novo.
+    fun TalkTurn.keepsOtherSide() = this.state.draft.side(!open.isPickup) == state.draft.side(!open.isPickup)
+    if (place != null) answerAgain(asked, open, other, ctx).let { if (it.keepsOtherSide()) return it }
     // O bairro de antes só sai com o sim ao nome novo ("não bate palma" começa com "não" e não o recusa). Sem o "não", nome que também é de cidade nem entra.
     if (named && (saidNo || doubtfulArea(other, activePlaces(ctx.places), ctx.settings.city) == null && !isSurelyOutside(other, activePlaces(ctx.places), ctx.settings.city))) {
         val turn = answerAgain(state, open, other, ctx)
-        return turn.copy(state = turn.state.copy(draft = turn.state.draft.insteadOf(open)))
+        val message = if (state.draft.said.isBlank()) 0 else state.draft.said.lines().size
+        if (turn.keepsOtherSide()) return turn.copy(state = turn.state.copy(draft = turn.state.draft.insteadOf(open, message)))
     }
     return giveUp(state, open, text, ctx, wrongArea = false)
 }
 
 private fun RideDraft.side(isPickup: Boolean) = if (isPickup) pickup else dropoff
 
-private fun RideDraft.insteadOf(open: OpenArea) =
-    withoutMarks(INSTEAD_OF).withMark(INSTEAD_OF + showStreetPara(side(open.isPickup)) + WAS + showStreetPara(open.address))
+private fun RideDraft.insteadOf(open: OpenArea, message: Int) =
+    withoutMarks(INSTEAD_OF).withMark("$INSTEAD_OF$message:${showStreetPara(side(open.isPickup))}$WAS${showStreetPara(open.address)}")
 
-/** O endereço que estava escrito antes do nome que a pessoa acabou de não confirmar. */
-private fun addressBefore(draft: RideDraft, open: OpenArea): String? =
-    draft.marks().firstOrNull { it.startsWith(INSTEAD_OF + showStreetPara(open.address) + WAS) }?.substringAfter(WAS)?.let { guardStreetPara(it) }
+/** O endereço que estava escrito antes do nome que a pessoa ainda não confirmou, e a mensagem que trouxe esse nome. */
+private class Swap(val message: Int, val address: String) {
+    /** Voltando o endereço de antes, essa mensagem vai sempre na observação: é nela que está o nome novo. */
+    fun held(isPickup: Boolean) = heldMark(isPickup, message, address)
+}
+
+private fun pendingSwap(draft: RideDraft, isPickup: Boolean): Swap? {
+    val address = draft.side(isPickup).ifBlank { return null }
+    val mark = draft.marks().firstOrNull { it.startsWith(INSTEAD_OF) }?.removePrefix(INSTEAD_OF) ?: return null
+    if (mark.substringAfter(':').substringBefore(WAS) != showStreetPara(address)) return null
+    return Swap(mark.substringBefore(':').toIntOrNull() ?: return null, guardStreetPara(mark.substringAfter(WAS)))
+}
 
 /** "Vou pra Rodoviária", "me busca na Rua B", "tô na casa 2": vale como valeria com o resumo na tela, com a mesma trava. */
 private fun clearChange(state: TalkState, text: String, ctx: TalkContext): TalkTurn? {
@@ -278,8 +293,10 @@ private fun noPriceForThis() = TalkTurn(
 /** Sem o sim: o pedido segue sem valor, a mensagem vai junto e o robô não pergunta mais. */
 private fun giveUp(state: TalkState, open: OpenArea, text: String, ctx: TalkContext, wrongArea: Boolean): TalkTurn {
     if (isPriceOnly(state.draft)) return noPriceForThis()
-    val base = addressBefore(state.draft, open) ?: if (wrongArea) baseAddress(state.draft, open).ifBlank { open.address } else open.address
-    val draft = withSaidExtras(state.draft.withSide(open.isPickup, base), text, ctx)
+    val swap = pendingSwap(state.draft, open.isPickup)
+    val base = swap?.address ?: if (wrongArea) baseAddress(state.draft, open).ifBlank { open.address } else open.address
+    val given = state.draft.withSide(open.isPickup, base).let { if (swap == null) it else it.withMark(swap.held(open.isPickup)) }
+    val draft = withSaidExtras(given, text, ctx)
     val earlier = if (draft.said.isBlank()) 0 else draft.said.lines().size
     val message = if (isSavedAnswer(text)) earlier else (earlier - 1).coerceAtLeast(0)
     return enterReview(state.copy(draft = draft.withMark(heldMark(open.isPickup, message, base)), misses = 0), ctx)
