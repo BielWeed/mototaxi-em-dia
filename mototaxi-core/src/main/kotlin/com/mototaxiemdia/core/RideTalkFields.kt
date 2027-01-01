@@ -470,7 +470,11 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext, 
     // Em "mercado do zé na vila nova" a frase inteira é o destino, não só o que vem depois do "na".
     val wholeIsPlace = startsWithPlaceName(addressCandidate) && splitWords(addressCandidate).none { it in setOf("para", "pra", "pro", "ate") }
     val withStop = !isRoundTrip && hasStop(addressCandidate)
-    val dropoffFound = if (withStop) {
+    // "Tô no hospital, vou pro Centro, passa na padaria antes": a parada não esconde a busca nova.
+    val stopAndPickup = withStop && askWhich && u.dropoff != null && replacesPickup(text, u, state.draft, ctx)
+    val dropoffFound = if (stopAndPickup && hasStop(u.dropoff?.text.orEmpty())) {
+        FoundPlace(u.dropoff?.text.orEmpty(), null)
+    } else if (withStop) {
         // Com parada, vale a frase inteira: o destino sozinho daria o preço de ir direto.
         FoundPlace(DROPOFF_START.replace(addressCandidate, "").trim().replaceFirstChar { it.uppercase() }, null)
     } else if (onlyPlace == null && u.dropoff != null && !looksLikeRoundTrip(u.dropoff.text) && !wholeIsPlace) {
@@ -482,7 +486,7 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext, 
     if (!isValidOpenText(dropoffFound.text, placeNames)) return notUnderstood(state, ctx)
     // "Vou pra boa vista saindo da vila nova" troca a busca; "sorveteria do centro na boa vista" é só o nome do destino.
     val newPickup = u.pickup?.takeIf {
-        dropoffFound === u.dropoff && !isInside(it.text, state.draft.pickup) && saysNewPickup(text, it, ctx)
+        (dropoffFound === u.dropoff || stopAndPickup) && !isInside(it.text, state.draft.pickup) && saysNewPickup(text, it, ctx)
     }
 
     val newDraft = applyExtras(

@@ -501,4 +501,43 @@ class WhichAddressTest {
         }
         assertEquals("Hospital", after("to no hospital, minha mae vai pro centro", "2").state.draft.pickup)
     }
+
+    /** O recado no meio da frase não leva embora o destino que vem depois dele. */
+    @Test
+    fun `recado no meio da frase nao apaga o destino`() {
+        for (remark in listOf(
+            "sem troco", "troco pra 50", "preciso de troco pra 50 reais", "leva troco", "troco para 100,00", "ida e volta", "vai e volta", "troco pra 50, 2 motos", "2 motos, troco pra 50", "ida e volta, troco pra 50",
+        )) {
+            for (place in listOf("hospital", "casa da minha mae")) for (before in listOf(emptyArray(), arrayOf("rua g 20, boa vista"))) {
+                val said = "to no $place, $remark, vou pro centro"
+                val draft = after(*before, said, "2").state.draft
+                assertEquals(said, "Centro", draft.dropoff)
+                assertEquals(said, place, splitWords(draft.pickup).joinToString(" "))
+            }
+        }
+        for (who in listOf("eu e minha mae", "eu e meus filhos", "eu e mais uma pessoa")) {
+            val draft = after("rua g 20, boa vista", "to no hospital, $who vamos pro centro", "2").state.draft
+            assertEquals(who, "Hospital > Centro", "${draft.pickup} > ${draft.dropoff}")
+        }
+    }
+
+    @Test
+    fun `a roupa dita no fim nao apaga o destino e vai junto com a busca`() {
+        for (before in listOf(emptyArray(), arrayOf("rua g 20, boa vista"))) {
+            val draft = after(*before, "minha mae ta na casa da minha tia, vou pro centro, to de blusa azul", "2").state.draft
+            assertEquals("Centro", draft.dropoff)
+            assertTrue(draft.pickup, splitWords(draft.pickup).containsAll(listOf("casa", "tia", "blusa", "azul")))
+        }
+    }
+
+    @Test
+    fun `parada na mesma frase nao esconde a busca nova`() {
+        for (before in listOf(emptyArray(), arrayOf("rua g 20, boa vista"))) {
+            val state = after(*before, "to no hospital, vou pro centro, passa na padaria antes").state
+            val draft = (if (state.step == TalkStep.ASK_WHICH) after(*before, "to no hospital, vou pro centro, passa na padaria antes", "2").state else state).draft
+            assertEquals("Hospital", draft.pickup)
+            assertTrue(draft.dropoff, splitWords(draft.dropoff).containsAll(listOf("centro", "padaria")))
+            assertTrue(draft.dropoff, hasStop(draft.dropoff))
+        }
+    }
 }

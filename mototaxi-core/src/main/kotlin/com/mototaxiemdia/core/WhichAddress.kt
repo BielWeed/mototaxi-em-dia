@@ -150,7 +150,7 @@ private val HOW_TO_PAY = Regex("[\\s,]+(?:(?:eu )?(?:vou )?(?:pagar|pago) )?(?:n
  */
 private fun pickupDoubt(state: TalkState, text: String, ctx: TalkContext, askDetail: Boolean): WhichDoubt? {
     placeDoubt(state, text, ctx, askDetail)?.let { return it }
-    val bare = HOW_TO_PAY.replace(HOW_MANY_BIKES.replace(stripRoundTripClause(stripChangeClause(text)), ""), "").trim(' ', ',')
+    val bare = HOW_TO_PAY.replace(HOW_MANY_BIKES.replace(stripRoundTripClause(stripChangeClause(WITH_ME.replace(REMARK_BEFORE_GOING.replace(text, ""), ""))), ""), "").trim(' ', ',')
     if (bare != text.trim(' ', ',')) placeDoubt(state, bare, ctx, askDetail = false)?.let { return it }
     // "Quero mandar um documento, tô na casa da Maria". Se o começo já é um lugar ("hospital, minha mãe tá no quarto 5"), a frase é um endereço só.
     var from = bare.indexOfAny(charArrayOf(',', ';', '.'))
@@ -166,6 +166,23 @@ private fun pickupDoubt(state: TalkState, text: String, ctx: TalkContext, askDet
     }
     return null
 }
+
+private const val GOES_ON = "(?:vou|vamos|vai|leva|leve|levar|deixa|(?:quero|quer|queremos|preciso|precisa|precisamos)\\s+ir)\\b"
+
+/** "Troco pra 50" e "ida e volta" no meio da frase: o recado acaba na vírgula ou no "vou", e o destino que vem depois fica. */
+private val REMARK_BEFORE_GOING = Regex(
+    "(?:[.,;!?\\s]*\\b(?:(?:e|n[aã]o|vou|precisar|precisa|preciso|de|tem|leva|levar|leve|traz|trazer|sem|com|quero|manda|voc[eê]|vc)\\s+)*troco\\b" +
+        "|[.,;!?\\s]*\\b(?:com\\s+)?(?:(?:e\\s+)?(?:vai|ida)\\s+e\\s+volta|e\\s+volta|espera)\\b)" +
+        "(?:(?![.;!?]|,(?!\\d)).)*?" +
+        "(?=(?:[.;!?]|,(?!\\d)).*\\b$GOES_ON|\\s+(?:e\\s+)?(?:eu\\s+|a\\s+gente\\s+|ela\\s+|ele\\s+|(?:a\\s+|o\\s+)?(?:minha|meu)\\s+\\p{L}+\\s+)?(?:me\\s+)?$GOES_ON)",
+    RegexOption.IGNORE_CASE,
+)
+
+/** "Eu e minha mãe vamos pro Centro": quem vai junto não é parte do lugar. */
+private val WITH_ME = Regex(
+    "(?<=[\\s,.;])(?:e\\s+)?eu\\s+e\\s+(?:[ao]s?\\s+)?(?:minhas?|meus?|mais)\\s+\\p{L}+\\s+(?:\\p{L}+\\s+)?(?=(?:vamos|queremos|precisamos)\\b)",
+    RegexOption.IGNORE_CASE,
+)
 
 private val PLACE_MARK = Regex("\\b(?:na|no|nas|nos|em|rua|av|avenida|travessa|bairro|vila|ao)\\b|\\d")
 
@@ -232,6 +249,17 @@ private fun withoutWhoGoes(place: String, link: String): String {
     return if (who.value.any { it in ",.;" } || splitWords(who.value).first() == "e") place.substring(0, who.range.first) else place
 }
 
+/** O fim de [to] que não deixa ler o destino, a partir da vírgula. Vazio quando o destino já se lê inteiro ou quando não há destino. */
+private fun remarkAfter(to: String, ctx: TalkContext): String {
+    if (saysDropoff(to, ctx)) return ""
+    var end = to.lastIndexOfAny(charArrayOf(',', ';', '.'))
+    while (end > 0) {
+        if (saysDropoff(to.substring(0, end), ctx)) return to.substring(end)
+        end = to.lastIndexOfAny(charArrayOf(',', ';', '.'), end - 1)
+    }
+    return ""
+}
+
 /** Separa a busca do destino. O trecho que não é destino volta inteiro para a busca: nada do que a pessoa disse é descartado. */
 private fun pickupAndRest(found: OtherPickup, draft: RideDraft, ctx: TalkContext): Pair<String, String> {
     fun counts(rest: String, link: String): Boolean {
@@ -241,10 +269,13 @@ private fun pickupAndRest(found: OtherPickup, draft: RideDraft, ctx: TalkContext
     val spoken = found.untilTheComma()
     val before = spoken.before.takeIf { counts(it, it) }.orEmpty()
     if (spoken.to.isBlank()) return spoken.place to before
-    val rest = joinRest(LOOSE_END.replace(spoken.before, ""), spoken.to)
+    // "Pro Centro, tô de blusa azul": o recado depois do destino vai para junto da busca, onde o motoqueiro procura a pessoa.
+    val remark = remarkAfter(spoken.to, ctx)
+    val link = spoken.link.removeSuffix(remark)
+    val rest = joinRest(LOOSE_END.replace(spoken.before, ""), spoken.to.removeSuffix(remark))
     // "Casa da" não é lugar: separou no meio do nome, então a frase fica inteira.
     if (splitWords(spoken.place).lastOrNull() in UNFINISHED) return spoken.whole to before
-    if (counts(rest, spoken.link)) return withoutWhoGoes(spoken.place, spoken.link) to rest
+    if (counts(rest, link)) return withoutWhoGoes(spoken.place, link) + remark to rest
     // "Quero uma moto" e "para 2 pessoas" não falam de lugar, e já são lidos à parte.
     val namesPlace = saysDropoff(rest, ctx) || NAMES_PLACE.containsMatchIn(splitWords(spoken.link).joinToString(" "))
     return (if (namesPlace) spoken.whole else spoken.place) to before
