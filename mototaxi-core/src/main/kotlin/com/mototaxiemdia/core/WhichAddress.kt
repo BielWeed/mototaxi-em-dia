@@ -30,6 +30,9 @@ private const val HERE_I_AM = "(?:(?:eu|ja|oi|ah|e|moco|moca|mas|agora|na verdad
 private const val INTO = "(?:em|na|no|nas|nos|num|numa|la na|la no|aqui na|aqui no|dentro da|dentro do)"
 private val I_AM_AT = Regex("^$HERE_I_AM $INTO (.+)$")
 
+/** "Tô saindo da fazenda do João". */
+private val I_AM_LEAVING = Regex("^(?:(?:eu|ja|oi|ah|e|mas|agora) )*(?:(?:to|tou|estou) )?(?:saindo|saio|partindo) (?:agora )?(?:de|da|do|das|dos) (.+)$")
+
 /** "Ela tá lá no Mercado Central", "minha mãe está na praça": quem vai é outra pessoa. "Ela tá me esperando no Centro" é o destino. */
 private val THEY_ARE_AT = Regex(
     "^(?:(?:e|eh|que|q|mas|oi|ah) )*(?:ela|ele|elas|eles|(?:minha|meu|a|o) [a-z]+(?: [a-z]+)?)(?: ja)? (?:ta|esta|tao|estao)" +
@@ -53,6 +56,14 @@ private val FETCH_ONLY = Regex("^(.*?)\\b$FETCH (?:$SOMEONE_ELSE )?(?:la )?(?:em
 
 /** "quero ir pra Boa Vista saindo da casa da Maria". */
 private val TO_FROM = Regex("^(.*?\\b(?:pra|para|pro|ate) .+?) (?:saindo|partindo|saio|sair) (?:de|da|do|das|dos) (.+)$")
+
+private const val THINGS = "(?:encomenda|encomendas|entrega|documento|documentos|pacote|pacotes|caixa|caixas|sacola|envelope|remedio|remedios|marmita|chave|chaves|mercadoria|compra|compras|mala)"
+
+/** "Tem uma encomenda na fazenda do João": é lá que se busca. */
+private val THING_IS_AT = Regex("^.*?\\b(?:tem|ta|esta|deixei|ficou) (?:(?:um|uma|uns|umas|o|a|os|as|meu|minha) )?$THINGS (?:la )?$INTO (.+)$")
+
+/** "Leva um documento da rua B 10 pra Boa Vista". */
+private val THING_FROM_TO = Regex("^(.*?\\b$THINGS) (?:da|do|das|dos) (.+?) ((?:pra|para|pro|ate) .+)$")
 
 private val ASKS_TO_FETCH = Regex("\\b$FETCH\\b")
 
@@ -112,8 +123,21 @@ internal fun whichDoubt(state: TalkState, text: String, ctx: TalkContext, askDet
     return pickupDoubt(state, text, ctx, askDetail)
 }
 
-/** A dúvida só de endereço: onde o motoqueiro busca. */
+private val HOW_MANY_BIKES = Regex("[\\s,]+(?:com |quero )?(?:\\d+|uma|duas|dois|tres|três) motos?\\b", RegexOption.IGNORE_CASE)
+private val HOW_TO_PAY = Regex("[\\s,]+(?:(?:eu )?(?:vou )?(?:pagar|pago) )?(?:no|na|em|com) (?:pix|cart[aã]o|dinheiro|d[eé]bito|cr[eé]dito)\\b", RegexOption.IGNORE_CASE)
+
+/**
+ * A dúvida só de endereço: onde o motoqueiro busca. Troco, motos, volta e pagamento são lidos à parte por quem abre a pergunta;
+ * aqui eles saem da frase, para não esconderem o lugar ("minha mãe tá na fazenda, troco pra 50").
+ */
 private fun pickupDoubt(state: TalkState, text: String, ctx: TalkContext, askDetail: Boolean): WhichDoubt? {
+    placeDoubt(state, text, ctx, askDetail)?.let { return it }
+    val bare = HOW_TO_PAY.replace(HOW_MANY_BIKES.replace(stripRoundTripClause(stripChangeClause(text)), ""), "").trim(' ', ',')
+    if (bare != text.trim(' ', ',')) placeDoubt(state, bare, ctx, askDetail = false)?.let { return it }
+    return bare.split(',', ';', '.').drop(1).firstNotNullOfOrNull { placeDoubt(state, it.trim(), ctx, askDetail = false) }
+}
+
+private fun placeDoubt(state: TalkState, text: String, ctx: TalkContext, askDetail: Boolean): WhichDoubt? {
     val draft = state.draft
     // "Tem como buscar minha mãe na praça?" é pedido; "tô no mercado?" e "da Boa Vista pro Centro?" são só pergunta.
     if ('?' in text && !ASKS_TO_FETCH.containsMatchIn(splitWords(text).joinToString(" "))) return null
@@ -172,7 +196,7 @@ private fun otherPickup(text: String): Pair<String, String>? {
         val cut = THEN_GO.find(whole) ?: return whole to ""
         return whole.substring(0, cut.range.first) to whole.substring(cut.range.last + 1)
     }
-    THEY_ARE_AT.find(plain)?.let { m ->
+    (THEY_ARE_AT.find(plain) ?: I_AM_LEAVING.find(plain))?.let { m ->
         val whole = m.raw(1)
         val cut = THEN_GO.find(whole) ?: return whole to ""
         return whole.substring(0, cut.range.first) to whole.substring(cut.range.last + 1)
@@ -184,6 +208,8 @@ private fun otherPickup(text: String): Pair<String, String>? {
     FETCH_ONLY.find(plain)?.takeIf { !GOES_HERSELF.containsMatchIn(it.groupValues[1]) }?.let { m -> return m.raw(2) to m.raw(1) }
     FROM_TO.find(plain)?.let { m -> return m.raw(2) to joinRest(m.raw(1), m.raw(3)) }
     TO_FROM.find(plain)?.let { m -> return m.raw(2) to m.raw(1) }
+    THING_IS_AT.find(plain)?.let { m -> return m.raw(1) to "" }
+    THING_FROM_TO.find(plain)?.let { m -> return m.raw(2) to m.raw(3) }
     return null
 }
 
@@ -242,7 +268,7 @@ internal fun whichPrompt(state: TalkState, prefix: String? = null): String {
 
 internal fun handleWhich(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     val doubt = state.which ?: return advanceOrder(state, ctx)
-    val action = looseChoice(state, doubt, text) ?: matchOption(text, whichOptions(state)) ?: run {
+    val action = looseChoice(state, doubt, text) ?: saidDropoff(state, doubt, text, ctx) ?: listedChoice(state, doubt, text) ?: run {
         handleGlobalCommand(state, text, ctx)?.let { return it }
         handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
         val intent = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId).intent
@@ -277,7 +303,7 @@ private fun resolve(state: TalkState, doubt: WhichDoubt, action: WhichAction, ct
             !ctx.settings.acceptsParcels -> parcelsDisabledReply(ctx)
             isForbiddenParcel(doubt.said) -> forbiddenParcelReply(ctx)
             else -> {
-                val parcel = open.copy(draft = draft.copy(kind = RideKind.PARCEL, parcelWhat = cleanParcelWhat(doubt.said), bikes = 1))
+                val parcel = open.copy(draft = draft.copy(kind = RideKind.PARCEL, parcelWhat = cleanParcelWhat(doubt.said), bikes = RideUnderstanding.bikes(doubt.rest)?.takeIf { it in 1..MAX_BIKES } ?: 1))
                 afterParcel(parcel, doubt.rest, ctx)
             }
         }
@@ -307,7 +333,7 @@ private fun changePickup(state: TalkState, doubt: WhichDoubt, ctx: TalkContext):
 
 private val ANSWER_FILL = setOf("no", "na", "em", "to", "e", "eh", "o", "a", "aqui", "mesmo", "me", "busca", "pega", "sim")
 
-private val CHOSEN_NUMBER = Regex("^(?:(?:e|eh|quero|escolho|o|a|n|numero|opcao) )+([1-3])$")
+private val CHOSEN_NUMBER = Regex("^(?:(?:e|eh|quero|escolho|o|a|n|numero|opcao) )*([1-3])(?: (?:por favor|pfv|pf))?$")
 private val CHOSEN_TOP = Regex("^(?:(?:o|a|e|eh|no|na) )*(?:de|do|da) cima$")
 private val CHOSEN_BOTTOM = Regex("^(?:(?:o|a|e|eh|no|na) )*(?:de|do|da) baixo$")
 private val STAYS = Regex("\\b(?:nao|n|nn) vou\\b(?! mais)|^vou nao$")
@@ -319,7 +345,7 @@ private val GOING_START = Regex("^(?:(?:e|eh|nao|n|sim|eu) )*(?:vou|quero ir|pre
 /** "O 2", "a de baixo", "não vou": escolhas ditas do jeito de falar. */
 private fun looseChoice(state: TalkState, doubt: WhichDoubt, text: String): WhichAction? {
     val plain = splitWords(text).joinToString(" ")
-    CHOSEN_NUMBER.find(plain)?.let { return whichOptions(state).getOrNull(it.groupValues[1].toInt() - 1)?.action }
+    if ('?' !in text) CHOSEN_NUMBER.find(plain)?.let { return whichOptions(state).getOrNull(it.groupValues[1].toInt() - 1)?.action }
     return when {
         doubt.kind == WhichKind.PARCEL -> when {
             STAYS.containsMatchIn(plain) -> WhichAction.KEEP
@@ -334,9 +360,35 @@ private fun looseChoice(state: TalkState, doubt: WhichDoubt, text: String): Whic
     }
 }
 
+private val NOT_THERE = Regex("^(?:nao|n) (?:vou|e|eh|quero)\\b")
+
+/** "Me leva no hospital", "vou ao hospital": a leitura de sempre vê o lugar como destino. */
+private fun saidDropoff(state: TalkState, doubt: WhichDoubt, text: String, ctx: TalkContext): WhichAction? {
+    val plain = splitWords(text).joinToString(" ")
+    if (doubt.kind != WhichKind.PICKUP || ASKS_TO_FETCH.containsMatchIn(plain) || NOT_THERE.containsMatchIn(plain)) return null
+    if (whichOptions(state).none { it.action == WhichAction.GO_THERE }) return null
+    val to = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId).dropoff ?: return null
+    return WhichAction.GO_THERE.takeIf { splitWords(doubt.said).containsAll(splitWords(to.text)) }
+}
+
+private val POLITE = setOf("por", "favor", "pf", "pfv", "obrigado", "obrigada", "oi", "ola", "bom", "boa", "dia", "tarde", "noite", "opcao", "numero", "ta", "esta", "estou", "ela", "ele", "ali", "quero", "moco", "moca")
+
+/**
+ * Número ou texto de uma das opções. Na busca, só quando toda palavra da resposta é das opções:
+ * uma palavra a mais ("vou ver ela no hospital", "não é no hospital") pode mudar o sentido, e aí a pergunta se repete.
+ */
+private fun listedChoice(state: TalkState, doubt: WhichDoubt, text: String): WhichAction? {
+    val options = whichOptions(state)
+    if (doubt.kind == WhichKind.PICKUP) {
+        val known = options.flatMap { o -> splitWords(o.label) + o.keywords.flatMap(::splitWords) }.toSet()
+        if (splitWords(text).any { it !in known && it !in ANSWER_FILL && it !in POLITE && it.toIntOrNull() == null }) return null
+    }
+    return matchOption(text, options)
+}
+
 /** "Vou no hospital", "é pra lá que eu vou": é o destino, e não a busca. */
 private fun saysGoingThere(plain: String, doubt: WhichDoubt): Boolean {
-    if (!GOING_START.containsMatchIn(plain)) return false
+    if (!GOING_START.containsMatchIn(plain) || ASKS_TO_FETCH.containsMatchIn(plain) || NOT_THERE.containsMatchIn(plain)) return false
     val words = plain.split(' ')
     val place = splitWords(doubt.said)
     return "la" in words || words.filterNot { it in GOING || it in ANSWER_FILL || it == "quero" || it == "preciso" || it == "eu" }.let { it.isNotEmpty() && place.containsAll(it) }

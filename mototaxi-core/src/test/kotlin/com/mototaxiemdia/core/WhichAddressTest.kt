@@ -262,4 +262,69 @@ class WhichAddressTest {
             assertEquals(said, "Boa Vista", after("boa vista", said, "1").state.draft.dropoff)
         }
     }
+
+    @Test
+    fun `lugar da encomenda aparece mesmo com troco volta ou motos na frase`() {
+        val extras = listOf("", ", troco pra 50", ", ida e volta", ", 2 motos", ", 2 motos, troco pra 50", " amanha as 8h, troco pra 50")
+        for (extra in extras) for (who in listOf("1", "2")) {
+            val said = "busca um documento na fazenda do joao$extra"
+            val name = "$said $who"
+            val asked = after(said, who).state
+            assertEquals(name, WhichKind.PICKUP, asked.which?.kind)
+            val chosen = after(said, who, "2").state
+            assertTrue(name, chosen.draft.pickup.startsWith("Fazenda do Joao"))
+            if ("troco" in extra) assertEquals(name, 5000L, chosen.draft.changeForCents)
+            if ("2 motos" in extra) assertEquals(name, 2, chosen.draft.bikes)
+            if ("volta" in extra) assertTrue(name, chosen.draft.roundTrip)
+            if ("amanha" in extra) assertNotNull(name, chosen.draft.scheduledAt)
+        }
+        // Com o resumo na tela, a busca nova aparece nele ou é perguntada: nunca some.
+        for (extra in extras) for (thing in listOf("busca um documento na fazenda do joao", "pega um remedio na farmacia")) for (who in listOf("1", "2")) {
+            val first = after("boa vista", thing + extra).state
+            val state = if (first.step == TalkStep.REVIEW) first else after("boa vista", thing + extra, who).state
+            assertTrue("$thing$extra $who", state.which?.kind == WhichKind.PICKUP || state.draft.pickup != street)
+        }
+        assertEquals(WhichKind.PICKUP, after("boa vista", "quero mandar um documento, to na casa da maria", "2").state.which?.kind)
+    }
+
+    @Test
+    fun `quem diz que vai ao lugar nunca muda a busca`() {
+        for (said in listOf("me leva no hospital", "me leva pro hospital", "vou ao hospital", "quero ir ao hospital", "to indo pro hospital", "ir no hospital", "ate o hospital")) {
+            val draft = after("minha mae ta no hospital", said).state.draft
+            assertEquals(said, listOf(street, "Hospital"), listOf(draft.pickup, draft.dropoff))
+        }
+        for (said in listOf("nao vou pra la", "nao e pra la", "vou buscar ela la", "vou ver ela no hospital", "nao e no hospital", "depois do hospital")) {
+            val state = after("minha mae ta no hospital", said).state
+            assertEquals(said, listOf(TalkStep.ASK_WHICH, street, ""), listOf(state.step, state.draft.pickup, state.draft.dropoff))
+        }
+        for (said in listOf("2", "2 por favor", "o segundo", "no hospital", "ela ta no hospital", "hospital")) assertEquals(said, "Hospital", after("minha mae ta no hospital", said).state.draft.pickup)
+        for (said in listOf("1", "o primeiro", "na rua c", "rua c 30 santa rita")) assertEquals(said, street, after("minha mae ta no hospital", said).state.draft.pickup)
+    }
+
+    /** Varredura: outro lugar de busca dito na conversa nunca some com preço na tela, salvo se a pessoa escolheu a rua já dada. */
+    @Test
+    fun `outro lugar de busca nunca some em silencio`() {
+        val phrases = listOf(
+            "busca um documento na fazenda do joao", "quero mandar uma encomenda, pega na fazenda do joao", "quero mandar um documento, to na fazenda do joao",
+            "tem uma encomenda na fazenda do joao", "leva um documento da fazenda do joao pra boa vista", "minha mae ta na fazenda do joao",
+            "busca minha mae na fazenda do joao e leva pra boa vista", "to aqui na fazenda do joao esperando", "quero que busque na fazenda do joao", "to saindo da fazenda do joao",
+            "quero ir da fazenda do joao pra boa vista",
+        )
+        val extras = listOf("", ", troco pra 50", ", ida e volta", ", 2 motos", " as 18h", ", vou pagar no pix", ". to com pressa", ", 2 motos as 18h, troco pra 50")
+        for (phrase in phrases) for (extra in extras) for (before in listOf(emptyArray(), arrayOf("boa vista"))) {
+            for (answers in listOf(listOf(), listOf("2"), listOf("2", "2"), listOf("1", "2"))) {
+                var state = after(*before, phrase + extra).state
+                val name = "${before.toList()} $phrase$extra $answers"
+                var kept = false
+                val said = mutableListOf(phrase + extra)
+                for (answer in answers) {
+                    kept = kept || (state.which?.kind == WhichKind.PICKUP && answer == "1")
+                    said += answer
+                    state = after(*before, *said.toTypedArray()).state
+                }
+                val seen = "${state.draft.pickup} ${state.draft.dropoff} ${state.draft.parcelWhat}"
+                if (state.shownPriceCents != null && !kept) assertTrue(name, "Fazenda" in seen)
+            }
+        }
+    }
 }
