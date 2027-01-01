@@ -8,7 +8,7 @@ import java.time.ZonedDateTime
 
 /** Recado no meio do pedido ("tô de blusa azul", "pago no pix") não é endereço nem bairro. */
 class RemarkTest {
-    private val talk = RideTalk()
+    private val talk = SayingYes()
     private val settings = BaseSettings(name = "Base", city = "Monte Carmelo, MG", normalPriceCents = 900)
     private val hours = (1..7).map { DayHours(it, open = true, openMinute = 0, closeMinute = 1440) }
     private val places = listOf(

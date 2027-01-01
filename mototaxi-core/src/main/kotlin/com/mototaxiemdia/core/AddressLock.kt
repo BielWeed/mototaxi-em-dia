@@ -10,8 +10,8 @@ private const val BOTH_KEPT = "📝 *Anotei o recado. O endereço continua o mes
 private const val PICKUP_KEPT = "📝 *Anotei o recado. A busca continua a mesma.*"
 private const val DROPOFF_KEPT = "📝 *Anotei o recado. O destino continua o mesmo.*"
 
-private const val HELD_PICKUP = "0|#busca:"
-private const val HELD_DROPOFF = "0|#destino:"
+internal const val HELD_PICKUP = "0|#busca:"
+internal const val HELD_DROPOFF = "0|#destino:"
 
 /**
  * A dúvida fica guardada no pedido, presa ao endereço que a trava manteve: "0|#busca:<nº da mensagem>:<endereço>", junto do que a pessoa trocou.
@@ -21,6 +21,9 @@ internal fun heldMarks(answered: RideDraft, locked: RideDraft, message: Int): Li
     "$HELD_PICKUP$message:${showStreetPara(locked.pickup)}".takeIf { answered.pickup != locked.pickup },
     "$HELD_DROPOFF$message:${showStreetPara(locked.dropoff)}".takeIf { answered.dropoff != locked.dropoff },
 )
+
+internal fun heldMark(isPickup: Boolean, message: Int, address: String): String =
+    "${if (isPickup) HELD_PICKUP else HELD_DROPOFF}$message:${showStreetPara(address)}"
 
 /** As mensagens que puseram em dúvida um endereço que ainda está no pedido; vazio = nenhuma. */
 internal fun messagesInDoubt(draft: RideDraft): Set<Int> = draft.released.lines().mapNotNull { line ->
@@ -89,8 +92,8 @@ private fun aboutPickup(new: String, said: String): Boolean = textBefore(new, sa
 internal fun lockAddresses(before: TalkState, said: String, turn: TalkTurn, ctx: TalkContext): TalkTurn {
     val old = before.draft
     val new = turn.state.draft
-    // A opção escolhida numa pergunta e a resposta a "Onde a moto te busca?" são o próprio pedido.
-    val chosen = before.which != null
+    // A opção escolhida numa pergunta e a resposta a "Onde a moto te busca?" são o próprio pedido, e o "não" a "Bairro X, certo?" tira só o bairro.
+    val chosen = before.which != null || before.step == TalkStep.CONFIRM_AREA
     val keepPickup = !chosen && before.step != TalkStep.ASK_PICKUP && old.pickup.isNotBlank() && new.pickup.isNotBlank() &&
         !sameOrFuller(old.pickup, new.pickup) && !isClearSwap(new.pickup, new.pickupPlaceId, said, FETCH_FROM, ctx)
     val keepDropoff = !chosen && before.step != TalkStep.ASK_DROPOFF && old.dropoff.isNotBlank() && new.dropoff.isNotBlank() &&

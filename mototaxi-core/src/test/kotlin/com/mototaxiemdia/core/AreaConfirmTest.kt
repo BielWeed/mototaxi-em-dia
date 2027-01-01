@@ -1,0 +1,160 @@
+package com.mototaxiemdia.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** Bairro fora da lista só dá valor depois de um sim claro a "Bairro X, certo?". */
+class AreaConfirmTest {
+    private val talk = RideTalk()
+    private val settings = BaseSettings(name = "Base", city = "Monte Carmelo, MG", normalPriceCents = 900)
+    private val hours = (1..7).map { DayHours(it, open = true, openMinute = 0, closeMinute = 1440) }
+    private val places = listOf(
+        Place("centro", "Centro", 800),
+        Place("santa-rita", "Santa Rita", 1000),
+        Place("boa-vista", "Boa Vista", 1500),
+        Place("rodoviaria", "Rodoviária", 1000),
+        Place("hospital", "Hospital", 1000),
+    )
+    private val now = ZonedDateTime.of(2026, 12, 30, 14, 0, 0, 0, ZoneId.of(settings.zoneId)).toInstant().toEpochMilli()
+    private val ctx = TalkContext(settings, hours, places, Passenger("p-ana", "Ana"), emptyList(), freeDrivers = 2, now = now, newKey = { "chave" })
+
+    private fun say(vararg said: String): TalkTurn =
+        said.drop(1).fold(talk.handle(TalkState(), TalkInput(said.first()), ctx)) { turn, text -> talk.handle(turn.state, TalkInput(text), ctx) }
+
+    private fun turnPrice(turn: TalkTurn) = turn.state.shownPriceCents
+
+    @Test
+    fun `bairro fora da lista pergunta antes de mostrar valor`() {
+        val asked = say("quero uma moto", "centro", "mercado bom dia", "batuque")
+        assertTrue(asked.reply, "Bairro Batuque, certo?" in asked.reply!!)
+        assertEquals(null, turnPrice(asked))
+        listOf("1", "sim", "ok", "isso", "é", "sim, batuque", "é batuque mesmo").forEach {
+            val yes = say("quero uma moto", "centro", "mercado bom dia", "batuque", it)
+            assertEquals("$it: ${yes.reply}", TalkStep.REVIEW, yes.state.step)
+            assertEquals("$it: ${yes.reply}", 900L, turnPrice(yes))
+        }
+    }
+
+    @Test
+    fun `bairro da lista segue sem pergunta`() {
+        assertEquals(1500L, turnPrice(say("quero uma moto", "centro", "mercado bom dia", "boa vista")))
+        assertEquals(1500L, turnPrice(say("quero uma moto", "centro", "mercado bom dia", "é na boa vista")))
+        assertEquals(1000L, turnPrice(say("quero uma moto", "rua c 30, santa rita", "hospital")))
+    }
+
+    @Test
+    fun `recado no lugar do bairro nunca vira valor`() {
+        listOf("tenho 2 malas", "só tenho 50", "todo mundo conhece", "preciso de 2 capacetes", "pago 10").forEach { note ->
+            val first = say("quero uma moto", "centro", "mercado bom dia", note)
+            assertEquals("$note: ${first.reply}", null, turnPrice(first))
+            listOf("oi?", "sou eu e minha filha", "to de blusa azul", note, "não", "acho que sim", "sim?").forEach { next ->
+                val turn = say("quero uma moto", "centro", "mercado bom dia", note, next)
+                assertEquals("$note | $next: ${turn.reply}", null, turnPrice(turn))
+            }
+        }
+    }
+
+    @Test
+    fun `nao pergunta de novo uma vez e depois fica com a atendente`() {
+        val no = say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "não")
+        assertEquals(no.reply, TalkStep.ASK_DROPOFF_AREA, no.state.step)
+        assertEquals(no.reply, "Mercado", no.state.draft.dropoff)
+        assertEquals(1500L, turnPrice(say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "não", "boa vista")))
+        assertEquals(900L, turnPrice(say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "não", "batuque", "sim")))
+        val twice = say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "não", "batuque", "não")
+        assertEquals(twice.reply, TalkStep.REVIEW, twice.state.step)
+        assertEquals(twice.reply, null, turnPrice(twice))
+    }
+
+    @Test
+    fun `outro nome troca o bairro e pergunta uma vez`() {
+        assertEquals(1500L, turnPrice(say("quero uma moto", "centro", "mercado bom dia", "batuque", "não, é na boa vista")))
+        val other = say("quero uma moto", "centro", "mercado bom dia", "batuque", "não, é vila esperança")
+        assertTrue(other.reply, "Bairro Vila Esperança, certo?" in other.reply!!)
+        assertTrue(other.state.draft.dropoff, "Batuque" !in other.state.draft.dropoff)
+        assertEquals(900L, turnPrice(say("quero uma moto", "centro", "mercado bom dia", "batuque", "não, é vila esperança", "isso")))
+    }
+
+    @Test
+    fun `a mensagem vai na observacao quando nao ha sim`() {
+        val turn = say("quero uma moto", "centro", "mercado bom dia", "tenho 2 malas", "to de blusa azul")
+        val note = originalMessageNote(turn.state.draft)
+        assertEquals(turn.reply, TalkStep.REVIEW, turn.state.step)
+        assertTrue(note, "to de blusa azul" in note)
+        assertTrue(note, "#" !in note)
+    }
+
+    @Test
+    fun `vale na busca na frase inteira e na encomenda`() {
+        assertTrue("Bairro Batuque, certo?" in say("quero uma moto", "mercado bom dia", "batuque", "centro").reply!!)
+        val both = say("quero uma moto", "rua goias 120, bairro vila nova", "rua d 5, bairro batuque")
+        assertTrue(both.reply, "Bairro Vila Nova, certo?" in both.reply!!)
+        val second = say("quero uma moto", "rua goias 120, bairro vila nova", "rua d 5, bairro batuque", "sim")
+        assertTrue(second.reply, "Bairro Batuque, certo?" in second.reply!!)
+        assertEquals(900L, turnPrice(say("quero uma moto", "rua goias 120, bairro vila nova", "rua d 5, bairro batuque", "sim", "sim")))
+        // Confirmado uma vez, o mesmo bairro não se pergunta de novo.
+        assertEquals(900L, turnPrice(say("quero uma moto", "rua goias 120, bairro vila nova", "rua d 5, bairro vila nova", "sim")))
+    }
+
+    @Test
+    fun `vale na pergunta so de preco`() {
+        val asked = say("quanto fica pro centro?", "tenho 2 malas")
+        assertTrue(asked.reply, "R$" !in asked.reply!!)
+        val yes = say("quanto fica pro centro?", "batuque", "sim")
+        assertEquals(yes.reply, TalkStep.PRICE_SHOWN, yes.state.step)
+        assertTrue(yes.reply, "R$" in yes.reply!!)
+        assertTrue("R$" !in say("quanto fica pro centro?", "batuque", "acho que sim").reply!!)
+        assertTrue("R$" !in say("quanto fica pro centro?", "batuque", "não").reply!!)
+    }
+
+    @Test
+    fun `o nao com o bairro certo no meio da frase pergunta o bairro certo`() {
+        listOf("errou, é no jardim américa", "não é esse não, é lá no jardim américa mesmo", "num é aí não, é no jardim américa").forEach {
+            val turn = say("quero uma moto", "centro", "rua d 5, bairro batuque", it)
+            assertTrue("$it: ${turn.reply}", "Bairro Jardim América, certo?" in turn.reply!!)
+            assertEquals("$it: ${turn.state.draft.dropoff}", "Rua D, 5, Jardim América", turn.state.draft.dropoff)
+        }
+        // Lugar da lista no meio de outra conversa não dá valor sozinho.
+        val mother = arrayOf("quero uma moto", "centro", "rua d 5, bairro batuque", "não, minha mãe mora na boa vista")
+        assertEquals(null, turnPrice(say(*mother)))
+        assertEquals(null, turnPrice(say(*mother, "acho que sim")))
+    }
+
+    @Test
+    fun `desistir e chamar a atendente valem durante a pergunta`() {
+        val asked = arrayOf("quero uma moto", "centro", "mercado bom dia", "batuque")
+        assertEquals(TalkStep.START, say(*asked, "cancelar").state.step)
+        assertEquals(TalkStep.START, say(*asked, "não quero mais").state.step)
+        assertEquals(TalkStep.HANDOFF, say(*asked, "atendente").state.step)
+        assertEquals(TalkStep.HANDOFF, say(*asked, "quero falar com uma pessoa").state.step)
+        assertEquals(TalkStep.ASK_DROPOFF, say(*asked, "voltar").state.step)
+    }
+
+    @Test
+    fun `cada lado tem uma segunda chance`() {
+        val order = arrayOf("quero uma moto", "rua goias 120, bairro vila nova", "rua d 5, bairro batuque", "não", "vila esperança", "sim")
+        assertTrue("Bairro Batuque, certo?" in say(*order).reply!!)
+        val again = say(*order, "não")
+        assertEquals(again.reply, TalkStep.ASK_DROPOFF_AREA, again.state.step)
+        assertEquals(1500L, turnPrice(say(*order, "não", "boa vista")))
+    }
+
+    @Test
+    fun `resposta que nao e bairro nao entra no endereco`() {
+        listOf("talvez", "tá errado", "acho que sim", "pode repetir").forEach {
+            val turn = say("quero uma moto", "centro", "rua d 5, bairro batuque", it)
+            assertEquals("$it: ${turn.reply}", null, turnPrice(turn))
+            assertTrue("$it: ${turn.state.draft.dropoff}", turn.state.draft.dropoff.startsWith("Rua D, 5") && it !in turn.state.draft.dropoff.lowercase())
+            assertEquals("$it: ${turn.reply}", TalkStep.PRICE_ASK, say("quanto fica pro centro?", "batuque", it).state.step)
+        }
+    }
+
+    @Test
+    fun `o estado guardado continua a mesma pergunta`() {
+        val asked = say("quero uma moto", "centro", "mercado bom dia", "batuque")
+        assertEquals(asked.state, TalkStateCodec.fromMap(TalkStateCodec.toMap(asked.state)))
+    }
+}

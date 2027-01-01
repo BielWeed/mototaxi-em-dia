@@ -65,8 +65,8 @@ private const val SCREEN_PREFIX = "screen:"
 /** Menos que isto depois de a tela sair, a resposta foi escrita antes de a pessoa ler. */
 private const val READING_MS = 3_000L
 
-/** Passos em que um número ou um "sim" gravam, cancelam ou apagam: só valem para a tela que a pessoa tem na frente. */
-private val COMMITTING = setOf(TalkStep.REVIEW, TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM)
+/** Passos em que um número ou um "sim" gravam, cancelam, apagam ou liberam o valor: só valem para a tela que a pessoa tem na frente. */
+private val COMMITTING = setOf(TalkStep.REVIEW, TalkStep.CONFIRM_AREA, TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM)
 
 /** A conversa é de um motoqueiro da base? O robô se cala com ele, e a tela não o mostra como "pessoa sem cadastro". */
 internal fun isDriver(drivers: List<DriverEntity>, phone: String?, label: String): Boolean {

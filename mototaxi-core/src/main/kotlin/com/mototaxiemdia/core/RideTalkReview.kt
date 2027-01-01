@@ -559,7 +559,7 @@ internal fun handleCancelCommand(state: TalkState, ctx: TalkContext): TalkTurn {
         TalkStep.ASK_DROPOFF, TalkStep.ASK_DROPOFF_AREA, TalkStep.PARCEL_WHAT,
         TalkStep.PARCEL_RECEIVER, TalkStep.PARCEL_PAYER, TalkStep.ASK_WHEN,
         TalkStep.REVIEW, TalkStep.EDIT_MENU, TalkStep.ROUND_TRIP, TalkStep.ASK_WHICH,
-        TalkStep.PRICE_ASK, TalkStep.PRICE_SHOWN,
+        TalkStep.CONFIRM_AREA, TalkStep.PRICE_ASK, TalkStep.PRICE_SHOWN,
     )
     if (inDraftFlow) return abandonDraft(ctx)
 
@@ -679,6 +679,7 @@ internal fun goBack(state: TalkState, ctx: TalkContext): TalkTurn {
 
         TalkStep.EDIT_MENU -> enterReview(state.copy(misses = 0), ctx)
         TalkStep.ASK_WHICH -> advanceOrder(state.copy(which = null, misses = 0), ctx)
+        TalkStep.CONFIRM_AREA -> backFromConfirmArea(state, ctx)
         TalkStep.PRICE_ASK -> openMenuScreen(ctx)
         TalkStep.PRICE_SHOWN -> {
             val next = TalkState(step = TalkStep.PRICE_ASK)

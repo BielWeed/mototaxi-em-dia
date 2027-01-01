@@ -10,6 +10,7 @@ package com.mototaxiemdia.core
 private val DRAFT_STEPS = setOf(
     TalkStep.ASK_NAME, TalkStep.ASK_PICKUP, TalkStep.ASK_PICKUP_AREA, TalkStep.ASK_DROPOFF, TalkStep.ASK_DROPOFF_AREA, TalkStep.PARCEL_WHAT,
     TalkStep.PARCEL_RECEIVER, TalkStep.PARCEL_PAYER, TalkStep.ASK_WHEN, TalkStep.REVIEW, TalkStep.EDIT_MENU, TalkStep.ROUND_TRIP, TalkStep.ASK_WHICH,
+    TalkStep.CONFIRM_AREA,
 )
 
 /** Respondendo a estas perguntas a pessoa diz nome, item ou quem paga, e não um lugar. */
@@ -327,6 +328,18 @@ private fun heardNow(before: TalkState, text: String, turn: TalkTurn, ctx: TalkC
     return if (placeRuns(said, turn.state.draft, ctx).isEmpty() && !isRemark(said, ctx)) "" else said
 }
 
+/** O que se respondeu sobre o bairro fica guardado sempre, mesmo sem falar de lugar: é o que explica à atendente um bairro estranho. */
+private fun heard(before: TalkState, message: String, turn: TalkTurn, ctx: TalkContext): String {
+    if (before.step == TalkStep.CONFIRM_AREA && confirmedNow(before.draft, turn.state.draft)) return ""
+    val text = if (before.step == TalkStep.CONFIRM_AREA && !gaveUpNow(before.draft, turn.state.draft)) withoutNo(message) else message
+    return heardNow(before, text, turn, ctx).ifEmpty {
+        val asked = before.step == TalkStep.ASK_PICKUP_AREA || before.step == TalkStep.ASK_DROPOFF_AREA
+        val wrote = before.draft.pickup != turn.state.draft.pickup || before.draft.dropoff != turn.state.draft.dropoff
+        val aboutArea = (asked && wrote && !isYesOrNo(text)) || before.step == TalkStep.CONFIRM_AREA
+        if (aboutArea && detectGlobalCommand(text) == null && isSavedAnswer(text)) collapseSpaces(text) else ""
+    }
+}
+
 /** O pedido com o que esta mensagem acrescentou ao que já foi dito, e com o que a pessoa trocou ou recusou. */
 private fun remember(before: TalkState, turn: TalkTurn, said: String): RideDraft {
     val draft = turn.state.draft
@@ -344,7 +357,7 @@ private fun remember(before: TalkState, turn: TalkTurn, said: String): RideDraft
     }
     return draft.copy(
         said = listOf(old.said, said).filter { it.isNotEmpty() }.joinToString("\n"),
-        released = (listOf(old.released) + given).filter { it.isNotEmpty() }.joinToString("\n"),
+        released = (listOf(old.released) + given + newMarks(old, turn.state.draft)).filter { it.isNotEmpty() }.joinToString("\n"),
     )
 }
 
@@ -353,17 +366,21 @@ private fun asTyped(said: String, typed: String): String =
     showStreetPara(said).let { shown -> if ("Par" in typed) shown else shown.replace("Pará", "pará") }
 
 /** Passa por aqui toda resposta do robô: guarda o que a pessoa disse do lugar e tira o valor do resumo que não confere. */
-internal fun conferred(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn {
-    if (answered.state.step !in DRAFT_STEPS) return answered
+internal fun conferred(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn =
+    askToConfirmArea(before, conferredDraft(before, input, typed, answered, ctx), ctx)
+
+private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn {
+    if (answered.state.step !in DRAFT_STEPS || isPriceOnly(answered.state.draft)) return answered
     // Primeira mensagem do pedido (ou conversa que passou do tempo): o que havia no estado antes não é dele.
-    val previous = if (before.step in DRAFT_STEPS && !ctx.timedOut) before else TalkState()
+    val previous = if (before.step in DRAFT_STEPS && !ctx.timedOut && !isPriceOnly(before.draft)) before else TalkState()
     val turn = if (input.kind == InputKind.TEXT) lockAddresses(previous, input.text, answered, ctx) else answered
     // A frase que a trava segurou vai sempre junto: é ela que explica à atendente o que a pessoa quis dizer.
-    val said = if (turn !== answered) collapseSpaces(input.text) else if (input.kind == InputKind.TEXT) heardNow(previous, input.text, turn, ctx) else ""
+    val said = if (turn !== answered) collapseSpaces(input.text) else if (input.kind == InputKind.TEXT) heard(previous, input.text, turn, ctx) else ""
     val remembered = remember(previous, turn, asTyped(said, typed))
     val marks = heldMarks(answered.state.draft, turn.state.draft, remembered.said.lines().lastIndex)
     val state = turn.state.copy(draft = remembered.copy(released = (listOf(remembered.released) + marks).filter { it.isNotEmpty() }.joinToString("\n")))
-    val changed = listOfNotNull(
+    // O "não" ao bairro tira só o bairro: não é troca de endereço.
+    val changed = if (before.step == TalkStep.CONFIRM_AREA) null else listOfNotNull(
         newAddress("📍 *Busca", previous.draft.pickup, state.draft.pickup),
         newAddress("🏁 *Destino", previous.draft.dropoff, state.draft.dropoff),
     ).joinToString("\n").ifEmpty { null }

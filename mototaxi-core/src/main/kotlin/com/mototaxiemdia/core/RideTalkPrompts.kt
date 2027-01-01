@@ -469,6 +469,7 @@ internal fun screenPromptFor(state: TalkState, ctx: TalkContext, prefix: String?
         }
 
         TalkStep.ASK_WHICH -> whichPrompt(state, prefix) to emptyList()
+        TalkStep.CONFIRM_AREA -> confirmAreaPrompt(state.draft, ctx, prefix) to emptyList()
         TalkStep.PRICE_ASK -> priceAskPrompt(state.draft, ctx, prefix) to emptyList()
         TalkStep.PRICE_SHOWN -> {
             val from = pricedPlace(state.draft.pickup, state.draft.pickupPlaceId, ctx.places, ctx.settings)

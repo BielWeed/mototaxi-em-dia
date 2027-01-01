@@ -9,7 +9,7 @@ import java.time.ZonedDateTime
 
 /** "Tô na casa 2" completa a busca sem apagar a rua, e "Rua Pará" é nome de rua, não a palavra "para". */
 class PickupDetailTest {
-    private val talk = RideTalk()
+    private val talk = SayingYes()
     private val settings = BaseSettings(name = "Base", city = "Monte Carmelo, MG", normalPriceCents = 900)
     private val hours = (1..7).map { DayHours(it, open = true, openMinute = 0, closeMinute = 1440) }
     private val places = listOf(

@@ -1,7 +1,7 @@
 package com.mototaxiemdia.core
 
 private const val MAX_MISSES = 3
-private val CONFIRM_STEPS = setOf(TalkStep.REVIEW, TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM)
+private val CONFIRM_STEPS = setOf(TalkStep.REVIEW, TalkStep.CONFIRM_AREA, TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM)
 
 /**
  * Máquina de estados pura da conversa do mototáxi no WhatsApp.
@@ -62,6 +62,7 @@ class RideTalk {
             TalkStep.EDIT_MENU -> handleEditMenu(current, text, ctx)
             TalkStep.ROUND_TRIP -> handleRoundTrip(current, text, ctx)
             TalkStep.ASK_WHICH -> handleWhich(current, text, ctx)
+            TalkStep.CONFIRM_AREA -> handleConfirmArea(current, text, ctx)
             TalkStep.PRICE_ASK -> handlePriceAsk(current, text, ctx)
             TalkStep.PRICE_SHOWN -> handlePriceShown(current, text, ctx)
             TalkStep.RIDE_OPEN -> handleRideOpen(current, text, ctx)

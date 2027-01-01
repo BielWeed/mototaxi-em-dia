@@ -42,7 +42,7 @@ internal fun handleAskName(state: TalkState, text: String, ctx: TalkContext): Ta
  * Resposta a uma pergunta aberta que não é resposta: "não quero mais", "quero falar com uma pessoa", "quanto fica?".
  * `null` = pode ser o endereço (ou o item) mesmo.
  */
-private fun handleOtherWish(state: TalkState, text: String, u: Understanding, ctx: TalkContext): TalkTurn? {
+internal fun handleOtherWish(state: TalkState, text: String, u: Understanding, ctx: TalkContext): TalkTurn? {
     val address = looksLikeAddress(text)
     // "Rua Bahia 45, não precisa vir no portão" é endereço: com cara de endereço, só desiste quem diz com todas as letras.
     if (u.intent == Understanding.Intent.CANCEL) return if (address && !CLEAR_QUIT.containsMatchIn(normalizePlain(text))) null else handleCancelCommand(state, ctx)
@@ -266,11 +266,12 @@ private fun handleAreaAnswer(state: TalkState, text: String, ctx: TalkContext, i
     // Bairro fora da lista não dá preço, mas vai escrito no endereço: sem ele o motoqueiro não acha a rua.
     val areaName = matchedPlace?.name ?: if (unknown || '?' in text || isNotAnArea(areaText)) "" else writtenArea(text, u, extraAt != null, ctx, placeNames)
 
+    val written = writtenArea(text, u, extraAt != null, ctx, placeNames)
     // Nunca troca o endereço que a pessoa escreveu pelo nome do bairro: apenas anexa.
     val updatedDraft = if (isPickup) {
         val updatedPickup = writeArea(state.draft.pickup, areaName, active, ctx.settings.city)
         applyExtras(
-            state.draft.copy(pickup = updatedPickup, pickupPlaceId = matchedPlace?.id.orEmpty()),
+            state.draft.copy(pickup = updatedPickup, pickupPlaceId = matchedPlace?.id.orEmpty()).withAreaAnswer(state.draft.pickup, written, matchedPlace),
             extraChange = extraChange,
             extraBikes = extraBikes,
             extraDropoff = u.dropoff,
@@ -280,7 +281,7 @@ private fun handleAreaAnswer(state: TalkState, text: String, ctx: TalkContext, i
     } else {
         val updatedDropoff = writeArea(state.draft.dropoff, areaName, active, ctx.settings.city)
         applyExtras(
-            state.draft.copy(dropoff = updatedDropoff, dropoffPlaceId = matchedPlace?.id.orEmpty()),
+            state.draft.copy(dropoff = updatedDropoff, dropoffPlaceId = matchedPlace?.id.orEmpty()).withAreaAnswer(state.draft.dropoff, written, matchedPlace),
             extraChange = extraChange,
             extraBikes = extraBikes,
             extraDropoff = null,
@@ -367,6 +368,12 @@ private fun handleDoubtfulArea(state: TalkState, text: String, asked: String, do
     fun withAddress(address: String) =
         state.copy(draft = if (isPickup) state.draft.copy(pickup = address) else state.draft.copy(dropoff = address), misses = 0)
 
+    // O sim a esta pergunta já confirma o bairro: "Bairro X, certo?" não vem depois.
+    fun confirmed(): TalkState {
+        val address = confirmArea(asked, doubt.name)
+        return withAddress(address).let { it.copy(draft = it.draft.withConfirmedArea(areaSaidIn(address, ctx.settings.city) ?: doubt.name)) }
+    }
+
     val number = parseMenuNumber(text)
     val words = splitWords(text).dropWhile { it == "o" }
     val plain = words.joinToString(" ")
@@ -380,10 +387,10 @@ private fun handleDoubtfulArea(state: TalkState, text: String, asked: String, do
 
     return when {
         '?' in text -> handleAreaAnswer(state, text, ctx, isPickup, doubt)
-        yes && NOT_A_CITY.containsMatchIn(plain) -> advanceOrder(withAddress(confirmArea(asked, doubt.name)), ctx, checkDropoffArea = checkDropoff)
+        yes && NOT_A_CITY.containsMatchIn(plain) -> advanceOrder(confirmed(), ctx, checkDropoffArea = checkDropoff)
         doubt.maybeCity && (number == 2 || otherCity || onlyNo) -> advanceOrder(state.copy(misses = 0), ctx, checkDropoffArea = checkDropoff)
         number == 2 || onlyNo -> withAddress(denyArea(asked, doubt.name)).let { TalkTurn(state = it, reply = askAreaPrompt(asked)) }
-        yes && !otherCity -> advanceOrder(withAddress(confirmArea(asked, doubt.name)), ctx, checkDropoffArea = checkDropoff)
+        yes && !otherCity -> advanceOrder(confirmed(), ctx, checkDropoffArea = checkDropoff)
         // "não, é vila nova": já corrige na mesma mensagem.
         saidNo -> {
             val rest = text.substring(wordSpans(text).first { it.plain in DOUBT_NO }.end).trimStart(' ', ',', '.', ';', '!', '-').replace(AREA_IS, "")
@@ -407,7 +414,8 @@ private fun writtenArea(text: String, u: Understanding, hasWhen: Boolean, ctx: T
     return RideUnderstanding.address(area.substring(start), emptyList()).text
 }
 
-private val AREA_ANSWER_START = Regex("^\\s*(?:(?:é|e|eh|fica|aqui)\\s+)?(?:(?:no|na|o|a)\\s+)?(?=\\S)", RegexOption.IGNORE_CASE)
+/** "É no", "fica lá no", "aqui na": só o nome depois disso é o bairro. */
+private val AREA_ANSWER_START = Regex("^\\s*(?:(?:(?:é|e|eh|fica|aqui|aki|lá|la|ali)\\s+)+(?:no|na)\\s+(?=\\S)|(?:(?:é|e|eh|fica|aqui)\\s+)?(?:(?:no|na|o|a)\\s+)?(?=\\S))", RegexOption.IGNORE_CASE)
 
 private const val WHERE_NOW = "(?:saindo|saio|sair|partindo|to|estou|busca|buscar|pega|pegar|retira|retirar|motos?|mototaxi)" +
     "(?: (?:um|uma|o|a|meu|minha) [a-z]+)?(?: (?:aqui|agora|hoje|cedo|ja|la))* (?:de|do|da|dos|das|no|na|nos|nas|em)(?: [oa])?"
@@ -719,6 +727,13 @@ internal fun applyExtras(
     dropoffPlaceId = if (extraDropoff != null) extraDropoff.place?.id.orEmpty() else draft.dropoffPlaceId,
     roundTrip = draft.roundTrip || extraRoundTrip,
 )
+
+/** Hora, troco e número de motos ditos no meio de outra resposta. */
+internal fun withSaidExtras(draft: RideDraft, text: String, ctx: TalkContext): RideDraft {
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val bikes = (u.bikes ?: RideUnderstanding.bikes(text))?.takeIf { it <= MAX_BIKES }
+    return applyExtras(draft, u.changeForCents ?: extractChangeFallback(text), bikes, null, u.roundTrip, validateScheduled(u.scheduledAt, ctx).validAt)
+}
 
 internal fun extractChangeFallback(text: String): Long? {
     val plain = normalizePlain(text)

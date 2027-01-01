@@ -8,6 +8,8 @@ enum class TalkStep {
     ROUND_TRIP,
     /** Dois endereços possíveis, ou corrida e encomenda: a pessoa escolhe (ver [WhichDoubt]). */
     ASK_WHICH,
+    /** "Bairro Vila Nova, certo?": sem o sim, o preço normal não aparece (ver AreaConfirm.kt). */
+    CONFIRM_AREA,
     PRICE_ASK, PRICE_SHOWN,
     /** Já existe corrida aberta e o robô mostrou a situação: 1 atendente, 2 desistir. */
     RIDE_OPEN, CANCEL_CONFIRM, CLOSED_MENU, ERASE_CONFIRM,

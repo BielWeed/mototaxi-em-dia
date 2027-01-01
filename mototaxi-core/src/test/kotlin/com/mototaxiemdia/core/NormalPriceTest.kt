@@ -10,7 +10,7 @@ import java.time.ZonedDateTime
 
 /** A corrida sai com preço para qualquer bairro da cidade; outra cidade, roça e viagem nunca saem pelo preço normal. */
 class NormalPriceTest {
-    private val talk = RideTalk()
+    private val talk = SayingYes()
     private val settings = BaseSettings(
         name = "Base", city = "Monte Carmelo, MG", normalPriceCents = 900, nightExtraCents = 300, nightStartMinute = 22 * 60, nightEndMinute = 6 * 60,
     )
