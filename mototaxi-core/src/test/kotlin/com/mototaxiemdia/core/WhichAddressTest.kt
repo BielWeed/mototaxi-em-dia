@@ -164,4 +164,64 @@ class WhichAddressTest {
         for (said in listOf("nao achei na lista", "nao tem bairro nessa opcao ai kkk")) assertEquals(said, TalkStep.ASK_DROPOFF, after(said).state.step)
         assertNull(after("vila da ponte, na cidadezinha vizinha").state.shownPriceCents)
     }
+
+    @Test
+    fun `hora motos volta e troco sobrevivem a pergunta`() {
+        val house = "to na casa da maria, quero 2 motos pra boa vista amanha as 8h, troco pra 50"
+        for (answer in listOf("1", "2")) {
+            val draft = after(house, answer, "centro").state.draft
+            assertEquals(answer, listOf(2, 5000L, "Boa Vista"), listOf(draft.bikes, draft.changeForCents, draft.dropoff))
+            assertNotNull(answer, draft.scheduledAt)
+        }
+        assertTrue(after("to na casa da maria, vou pra boa vista ida e volta", "2", "centro").state.run { draft.roundTrip && shownPriceCents == null })
+        for (said in listOf("busca minha mae na fazenda do joao hoje as 18h", "quero mandar uma encomenda hoje as 18h", "to no trabalho as 18h")) {
+            for (answer in listOf("1", "2")) assertNotNull("$said $answer", after(said, answer).state.draft.scheduledAt)
+        }
+        // Hora que não deu para entender: pergunta, e nunca manda a moto para já.
+        val unclear = after("busca minha mae na fazenda do joao amanha cedo", "2").state
+        assertEquals(listOf(TalkStep.ASK_WHEN, "Fazenda do Joao"), listOf(unclear.step, unclear.draft.pickup))
+    }
+
+    @Test
+    fun `pagamento hora e a propria casa nao sao parada`() {
+        for (said in listOf("passa em 10 minutos", "passa em meia hora", "pode passar na minha casa as 18h")) {
+            val state = after("boa vista", said).state
+            assertEquals(said, listOf("Boa Vista", 1500L), listOf(state.draft.dropoff, state.shownPriceCents))
+            assertNotNull(said, state.draft.scheduledAt)
+        }
+        for (said in listOf("passa no cartao", "passo no pix", "pode passar na maquininha")) assertEquals(said, "Boa Vista", after("boa vista", said).state.draft.dropoff)
+        assertEquals("Boa Vista" to 1500L, after("passa aqui em casa e me leva na boa vista").state.run { draft.dropoff to shownPriceCents })
+        for (said in listOf("vou parar no centro", "parada no centro")) assertEquals(said, "Centro", after(said).state.draft.dropoff)
+    }
+
+    @Test
+    fun `parada avisada nunca grava o preco de ir direto`() {
+        for (said in listOf("para na padaria", "para no mercado rapidinho", "para no centro antes de ir", "da uma parada no centro", "encosta na padaria", "passa na padaria antes, 2 motos")) {
+            val shown = after("boa vista", said)
+            assertTrue(said, shown.reply!!.contains("Com parada no caminho"))
+            assertNull(said, shown.state.shownPriceCents)
+            assertEquals(said, listOf<Long?>(null), after("boa vista", said, "1").effects.filterIsInstance<TalkEffect.CreateRides>().map { it.priceCents })
+        }
+        assertEquals("Boa Vista" to 1500L, after("boa vista", "passa na padaria antes", "nao precisa mais passar").state.run { draft.dropoff to shownPriceCents })
+    }
+
+    @Test
+    fun `escolha dita do jeito de falar`() {
+        for (said in listOf("o 2", "a de baixo", "a segunda", "mercado central")) assertEquals(said, "Mercado Central", after("boa vista", "to no mercado", said).state.draft.pickup)
+        assertEquals("Rua B, 10, Centro", after("boa vista", "to no mercado", "rua b 10, centro").state.draft.pickup)
+        for (said in listOf("nao vou", "so ela", "nao, so a encomenda")) assertEquals(said, RideKind.PARCEL, after("boa vista", "quero mandar uma encomenda", said).state.draft.kind)
+        assertEquals(RideKind.PASSENGER, after("boa vista", "quero mandar uma encomenda", "eu vou").state.draft.kind)
+        assertEquals("Hospital", after("buscar minha mae no hospital", "3").state.draft.dropoff)
+    }
+
+    @Test
+    fun `lugar da lista dito pela metade mostra o nome inteiro na pergunta`() {
+        val withSquare = ctx.copy(places = places + Place("praca", "Praça da Matriz", 1200))
+        for (before in listOf(listOf(*ride), listOf(*ride, "boa vista"))) {
+            var turn = TalkTurn(TalkState(), null)
+            for (text in before + "to na praca") turn = RideTalk().handle(turn.state, TalkInput(text), withSquare)
+            assertEquals(TalkStep.ASK_WHICH, turn.state.step)
+            assertTrue(turn.reply!!, turn.reply!!.contains("Praça da Matriz"))
+        }
+    }
 }

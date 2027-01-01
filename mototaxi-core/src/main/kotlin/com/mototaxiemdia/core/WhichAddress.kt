@@ -15,10 +15,13 @@ enum class WhichKind {
     PARCEL,
 }
 
-/** [said] = o que foi dito agora, como a pessoa escreveu; [rest] = o que ainda falta ler da frase depois da resposta (vazio = nada). */
-data class WhichDoubt(val kind: WhichKind, val said: String, val rest: String = "")
+/**
+ * [said] = o que foi dito agora, como a pessoa escreveu; [rest] = o que ainda falta ler da frase depois da resposta (vazio = nada).
+ * [askWhen] = a frase tinha um dia ou hora que o robô não entendeu: depois da resposta ele pergunta, e não manda a moto para já.
+ */
+data class WhichDoubt(val kind: WhichKind, val said: String, val rest: String = "", val askWhen: Boolean = false)
 
-internal enum class WhichAction { KEEP, CHANGE }
+internal enum class WhichAction { KEEP, CHANGE, GO_THERE }
 
 private const val LONGEST_SAID = 80
 private const val LONGEST_TEXT = 300
@@ -34,7 +37,7 @@ private val THEY_ARE_AT = Regex(
 )
 
 private const val SOMEONE_ELSE = "(?:(?:a|o|as|os|um|uma|meu|minha|meus|minhas|seu|dona|dois|duas|outra|outro) ){0,3}(?!(?:vou|quero|to|estou|que|e|pra|para)\\b)[a-z]+(?: (?:aqui|la|ali))?"
-private const val FETCH = "(?:busca|busque|buscar|buscasse|pega|pegue|pegar|pegasse|apanha|apanhe|apanhar)"
+private const val FETCH = "(?:busca|busque|buscar|buscasse|pega|pegue|pegar|pegasse|apanha|apanhe|apanhar)(?! (?:o |um |uma )?(?:onibus|carona|taxi|uber|van)\\b)"
 private const val GO = "(?:ir|vou|indo|sair|saindo|saio|partindo|me leva|me leve|me levar|leva|levar|leve|corrida|moto|viagem)"
 private const val THEN_TO = "(?: e)?(?: (?:leva|leve|levar|levasse|traz|traga|trazer|deixa|deixe|deixar)(?: (?:ela|ele|eles|elas|ate|la|a gente))*)? " +
     "(?:pra|para|pro|ate|na|no|em|la na|la no|aqui|ca)"
@@ -62,6 +65,9 @@ private val LOOSE_END = Regex("(?:(?:^|[\\s,.;]+)(?:é|eh|e|pra|para|que|q|mas|s
 private val ORDERS_PARCEL = Regex(
     "(?<!me )\\b(?:leva|leve|busca|busque|pega|pegue|manda|mande|traz|traga|entrega|entregue|retira|retire)\\s+(?:pra mim\\s+)?(?:(?:um|uma|uns|umas|o|a|os|as|meu|minha|meus|minhas)\\s+)?([a-z]+)\\b",
 )
+
+/** "Vou pegar um documento no Centro": a pessoa vai, e a encomenda é assunto dela. */
+private val GETS_IT_HERSELF = Regex("\\b(?:vou|vo|ir|indo) (?:la )?(?:buscar|busca|pegar|pega|retirar)\\b")
 
 private fun orderedParcel(text: String): String? {
     val plain = splitWords(text).joinToString(" ")
@@ -99,14 +105,16 @@ internal fun whichDoubt(state: TalkState, text: String, ctx: TalkContext, askDet
     if (draft.pickup.isBlank() || text.length > LONGEST_TEXT) return null
     val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
     if (u.intent != null && u.intent != Understanding.Intent.RIDE && u.intent != Understanding.Intent.PARCEL) return null
-    if (u.intent == Understanding.Intent.PARCEL && draft.kind == RideKind.PASSENGER) {
-        return WhichDoubt(WhichKind.PARCEL, parcelWithContent(u.parcelWhat, text), if (u.dropoff != null) text else "")
+    if (draft.kind == RideKind.PASSENGER && !GETS_IT_HERSELF.containsMatchIn(splitWords(text).joinToString(" "))) {
+        val what = if (u.intent == Understanding.Intent.PARCEL) u.parcelWhat else orderedParcel(text)
+        if (what != null) return WhichDoubt(WhichKind.PARCEL, parcelWithContent(what, text), if (u.dropoff != null) text else "")
     }
-    if (draft.kind == RideKind.PASSENGER) orderedParcel(text)?.let { return WhichDoubt(WhichKind.PARCEL, parcelWithContent(it, text), if (u.dropoff != null) text else "") }
     // "Tem como buscar minha mãe na praça?" é pedido; "tô no mercado?" e "da Boa Vista pro Centro?" são só pergunta.
     if ('?' in text && !ASKS_TO_FETCH.containsMatchIn(splitWords(text).joinToString(" "))) return null
     if (askDetail) houseOnly(text)?.let { return WhichDoubt(WhichKind.DETAIL, it) }
-    val (said, rest) = otherPickup(text) ?: return null
+    val (found, rest) = otherPickup(text) ?: return null
+    // "Na fazenda do João amanhã cedo": a hora já fica anotada à parte, e não faz parte do lugar.
+    val said = withoutLooseEnd(RideUnderstanding.withoutWhen(found, ctx.now, ctx.settings.zoneId))
     val first = splitWords(said).firstOrNull { it !in ARTICLES } ?: return null
     if (splitWords(said) == listOf("boa")) return null
     if (first in NOT_A_PLACE && !hasPlaceAfter(said, ctx)) return null
@@ -115,7 +123,21 @@ internal fun whichDoubt(state: TalkState, text: String, ctx: TalkContext, askDet
     val place = RideUnderstanding.read(said, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
     val hasExtras = place.bikes != null || RideUnderstanding.bikes(said) != null || place.scheduledAt != null || place.whenUnclear || place.changeForCents != null || place.roundTrip
     if (hasExtras || "troco" in splitWords(said)) return null
-    return WhichDoubt(WhichKind.PICKUP, said, rest)
+    return WhichDoubt(WhichKind.PICKUP, listedName(said, ctx) ?: said, rest)
+}
+
+private val LOOSE_WORDS = setOf("agora", "ja", "vou", "vo", "quero", "e", "voltar", "volto", "ir", "hoje", "amanha", "cedo", "logo", "pra", "para", "por", "favor", "pf", "moca", "moco", "antes", "viu", "ok", "aqui")
+
+/** "Hospital agora, vou" e "escola e voltar": o fim é da conversa, e não do lugar. */
+private fun withoutLooseEnd(said: String): String {
+    val spans = wordSpans(said).dropLastWhile { it.plain in LOOSE_WORDS }
+    return if (spans.isEmpty()) "" else said.substring(0, spans.last().end)
+}
+
+/** "No mercado", com um só "Mercado Central" na lista: a pergunta mostra o nome inteiro, para a pessoa saber qual é. */
+private fun listedName(said: String, ctx: TalkContext): String? {
+    val words = splitWords(said).filterNot { it in ARTICLES }
+    return activePlaces(ctx.places).filter { splitWords(it.name).containsAll(words) && splitWords(it.name).first() == words.firstOrNull() }.singleOrNull()?.name
 }
 
 /** "casa da minha mãe", "rua B 10": começa com palavra solta, mas diz onde. */
@@ -154,25 +176,39 @@ private fun otherPickup(text: String): Pair<String, String>? {
 
 private fun joinRest(before: String, to: String) = if (before.isBlank()) to else "$before $to"
 
-/** A pergunta aberta. O rascunho fica como estava: nada muda até a pessoa escolher. */
-internal fun askWhich(state: TalkState, doubt: WhichDoubt): TalkTurn {
-    val next = state.copy(step = TalkStep.ASK_WHICH, which = doubt, shownPriceCents = null, misses = 0)
+/** A pergunta aberta. Os endereços ficam como estavam até a pessoa escolher; hora, motos, troco e volta da frase já ficam anotados. */
+internal fun askWhich(state: TalkState, doubt: WhichDoubt, text: String, ctx: TalkContext): TalkTurn {
+    val (draft, u) = withExtrasOf(state.draft, text, ctx)
+    val unclear = whenStillOpen(state, draft, u, ctx) != null
+    val next = state.copy(step = TalkStep.ASK_WHICH, draft = draft, which = doubt.copy(askWhen = unclear), shownPriceCents = null, misses = 0)
     return TalkTurn(state = next, reply = whichPrompt(next))
 }
 
+/** Hora, motos, troco e volta ditos em [text], sem mexer nos endereços. */
+internal fun withExtrasOf(draft: RideDraft, text: String, ctx: TalkContext): Pair<RideDraft, Understanding> {
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val bikes = (u.bikes ?: RideUnderstanding.bikes(text))?.takeIf { it in 1..MAX_BIKES }
+    val at = validateScheduled(u.scheduledAt, ctx).validAt
+    return applyExtras(draft, u.changeForCents ?: extractChangeFallback(text), bikes, null, u.roundTrip || looksLikeRoundTrip(text), at) to u
+}
+
 private fun shown(said: String) = said.trim(' ', ',', '.', ';', '!').replaceFirstChar { it.uppercase() }
+
+private val GOING_THERE = listOf("para onde vou", "pra onde vou", "pra onde eu vou", "para onde eu vou", "destino", "vou pra la")
 
 internal fun whichOptions(state: TalkState): List<TalkOption<WhichAction>> {
     val doubt = state.which ?: return emptyList()
     val pickup = state.draft.pickup
     return when (doubt.kind) {
-        WhichKind.PICKUP -> listOf(
-            TalkOption(WhichAction.KEEP, "📍", pickup, listOf("o primeiro", "a primeira", "no primeiro", "na primeira")),
-            TalkOption(WhichAction.CHANGE, "📍", shown(doubt.said), listOf("o segundo", "a segunda", "no segundo", "na segunda")),
-        )
+        WhichKind.PICKUP -> buildList {
+            add(TalkOption(WhichAction.KEEP, "📍", pickup, listOf("o primeiro", "a primeira", "no primeiro", "na primeira")))
+            add(TalkOption(WhichAction.CHANGE, "📍", shown(doubt.said), listOf("o segundo", "a segunda", "no segundo", "na segunda")))
+            // "Buscar minha mãe no hospital", na pergunta do destino, também pode ser aonde a pessoa vai.
+            if (state.draft.dropoff.isBlank() && doubt.rest.isBlank()) add(TalkOption(WhichAction.GO_THERE, "🏁", "${shown(doubt.said)} é para onde eu vou", GOING_THERE))
+        }
         WhichKind.DETAIL -> listOf(
             TalkOption(WhichAction.KEEP, "📍", "É onde me busca: $pickup, ${doubt.said}", listOf("onde me busca", "da busca", "busca", "onde eu estou", "onde estou")),
-            TalkOption(WhichAction.CHANGE, "🏁", "É para onde eu vou", listOf("para onde vou", "pra onde vou", "pra onde eu vou", "destino", "vou pra la")),
+            TalkOption(WhichAction.CHANGE, "🏁", "É para onde eu vou", GOING_THERE),
         )
         WhichKind.PARCEL -> listOf(
             TalkOption(WhichAction.KEEP, "📦", "Vai só a encomenda", listOf("so a encomenda", "so encomenda", "so entregar", "so a entrega")),
@@ -193,19 +229,36 @@ internal fun whichPrompt(state: TalkState, prefix: String? = null): String {
 
 internal fun handleWhich(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     val doubt = state.which ?: return advanceOrder(state, ctx)
-    val action = matchOption(text, whichOptions(state)) ?: run {
+    val action = matchOption(text, whichOptions(state)) ?: looseChoice(state, doubt, text) ?: run {
         handleGlobalCommand(state, text, ctx)?.let { return it }
         handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
         val intent = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId).intent
         if (intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)
         if (intent == Understanding.Intent.CANCEL) return handleCancelCommand(state, ctx)
+        thirdAddress(doubt, text)?.let { return whenIfUnclear(changePickup(state.copy(which = null, misses = 0), doubt.copy(said = it), ctx), doubt) }
         sameAddress(state, doubt, text) ?: return notUnderstood(state, ctx)
     }
+    return whenIfUnclear(resolve(state, doubt, action, ctx), doubt)
+}
+
+/** A hora que não deu para entender é perguntada agora, com tudo o que já se sabe no rascunho. */
+private fun whenIfUnclear(turn: TalkTurn, doubt: WhichDoubt): TalkTurn {
+    val state = turn.state
+    if (!doubt.askWhen || state.draft.scheduledAt != null || state.step in setOf(TalkStep.ASK_WHEN, TalkStep.HANDOFF, TalkStep.START, TalkStep.MENU)) return turn
+    if (state.which != null) return turn.copy(state = state.copy(which = state.which.copy(askWhen = true)))
+    return TalkTurn(state = state.copy(step = TalkStep.ASK_WHEN, shownPriceCents = null), reply = askWhenPrompt("🤔 *Não ficou claro o dia e a hora.*"))
+}
+
+private fun resolve(state: TalkState, doubt: WhichDoubt, action: WhichAction, ctx: TalkContext): TalkTurn {
     val keep = action == WhichAction.KEEP
     val draft = state.draft
     val open = state.copy(which = null, misses = 0)
     return when (doubt.kind) {
-        WhichKind.PICKUP -> if (keep) readRest(open, doubt.rest, ctx) else changePickup(open, doubt, ctx)
+        WhichKind.PICKUP -> when (action) {
+            WhichAction.KEEP -> readRest(open, doubt.rest, ctx)
+            WhichAction.CHANGE -> changePickup(open, doubt, ctx)
+            WhichAction.GO_THERE -> readRest(open, doubt.said, ctx)
+        }
         WhichKind.DETAIL -> if (keep) advanceOrder(open.copy(draft = draft.withPickupDetail(doubt.said)), ctx) else readRest(open, doubt.said, ctx)
         WhichKind.PARCEL -> when {
             !keep -> readRest(open, doubt.rest, ctx)
@@ -230,12 +283,40 @@ private fun changePickup(state: TalkState, doubt: WhichDoubt, ctx: TalkContext):
     val moved = state.copy(draft = state.draft.copy(pickup = found.text, pickupPlaceId = found.place?.id.orEmpty(), pickupFromLast = false))
     if (!needsArea(moved.draft.pickup, moved.draft.pickupPlaceId, ctx)) return readRest(moved, doubt.rest, ctx)
     // O bairro da busca nova é perguntado antes; o destino dito na mesma frase já fica anotado.
-    val to = doubt.rest.takeIf { it.isNotBlank() }?.let { RideUnderstanding.read(it, active, ctx.now, ctx.settings.zoneId).dropoff }
-    val draft = if (to == null) moved.draft else moved.draft.copy(dropoff = to.text, dropoffPlaceId = to.place?.id.orEmpty())
+    val draft = if (doubt.rest.isBlank()) moved.draft else handleAskDropoff(moved.copy(step = TalkStep.ASK_DROPOFF), doubt.rest, ctx, askWhich = false).state.draft
+    if (draft.pickup.isBlank()) return readRest(moved, doubt.rest, ctx)
     return advanceOrder(moved.copy(draft = draft), ctx, checkPickupArea = true, checkDropoffArea = true)
 }
 
 private val ANSWER_FILL = setOf("no", "na", "em", "to", "e", "eh", "o", "a", "aqui", "mesmo", "me", "busca", "pega", "sim")
+
+private val CHOSEN_NUMBER = Regex("^(?:(?:e|eh|quero|escolho|o|a|n|numero|opcao) )+([1-3])$")
+private val CHOSEN_TOP = Regex("^(?:(?:o|a|e|eh|no|na) )*(?:de|do|da) cima$")
+private val CHOSEN_BOTTOM = Regex("^(?:(?:o|a|e|eh|no|na) )*(?:de|do|da) baixo$")
+private val PARCEL_ALONE = Regex("^(?:nao|n|nn)(?: (?:eu )?(?:nao )?vou(?: junto)?)?$|^(?:(?:nao|n|e|eh|vai) )*so (?:a |o |vai )?(?:ela|ele|encomenda|entrega|pacote|documento|remedio|isso)\\b")
+private val GOES_ALONG = Regex("^(?:sim )?(?:eu )?(?:vou|to indo|irei)(?: (?:sim|tambem|tbm|junto|com ela|com ele))*$")
+
+/** "O 2", "a de baixo", "não vou": escolhas ditas do jeito de falar. */
+private fun looseChoice(state: TalkState, doubt: WhichDoubt, text: String): WhichAction? {
+    val plain = splitWords(text).joinToString(" ")
+    CHOSEN_NUMBER.find(plain)?.let { return whichOptions(state).getOrNull(it.groupValues[1].toInt() - 1)?.action }
+    return when {
+        doubt.kind == WhichKind.PARCEL -> if (PARCEL_ALONE.containsMatchIn(plain)) WhichAction.KEEP else WhichAction.CHANGE.takeIf { GOES_ALONG.matches(plain) }
+        CHOSEN_TOP.matches(plain) -> WhichAction.KEEP
+        CHOSEN_BOTTOM.matches(plain) && whichOptions(state).size == 2 -> WhichAction.CHANGE
+        else -> null
+    }
+}
+
+private val THIRD_START = Regex("^\\s*(?:(?:é|e|eh|na|no|em|to|tô|não|nao|me busca|busca)[\\s,]+)+", RegexOption.IGNORE_CASE)
+private val THIRD_STREET = setOf("rua", "av", "avenida", "travessa", "alameda", "praca", "beco", "viela")
+
+/** "Rua B 10", em vez de um dos dois: é este o lugar da busca. */
+private fun thirdAddress(doubt: WhichDoubt, text: String): String? {
+    if (doubt.kind != WhichKind.PICKUP || '?' in text) return null
+    val said = text.replaceFirst(THIRD_START, "").trim(' ', '.', ',', ';', '!')
+    return said.takeIf { splitWords(it).size >= 2 && splitWords(it).first() in THIRD_STREET }
+}
 
 /** Repetiu um dos dois por escrito, em vez do número. */
 private fun sameAddress(state: TalkState, doubt: WhichDoubt, text: String): WhichAction? {
@@ -247,16 +328,23 @@ private fun sameAddress(state: TalkState, doubt: WhichDoubt, text: String): Whic
     return if (first == second) null else if (first) WhichAction.KEEP else WhichAction.CHANGE
 }
 
-private const val STOP_VERB = "(?:passando|parando|passa|passar|passe|passo|parar|pare|paro|parada|paradinha)"
+private const val STOP_VERB = "(?:passando|parando|(?<!que )(?<!onde )passa|passar|passe|passo|parar|pare|paro|parada|paradinha)"
 private const val STOP_FILL = "(?:antes|rapidinho|rapido|ali|la|aqui|primeiro|so|um|pouco|pouquinho|depois)"
+
+/** "Passa no cartão", "passa em 10 minutos", "passa na minha casa": pagamento, hora e a própria busca não são parada. */
+private const val NO_STOP = "(?!(?:(?:a|o|minha|nossa|sua|aqui) )*(?:casa|cartao|pix|debito|credito|maquin\\w*|dinheiro|endereco|portao|porta)\\b|\\d|(?:um|uma|uns|umas|meia|poucos|alguns|dois|cinco|dez|quinze|vinte|trinta) (?:hora|min|segundo|instante|meia)|meia\\b|instantes|breve|frente|ponto\\b)"
 
 /** Parada pedida: "passando na usina", "passa no mercado antes", "na volta para no Centro", "vou no Centro e depois Boa Vista". "Depois do mercado" é só referência. */
 private val STOP_ASKED = Regex(
-    "\\b$STOP_VERB(?: $STOP_FILL)* (?:em|na|no|nas|nos|pela|pelo) [a-z0-9]|\\b(?:mas|e|que|volta|antes|gente|moto|ele) para(?: $STOP_FILL)* (?:na|no|em) [a-z0-9]" +
+    "\\b$STOP_VERB(?: $STOP_FILL)* (?:em|na|no|nas|nos|pela|pelo) $NO_STOP[a-z0-9]|\\b(?:mas|e|que|volta|antes|gente|moto|ele) para(?: $STOP_FILL)* (?:na|no|em) $NO_STOP[a-z0-9]" +
+        "|\\bparada pedida\\b" +
         "|\\b(?:mas|antes|primeiro)(?: [a-z]+)? encosta(?: $STOP_FILL)* (?:na|no|em) [a-z0-9]" +
         "|\\b[a-z0-9]+ e (?:depois|dai|volto|voltar) (?:vou |ir |ate )?(?!(?:de|do|da|a|o)\\b)[a-z0-9]",
 )
-private val STOP_START = Regex("^(?:(?:ah|e|mas|moco|moca|quero|preciso|vou|tem que|so|antes|pode|na volta|na ida|depois) )*(?:$STOP_VERB|para (?:na|no|em))\\b")
+private val STOP_START = Regex("^(?:(?:ah|e|mas|moco|moca|quero|preciso|vou|tem que|so|antes|pode|da|faz|dar|fazer|uma|na volta|na ida|depois) )*(?:$STOP_VERB|encosta|para(?= (?:na|no|em)\\b))(?: $STOP_FILL)* (?:em|na|no|nas|nos|pela|pelo) $NO_STOP[a-z0-9]")
+/** "Vou passar no hospital" é o destino; "passa no hospital e me leva na Boa Vista" é parada. */
+private val STOP_THEN_MORE = Regex("\\b(?:e|depois|antes|pra|pro|ate|me leva)\\b")
+private val STOP_LEAD = Regex("^\\s*(?:(?:eu|quero|preciso|vou|só|so)\\s+)*(?:passar|passa|parar|para|parada|passando|parando)\\s+(?:(?:rapidinho|so|só|ali|la|lá)\\s+)*(?:na|no|em|nas|nos|pela|pelo)\\s+", RegexOption.IGNORE_CASE)
 
 /** O destino tem parada no caminho: o preço da lista não serve, e a atendente combina. */
 internal fun hasStop(dropoff: String): Boolean = STOP_ASKED.containsMatchIn(splitWords(dropoff).joinToString(" "))
@@ -264,7 +352,31 @@ internal fun hasStop(dropoff: String): Boolean = STOP_ASKED.containsMatchIn(spli
 /** A frase é só a parada ("passa na padaria antes"), sem destino novo. */
 internal fun isStopOnly(text: String): Boolean {
     val words = splitWords(text).joinToString(" ")
-    return '?' !in text && STOP_START.containsMatchIn(words) && STOP_ASKED.containsMatchIn("e $words")
+    return '?' !in text && STOP_START.containsMatchIn(words)
+}
+
+/** "Vou passar no hospital", sem outro lugar na frase: o hospital é o destino. Devolve só ele. */
+internal fun stopIsDropoff(text: String): String? {
+    val lead = STOP_LEAD.find(text) ?: return null
+    if (!isStopOnly(text) || STOP_THEN_MORE.containsMatchIn(splitWords(text.substring(lead.value.length)).joinToString(" "))) return null
+    return text.substring(lead.value.length)
+}
+
+private val LOOSE_PARA = Regex("\\bpara(?=\\s+(?:na|no|em)\\b)", RegexOption.IGNORE_CASE)
+
+/** Junta a parada ao destino de um jeito que [hasStop] sempre reconhece: o aviso e o valor nunca se contradizem. */
+internal fun withStop(dropoff: String, stop: String): String {
+    val together = "$dropoff, ${stop.replaceFirst(LOOSE_PARA, "parar")}"
+    return if (hasStop(together)) together else "$dropoff, parada pedida: $stop"
+}
+
+private val GO_STRAIGHT = Regex("^(?:(?:moco|moca|entao|ah|nao|n|pode) )*(?:sem parada|sem parar|(?:ir |vai |vamos )?direto|(?:nao )?(?:precisa|quero) (?:mais )?(?:parar|passar|parada|de parada)(?: [a-z ]+)?)$")
+
+/** "Não precisa mais passar": tira a parada que foi juntada ao destino. `null` = não foi isso que a pessoa disse, ou não há parada a tirar. */
+internal fun withoutStop(dropoff: String, text: String): String? {
+    val words = splitWords(text)
+    if (!hasStop(dropoff) || !GO_STRAIGHT.matches(words.joinToString(" ")) || (words.none { it in setOf("nao", "n", "sem", "direto") })) return null
+    return dropoff.indices.filter { dropoff[it] == ',' }.map { dropoff.substring(0, it) }.lastOrNull { !hasStop(it) }
 }
 
 internal const val STOP_NOTED = "🛵 *Com parada no caminho, a atendente combina o valor.*"

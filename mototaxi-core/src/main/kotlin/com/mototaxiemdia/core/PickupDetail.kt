@@ -25,6 +25,7 @@ private val ONLY_STREET_PARA = Regex(
     "^(?:(?:é|e|eh|na|no|em|to|tou|tô|estou|aqui|me|busca|pega|oi|moço|moca|moça)[\\s,]+)*rua\\s+(?=para\\s+\\S)",
     RegexOption.IGNORE_CASE,
 )
+private val I_AM_IN_STREET = Regex("^\\s*(?:aqui\\s+)?(?:to|tou|tô|estou)\\s", RegexOption.IGNORE_CASE)
 private val AREA_START = Regex("^(?:no |na )?(?:bairro|vila|jardim|parque|conjunto|residencial|setor|centro)\\b")
 
 private fun startsWithArea(text: String, places: List<Place>): Boolean {
@@ -39,7 +40,9 @@ private val FACING = Regex("\\bde frente (?:(pra|para a)|(pro|para o))\\s+(?!ir\
 internal fun guardStreetPara(typed: String, places: List<Place>): String {
     val text = FACING.replace(typed) { if (it.groups[1] != null) "em frente da " else "em frente do " }
     val start = ONLY_STREET_PARA.find(text)?.range?.last?.plus(1)
-    if (start == null || !startsWithArea(text.substring(start + "para".length), places)) return guardStreetPara(text)
+    // "Tô na rua, para Boa Vista": quem só diz que está na rua está dizendo o destino. Com "bairro" ou "vila", é o nome da rua.
+    val known = if (start != null && I_AM_IN_STREET.containsMatchIn(text)) emptyList() else places
+    if (start == null || !startsWithArea(text.substring(start + "para".length), known)) return guardStreetPara(text)
     return text.substring(0, start) + SAFE_PARA + guardStreetPara(text.substring(start + "para".length))
 }
 
@@ -95,7 +98,7 @@ private val WHERE_I_AM = Regex("^$I_AM (?:(?:em|na|no) (?:$HOUSE|$NEAR_PLACE)|(?
 private val JUST_HOUSE_PART = Regex("^(?:(?:$I_AM|e|eh|fica) )?(?:(?:na|no|em) )?$HOUSE$DETAIL_END$")
 private val LEADING_I_AM = Regex("^\\s*(?:(?:eu|j[aá]|oi|ah|e|mo[cç][oa])[\\s,]+)*(?:t[oô]u?|estou|estarei|vou estar|espero|fico(?=\\s+(?:te\\s+)?esperando)|[eé]|eh|fica)(?:\\s+(?:te|esperando|aqui|j[aá]|agora|bem))*\\s+", RegexOption.IGNORE_CASE)
 /** "…, vou pra Boa Vista": daqui em diante é o destino. */
-internal val THEN_GO = Regex("[\\s,;.]+(?:e\\s+)?(?=(?:vou|quero|preciso|me leva|pra|pro)\\s)", RegexOption.IGNORE_CASE)
+internal val THEN_GO = Regex("[\\s,;.]+(?:e\\s+)?(?=(?:vou|quero|preciso|me leva|pra|para|pro)\\s)", RegexOption.IGNORE_CASE)
 private val RIDE_INTENTS = setOf(null, Understanding.Intent.RIDE, Understanding.Intent.PARCEL)
 
 /** O que vem depois do detalhe tem que ser só o destino, sem perder motos, hora, troco ou volta que a frase inteira diz. */
@@ -135,7 +138,9 @@ internal fun pickupDetail(text: String, ctx: TalkContext, housePartOnly: Boolean
     val active = activePlaces(ctx.places)
     val city = ctx.settings.city
     val spaced = " ${splitWords(detail).joinToString(" ")} "
-    val isAddress = detail.isEmpty() || active.any { spaced.contains(" ${splitWords(it.name).joinToString(" ")} ") } ||
+    // "Na praça", com "Praça da Matriz" na lista: pode ser ela, com o preço dela.
+    val bare = splitWords(detail).dropWhile { it == "na" || it == "no" }.singleOrNull()
+    val isAddress = detail.isEmpty() || (bare != null && bare !in NOTHING_NEW && active.any { splitWords(it.name).firstOrNull() == bare }) || active.any { spaced.contains(" ${splitWords(it.name).joinToString(" ")} ") } ||
         findUniquePlace(detail, active) != null || areaSaidIn(detail, city) != null ||
         isSurelyOutside(detail, active, city) || cityHint(detail, active, city) != CityHint.None ||
         doubtfulArea(detail, active, city)?.maybeCity == true

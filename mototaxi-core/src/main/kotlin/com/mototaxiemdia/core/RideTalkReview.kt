@@ -22,9 +22,12 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
         return advanceOrder(state.copy(draft = state.draft.withPickupDetail(said.detail), shownPriceCents = null, misses = 0), ctx)
     }
 
+    withoutStop(state.draft.dropoff, text)?.let { direct ->
+        return advanceOrder(state.copy(draft = state.draft.copy(dropoff = direct), shownPriceCents = null, misses = 0), ctx, checkDropoffArea = true)
+    }
     if (isStopOnly(text)) return noteStop(state, text, ctx)
     val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
-    if (!replacesPickup(text, u, state.draft, ctx)) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it) }
+    if (!replacesPickup(text, u, state.draft, ctx)) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it, text, ctx) }
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val corrected = correctedDraft(state.draft, u, extraChange, ctx)
     whenStillOpen(state.copy(editing = true), corrected ?: state.draft, u, ctx)?.let { return it }

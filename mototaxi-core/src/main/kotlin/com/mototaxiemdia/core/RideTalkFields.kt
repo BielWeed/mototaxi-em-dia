@@ -204,7 +204,7 @@ internal fun handleAskArea(state: TalkState, text: String, ctx: TalkContext, isP
         if (said.detail.isEmpty() && said.rest.isEmpty()) return notUnderstood(state, ctx)
         if (draft != state.draft && said.rest.isEmpty()) return repeatQuestion(state.copy(draft = draft), ctx, detailNoted(said.detail))
     }
-    if (!isPickup) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it) }
+    if (!isPickup) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it, text, ctx) }
     val asked = if (isPickup) state.draft.pickup else state.draft.dropoff
     val doubt = doubtfulArea(asked, activePlaces(ctx.places), ctx.settings.city) ?: return handleAreaAnswer(state, text, ctx, isPickup, null)
     return handleDoubtfulArea(state, text, asked, doubt, ctx, isPickup)
@@ -415,7 +415,9 @@ private fun detailNoted(detail: String) = if (detail.isEmpty()) "📍 *A busca j
 /** A parada pedida depois do destino entra junto dele, para o motoqueiro ver, e o valor fica com a atendente. */
 internal fun noteStop(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     val stop = text.trim(' ', '.', ',', ';', '!')
-    val draft = if (isInside(stop, state.draft.dropoff)) state.draft else state.draft.copy(dropoff = "${state.draft.dropoff}, $stop")
+    val (extras, u) = withExtrasOf(state.draft, text, ctx)
+    val draft = if (hasStop(extras.dropoff) && isInside(stop, extras.dropoff)) extras else extras.copy(dropoff = withStop(extras.dropoff, stop))
+    whenStillOpen(state, draft, u, ctx)?.let { return it }
     return advanceOrder(state.copy(draft = draft, shownPriceCents = null, misses = 0), ctx, prefix = STOP_NOTED)
 }
 
@@ -425,7 +427,7 @@ internal fun replacesPickup(text: String, u: Understanding, draft: RideDraft, ct
     if (isInside(said.text, draft.pickup) || !saysNewPickup(text, said, ctx)) return false
     val words = splitWords(said.text)
     val fully = said.place != null && splitWords(said.place.name) == words && isInside(said.text, text)
-    return fully || words.first() in STREET_WORDS || isSurelyOutside(said.text, ctx.places, ctx.settings.city)
+    return fully || (words.first() in STREET_WORDS && words.size >= 2) || isSurelyOutside(said.text, ctx.places, ctx.settings.city)
 }
 
 /** "Não achei na lista": "lista" é quase "Vista", e não pode virar a Boa Vista. */
@@ -456,12 +458,14 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext, 
     val extraBikes = u.bikes ?: RideUnderstanding.bikes(text)
     if (extraBikes != null && extraBikes > MAX_BIKES) return tooManyBikesReply()
 
-    if (askWhich && (u.dropoff == null || !replacesPickup(text, u, state.draft, ctx))) whichDoubt(state, text, ctx, askDetail = true)?.let { return askWhich(state, it) }
+    if (askWhich && (u.dropoff == null || !replacesPickup(text, u, state.draft, ctx))) whichDoubt(state, text, ctx, askDetail = true)?.let { return askWhich(state, it, text, ctx) }
 
     val isRoundTrip = u.roundTrip || looksLikeRoundTrip(text)
     val said = if (extraAt != null) RideUnderstanding.withoutWhen(text, ctx.now, ctx.settings.zoneId) else text
     val withoutChange = stripChangeClause(stripLeadingGreeting(said, placeNames))
-    val addressCandidate = stripRoundTripClause(withoutChange).ifBlank { withoutChange }
+    val spokenCandidate = stripRoundTripClause(withoutChange).ifBlank { withoutChange }
+    val onlyPlace = stopIsDropoff(spokenCandidate)
+    val addressCandidate = onlyPlace ?: spokenCandidate
 
     // Em "mercado do zé na vila nova" a frase inteira é o destino, não só o que vem depois do "na".
     val wholeIsPlace = startsWithPlaceName(addressCandidate) && splitWords(addressCandidate).none { it in setOf("para", "pra", "pro", "ate") }
@@ -469,7 +473,7 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext, 
     val dropoffFound = if (withStop) {
         // Com parada, vale a frase inteira: o destino sozinho daria o preço de ir direto.
         FoundPlace(DROPOFF_START.replace(addressCandidate, "").trim().replaceFirstChar { it.uppercase() }, null)
-    } else if (u.dropoff != null && !looksLikeRoundTrip(u.dropoff.text) && !wholeIsPlace) {
+    } else if (onlyPlace == null && u.dropoff != null && !looksLikeRoundTrip(u.dropoff.text) && !wholeIsPlace) {
         u.dropoff
     } else {
         if (!isValidOpenText(addressCandidate, placeNames)) return notUnderstood(state, ctx)

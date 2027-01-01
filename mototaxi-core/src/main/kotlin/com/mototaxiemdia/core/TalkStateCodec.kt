@@ -29,13 +29,14 @@ object TalkStateCodec {
     private const val KEY_WHICH = "which"
     private const val KEY_WHICH_SAID = "whichSaid"
     private const val KEY_WHICH_REST = "whichRest"
+    private const val KEY_WHICH_ASK_WHEN = "whichAskWhen"
 
     private val KNOWN_KEYS = setOf(
         KEY_VERSION, KEY_STEP, KEY_KIND, KEY_BIKES, KEY_PICKUP, KEY_PICKUP_PLACE_ID,
         KEY_DROPOFF, KEY_DROPOFF_PLACE_ID, KEY_PICKUP_FROM_LAST, KEY_SCHEDULED_AT,
         KEY_PARCEL_WHAT, KEY_PARCEL_RECEIVER, KEY_PARCEL_PAYER, KEY_CHANGE_FOR_CENTS,
         KEY_ROUND_TRIP, KEY_EDITING, KEY_SHOWN_PRICE_CENTS, KEY_ORDER_KEY,
-        KEY_CANCEL_GROUP_KEY, KEY_MISSES, KEY_WHICH, KEY_WHICH_SAID, KEY_WHICH_REST,
+        KEY_CANCEL_GROUP_KEY, KEY_MISSES, KEY_WHICH, KEY_WHICH_SAID, KEY_WHICH_REST, KEY_WHICH_ASK_WHEN,
     )
 
     fun toMap(state: TalkState): Map<String, String> = buildMap {
@@ -64,6 +65,7 @@ object TalkStateCodec {
             put(KEY_WHICH, it.kind.name)
             put(KEY_WHICH_SAID, it.said)
             put(KEY_WHICH_REST, it.rest)
+            put(KEY_WHICH_ASK_WHEN, it.askWhen.toString())
         }
     }
 
@@ -89,7 +91,12 @@ object TalkStateCodec {
         val misses = parseInt(map[KEY_MISSES], default = 0, min = 0) ?: return null
 
         val which = map[KEY_WHICH]?.let {
-            WhichDoubt(enumOrNull<WhichKind>(it) ?: return null, map[KEY_WHICH_SAID].orEmpty(), map[KEY_WHICH_REST].orEmpty())
+            WhichDoubt(
+                kind = enumOrNull<WhichKind>(it) ?: return null,
+                said = map[KEY_WHICH_SAID].orEmpty(),
+                rest = map[KEY_WHICH_REST].orEmpty(),
+                askWhen = parseBool(map[KEY_WHICH_ASK_WHEN], default = false) ?: return null,
+            )
         }
 
         return TalkState(
