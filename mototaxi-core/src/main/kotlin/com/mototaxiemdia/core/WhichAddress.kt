@@ -43,9 +43,13 @@ private const val SOMEONE_ELSE = "(?:(?:a|o|as|os|um|uma|meu|minha|meus|minhas|s
 private const val FETCH = "(?:busca|busque|buscar|buscasse|pega|pegue|pegar|pegasse|apanha|apanhe|apanhar)(?! (?:o |um |uma )?(?:onibus|carona|taxi|uber|van)\\b)"
 private const val GO = "(?:ir|vou|indo|sair|saindo|saio|partindo|me leva|me leve|me levar|leva|levar|leve|corrida|moto|viagem)"
 
-/** Só é destino com verbo de levar ou com "pra": "busca minha mãe no hospital, ela tá na portaria" não diz para onde. */
-private const val THEN_TO = "(?: e)?(?: (?:leva|leve|levar|levasse|traz|traga|trazer|deixa|deixe|deixar|entrega|entregue|entregar)(?: (?:ela|ele|eles|elas|ate|la|a gente))* " +
-    "(?:pra|para|pro|ate|na|no|em|la na|la no|aqui|ca)| (?:pra|para|pro|ate))"
+/** Verbos que dizem para onde se vai. Uma lista só, usada para achar o destino e para deixar trocar um destino já respondido. */
+private const val MOVES = "(?:leva|leve|levar|levasse|levando|traz|traga|trazer|deixa|deixe|deixar|deixando|entrega|entregue|entregar|ir|vai|vou|vo|vamos|indo|ficar|desce|desco|descer|chego|chegar)"
+private const val WHO_MOVES = "(?:(?:que|ai|dai|depois|ela|ele|elas|eles|eu|a gente|a|o|minha|meu|minha [a-z]+|meu [a-z]+|quer|quero|precisa|preciso|vai|vou) )*"
+
+/** Só é destino com verbo de ir ou levar, ou com "pra": "busca minha mãe no hospital, ela tá na portaria" não diz para onde. */
+private const val THEN_TO = "(?: e)?(?: $WHO_MOVES$MOVES(?: (?:ela|ele|eles|elas|ate|la|a gente))* " +
+    "(?:pra|para|pro|ate|na|no|em|ao|la na|la no|aqui|ca)| (?:pra|para|pro|ate))"
 
 /** "quero ir da fazenda do João pra Boa Vista", "me leva de Araguari até o Centro". */
 private val FROM_TO = Regex("^(.*?)\\b$GO (?:de|da|do|das|dos) (.+?) ((?:pra|para|pro|ate) .+)$")
@@ -198,20 +202,14 @@ private fun saysDropoff(text: String, ctx: TalkContext): Boolean =
 private val HOW_MANY = Regex("^(?:\\d+|duas|dois|tres) (?:pessoas?|passageiros?|lugares|motos?)\\b", RegexOption.IGNORE_CASE)
 
 /** Um destino já respondido só muda se a frase fala em ir, levar ou "pra". */
-private val SAYS_MOVE = Regex("\\b(?:vou|vo|ir|indo|vamos|levar?|leve|traz|traga|trazer|deixa|deixe|deixar|entregar?|entregue|pra|para|pro|ate)\\b")
-
-/** "No hospital, ela tá na portaria", "na escola e eu tô no Centro", "na farmácia, me avisa": daqui em diante é conversa. */
-private val THEN_TALK = Regex(
-    "[\\s,;.]+(?:(?:e|que|mas|pois|porque|pq)\\s+)?(?:(?:eu|ela|ele|elas|eles|a gente|(?:a |o )?(?:minha|meu)\\s+\\S+)\\s+)?(?:to|t[oô]|tou|estou|t[aá]|est[aá]|t[aã]o|est[aã]o|fica|ficou|me|liga|avisa|chama)(?=[\\s,;.]|$).*$",
-    RegexOption.IGNORE_CASE,
-)
+private val SAYS_MOVE = Regex("\\b(?:$MOVES|pra|para|pro|ate)\\b")
 
 private val LOOSE_WORDS = setOf("traz", "leva", "entrega", "agora", "ja", "vou", "vo", "quero", "e", "voltar", "volto", "ir", "hoje", "amanha", "cedo", "logo", "pra", "para", "por", "favor", "pf", "moca", "moco", "antes", "viu", "ok", "aqui", "com")
 
 /** "Hospital agora, vou" e "escola e voltar": o fim é da conversa, e não do lugar. */
 private fun withoutLooseEnd(said: String): String {
-    val spans = wordSpans(said.replace(THEN_TALK, "")).dropLastWhile { it.plain in LOOSE_WORDS }
-    return if (spans.isEmpty()) "" else said.replace(THEN_TALK, "").substring(0, spans.last().end)
+    val spans = wordSpans(said).dropLastWhile { it.plain in LOOSE_WORDS }
+    return if (spans.isEmpty()) "" else said.substring(0, spans.last().end)
 }
 
 /** "No mercado", com um só "Mercado Central" na lista: a pergunta mostra o nome inteiro, para a pessoa saber qual é. */

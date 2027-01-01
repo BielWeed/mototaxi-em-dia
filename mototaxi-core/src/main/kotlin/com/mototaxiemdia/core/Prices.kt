@@ -26,6 +26,27 @@ object Prices {
         return base + extra
     }
 
+    /**
+     * O endereço fala de dois lugares de preços diferentes, com conversa no meio ("Boa Vista, ela vai no Centro"): não dá para saber qual vale,
+     * e cobrar pelo mais barato é prejuízo. "Hospital, Centro", "Hospital no Centro" e "Rua Boa Vista, 10, Centro" são um endereço só.
+     */
+    private fun hasTwoPlaces(address: String, places: List<Place>): Boolean {
+        val words = splitWords(address)
+        val found = places.filter { !it.archived }.flatMap { place ->
+            val name = splitWords(place.name)
+            if (name.isEmpty()) emptyList() else (0..words.size - name.size).filter { words.subList(it, it + name.size) == name }.map { Triple(it, it + name.size, place.priceCents) }
+        }
+        val spans = found.filter { one -> found.none { it !== one && it.first <= one.first && it.second >= one.second && it.second - it.first > one.second - one.first } }.sortedBy { it.first }
+        return spans.zipWithNext().any { (one, next) ->
+            one.third != next.third && one.second < next.first && words.subList(one.second, next.first).any { it.length > 1 && it !in SAME_ADDRESS && it.none(Char::isDigit) }
+        }
+    }
+
+    private val SAME_ADDRESS = setOf(
+        "na", "no", "em", "da", "do", "de", "ao", "bairro", "vila", "rua", "av", "avenida", "travessa", "praca", "casa", "numero", "num",
+        "perto", "lado", "frente", "depois", "antes", "atras", "esquina", "proximo", "junto", "colado", "encostado", "vizinho", "entre", "com",
+    )
+
     /** Preço entre dois endereços escritos; null = a atendente combina (ver [pricedPlace]). */
     fun quoteAddresses(
         pickup: String,
@@ -35,7 +56,7 @@ object Prices {
         at: Long,
         places: List<Place>,
         settings: BaseSettings,
-    ): Long? = if (hasStop(dropoff)) {
+    ): Long? = if (hasStop(dropoff) || hasTwoPlaces(pickup, places) || hasTwoPlaces(dropoff, places)) {
         null
     } else {
         quote(

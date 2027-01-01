@@ -365,7 +365,7 @@ class WhichAddressTest {
             if (turn.state.step == TalkStep.ASK_DROPOFF) continue
             assertEquals("$said", "Boa Vista", dropoff)
         }
-        assertEquals("Hospital", after("boa vista", "busca minha mae no hospital, ela ta na portaria", "2").state.draft.pickup)
+        assertEquals("Hospital, Ela Ta na Portaria", after("boa vista", "busca minha mae no hospital, ela ta na portaria", "2").state.draft.pickup)
         assertEquals("Centro", after("boa vista", "busca minha mae no hospital e leva pro centro", "2").state.draft.dropoff)
     }
 
@@ -378,5 +378,38 @@ class WhichAddressTest {
                 assertTrue("$said: ${state.draft.dropoff}", (if ("hospital" in said) "hospital" else "rua d") in state.draft.dropoff.lowercase())
             }
         }
+    }
+
+    /** O texto da busca vai inteiro para o motoqueiro: um corte errado apagaria a rua ou o nome do lugar. */
+    @Test
+    fun `nada do lugar de busca e cortado`() {
+        for ((said, kept) in listOf(
+            "busca minha mae no centro, ela ta na rua b 10" to "Rua B 10", "to no centro, estou na rua b 10" to "Rua B 10",
+            "busca minha mae no campo da liga operaria" to "Campo da Liga Operaria", "busca minha mae no clube liga velha" to "Clube Liga Velha",
+        )) {
+            val pickup = after("boa vista", said, "2").state.draft.pickup
+            assertTrue("$said: $pickup", splitWords(pickup).joinToString(" ").contains(splitWords(kept).joinToString(" ")))
+        }
+    }
+
+    @Test
+    fun `busca com dois lugares nunca cobra pelo mais barato`() {
+        for (tail in listOf("ela vai no centro", "ela vai ficar no centro", "vamos no centro", "ela desce no centro", "levando no centro", "ela quer ir no centro", "desco no centro", "chego no centro", "minha filha no centro", "ela trabalha no centro")) {
+            for (start in listOf("busca minha mae na boa vista", "to na boa vista", "to saindo da boa vista")) for (before in listOf(emptyArray(), arrayOf("hospital"))) {
+                for (answers in listOf(arrayOf("2"), arrayOf("2", "centro"))) {
+                    val state = after(*before, "$start, $tail", *answers).state
+                    if (state.draft.pickup == street) continue
+                    val price = state.shownPriceCents ?: continue
+                    assertTrue("$start, $tail: $price ${state.draft}", price >= 1500L)
+                }
+            }
+        }
+        // Endereço comum com dois nomes da lista continua com preço.
+        val places = ctx.places
+        for (address in listOf("Hospital, Centro", "Hospital no Centro", "Hospital, perto do Centro", "Hospital, Rua B, 10, Centro")) {
+            assertNotNull(address, Prices.quoteAddresses(address, "hospital", "Boa Vista", "boa-vista", 0L, places, ctx.settings))
+            assertNotNull(address, Prices.quoteAddresses("Boa Vista", "boa-vista", address, "hospital", 0L, places, ctx.settings))
+        }
+        assertNull(Prices.quoteAddresses("Santa Rita", "santa-rita", "Hospital, Minha Mae Ta no Centro", "centro", 0L, places, ctx.settings))
     }
 }
