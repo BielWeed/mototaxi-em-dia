@@ -465,4 +465,21 @@ class WhichAddressTest {
             }
         }
     }
+
+    /** "Casa da minha mãe" é o nome do lugar: a separação nunca corta no "da" nem no "minha". */
+    @Test
+    fun `casa de parente fica inteira`() {
+        val houses = listOf("casa da minha mae", "casa da minha vó", "casa da vó", "casa do vô", "casa do meu irmao", "salao da minha irma", "casa da vo")
+        for (house in houses) for (start in listOf("to na", "minha filha ta na", "busca minha filha na", "to saindo da", "tem uma encomenda na")) {
+            for ((end, dropoff) in listOf("" to "", ", vou pro centro" to "Centro", " e leva pro centro" to "Centro", " no centro" to "")) {
+                val said = "$start $house$end"
+                val first = after(said).state
+                val parcel = first.which?.kind == WhichKind.PARCEL
+                val state = if (parcel) after(said, "1", "2").state else after(said, "2").state
+                val pickup = splitWords(state.draft.pickup)
+                assertTrue("$said: ${state.draft}", pickup.containsAll(splitWords(house)))
+                assertEquals(said, dropoff, state.draft.dropoff)
+            }
+        }
+    }
 }
