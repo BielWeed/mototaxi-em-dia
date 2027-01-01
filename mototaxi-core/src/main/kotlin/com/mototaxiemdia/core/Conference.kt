@@ -58,7 +58,7 @@ private val WHO_RIDES = Regex(
     "(?<!\\b(?:na|no|da|do|de|em|ao|pra|para|pro|ate|frente a) )\\b(?:(?:a|o|as|os|um|uma|essa|esse|minha|meu|minhas|meus) )*(?:(?:minha|meu|minhas|meus) $KIN|(?:um|uma|essa|esse|o|a|minha|meu) $THING)\\b",
 )
 /** "É pro meu pai", a mensagem inteira: diz quem vai. */
-private val FOR_WHOM = Regex("^(?:(?:e|eh|a|corrida|moto|vai|ser) )*(?:pra|para|pro) (?:o |a )?(?:meu|minha) $KIN$")
+private val FOR_WHOM = Regex("^(?:(?:e|eh|a|corrida|moto|vai|ser) )*(?:pra|para|pro) (?:(?:o |a )?(?:meu|minha) $KIN|uma? (?:amiga|amigo|colega|pessoa|senhora|senhor|conhecido|conhecida)|outra pessoa)$")
 /** "Vo pra boa vista" é "vou"; "casa da vo" continua sendo a casa da avó. */
 private val VO_IS_VOU = Regex("(?<!\\b(?:da|do|minha|meu|sua|a|pra|de) )\\bvo (?=(?:pra|pro|para|na|no)\\b)")
 private val GREETING = Regex("\\b(?:bom dia|boa tarde|boa noite)\\b")
@@ -83,12 +83,14 @@ private val LOOKS_LIKE = Regex(
 
 private fun withoutLooks(said: String, ctx: TalkContext): String = LOOKS_LIKE.replace(said) { found ->
     val looks = found.groupValues[1]
-    val namesPlace = splitWords(looks).any { it in WAYS || it in NAMED_AFTER || it in AS_REFERENCE || it in PLACE_LIKE } ||
+    val namesPlace = splitWords(looks).any { it in WAYS || it in NAMED_AFTER || it in AS_REFERENCE || it in PLACE_LIKE } || AT_SOMEWHERE.containsMatchIn(looks) ||
         ctx.places.any { isInside(it.name, looks) } || isSurelyOutside(looks, ctx.places, ctx.settings.city) ||
         doubtfulArea(looks, ctx.places, ctx.settings.city)?.maybeCity == true
     if (namesPlace) found.value else " "
 }
 
+/** "Com minha mãe na UPA" diz um lugar; "bebê no colo" e "gesso no pé", não. */
+private val AT_SOMEWHERE = Regex("\\b(?:na|no|nas|nos|em|ao) (?!(?:mao|maos|colo|pe|pes|braco|bracos|perna|cabeca|costas|ombro|caixinha|caixa|sacola|porta|portao|portaria|frente|calcada|esquina)\\b)")
 private val PLACE_LIKE = setOf("casa", "apartamento", "apto", "predio", "vila", "jardim", "parque", "bairro", "fazenda", "sitio", "chacara", "roca", "rodoviaria", "aeroporto")
 
 /** A mensagem inteira só diz como a pessoa está ou quem vai: fica na observação, e não muda endereço. */
@@ -260,9 +262,12 @@ private fun otherPrice(address: String, placeId: String, ctx: TalkContext): Bool
 /** "Centro, não, mercado do Zé", "rua D 5, mas primeiro no Centro": não dá para saber qual dos dois lugares vale. */
 private val TAKEN_BACK = Regex("\\b(?:nao|nem|quer dizer|ou melhor|alias|mas (?:antes|primeiro)|primeiro (?:na|no|em|pra|pro|para)|depois (?:na|no|em|pra|pro|para|vou)|passando (?:na|no|em|pela|pelo))\\b")
 /** "Mercado Bom Dia, moro no Hospital": o segundo lugar é onde a pessoa mora, e não o preço do primeiro. */
-private val LIVES_ELSEWHERE = Regex("[a-z0-9]+ (?:(?:eu|ela|ele|minha mae|meu pai) )?(?:moro|mora|moram|trabalho|trabalha) (?:no|na|nos|nas|em|perto)\\b")
+private val LIVES = Regex("\\b(?:moro|mora|moram|trabalho|trabalha) (?:no|na|nos|nas|em|perto)\\b")
+private val OWN_PLACE = Regex("\\b(?:casa|servico|trabalho)\\b.*|\\b(?:minha|meu) $KIN\\b")
+private fun livesElsewhere(said: String): Boolean =
+    LIVES.find(said)?.let { !saysNoPlace(OWN_PLACE.replace(said.substring(0, it.range.first), " ").trim()) } == true
 private fun takesBack(address: String): Boolean =
-    splitWords(address).joinToString(" ").let { TAKEN_BACK.containsMatchIn(it) || LIVES_ELSEWHERE.containsMatchIn(it) }
+    splitWords(address).joinToString(" ").let { TAKEN_BACK.containsMatchIn(it) || livesElsewhere(it) }
 
 /** "Pro Centro" com o Centro só na busca: o destino que a pessoa disse não entrou. "Vem pro Centro" é a busca mesmo. */
 private fun destinationUnheard(draft: RideDraft, ctx: TalkContext): Boolean {
@@ -348,28 +353,38 @@ private fun asTyped(said: String, typed: String): String =
     showStreetPara(said).let { shown -> if ("Par" in typed) shown else shown.replace("Pará", "pará") }
 
 /** Passa por aqui toda resposta do robô: guarda o que a pessoa disse do lugar e tira o valor do resumo que não confere. */
-internal fun conferred(before: TalkState, input: TalkInput, typed: String, turn: TalkTurn, ctx: TalkContext): TalkTurn {
-    if (turn.state.step !in DRAFT_STEPS) return turn
+internal fun conferred(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn {
+    if (answered.state.step !in DRAFT_STEPS) return answered
     // Primeira mensagem do pedido (ou conversa que passou do tempo): o que havia no estado antes não é dele.
     val previous = if (before.step in DRAFT_STEPS && !ctx.timedOut) before else TalkState()
-    val said = if (input.kind == InputKind.TEXT) heardNow(previous, input.text, turn, ctx) else ""
+    val turn = if (input.kind == InputKind.TEXT) lockAddresses(previous, input.text, answered, ctx) else answered
+    // A frase que a trava segurou vai sempre junto: é ela que explica à atendente o que a pessoa quis dizer.
+    val said = if (turn !== answered) collapseSpaces(input.text) else if (input.kind == InputKind.TEXT) heardNow(previous, input.text, turn, ctx) else ""
     val state = turn.state.copy(draft = remember(previous, turn, asTyped(said, typed)))
-    val changed = newDestination(previous.draft.dropoff, state.draft.dropoff)
+    val changed = listOfNotNull(
+        newAddress("📍 *Busca", previous.draft.pickup, state.draft.pickup),
+        newAddress("🏁 *Destino", previous.draft.dropoff, state.draft.dropoff),
+    ).joinToString("\n").ifEmpty { null }
     val price = state.shownPriceCents
     if (state.step != TalkStep.REVIEW || price == null || conferencePasses(state.draft, ctx)) {
         return turn.copy(state = state, reply = warned(changed, turn.reply))
     }
 
-    // Do "Valor" para baixo é o que muda sem preço; o começo (aviso, endereços) fica como estava.
-    val without = reviewPrompt(state.draft, null, ctx)
-    val reply = turn.reply?.let { it.substringBefore(PRICE_LINE) + without.substring(without.indexOf(PRICE_LINE)) }
-    return turn.copy(state = state.copy(shownPriceCents = null), reply = warned(changed, reply))
+    val unpriced = withoutPrice(turn.copy(state = state), ctx)
+    return unpriced.copy(reply = warned(changed, unpriced.reply))
 }
 
-/** Destino já respondido que passou a ser outro (completar com o bairro não é trocar). */
-private fun newDestination(old: String, new: String): String? {
+/** Do "Valor" para baixo é o que muda sem preço; o começo (aviso, endereços) fica como estava. */
+internal fun withoutPrice(turn: TalkTurn, ctx: TalkContext): TalkTurn {
+    val without = reviewPrompt(turn.state.draft, null, ctx)
+    val reply = turn.reply?.let { it.substringBefore(PRICE_LINE) + without.substring(without.indexOf(PRICE_LINE)) }
+    return turn.copy(state = turn.state.copy(shownPriceCents = null), reply = reply)
+}
+
+/** Endereço já respondido que passou a ser outro (completar com o bairro não é trocar). */
+private fun newAddress(label: String, old: String, new: String): String? {
     if (old.isBlank() || new.isBlank() || splitWords(new).containsAll(splitWords(old))) return null
-    return "🏁 *Destino agora: $new. Antes era: $old.*"
+    return "$label agora: $new. Antes era: $old.*"
 }
 
 private fun warned(warning: String?, reply: String?): String? = if (warning == null || reply == null) reply else "$warning\n$reply"

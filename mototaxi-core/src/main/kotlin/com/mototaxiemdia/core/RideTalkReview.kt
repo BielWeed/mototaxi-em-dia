@@ -68,6 +68,7 @@ private const val I_AM_WITH = "(?:to|tou|estou)(?: (?:aqui|esperando|indo|ja))* 
 
 /** Com o resumo na tela, "tô de blusa azul" e "é pra minha mãe" não trocam endereço: só lugar de verdade apaga a rua que a pessoa deu. */
 private fun withoutRemark(u: Understanding, text: String, ctx: TalkContext): Understanding {
+    if (isRemark(text, ctx)) return u.copy(pickup = null, dropoff = null)
     val city = ctx.settings.city
     val words = splitWords(text).joinToString(" ")
     val pickup = u.pickup?.takeIf {
