@@ -23,6 +23,7 @@ import com.barberflow.app.data.ConversationPreferencesEntity
 import com.barberflow.app.data.DataMaintenanceLock
 import com.barberflow.app.data.InboundEventEntity
 import com.barberflow.app.data.OutboxEntity
+import com.barberflow.app.data.withContextExactVm
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -177,36 +178,62 @@ class OperationalMessageProcessor(
 
             var result: SendResult? = null
             while (true) {
-                step = when (val current = step) {
-                    is DispatchStep.Finished -> {
-                        result = current.result
-                        break
+                step = try {
+                    when (val current = step) {
+                        is DispatchStep.Finished -> {
+                            result = current.result
+                            break
+                        }
+                        is DispatchStep.NeedsPacing -> {
+                            // Espera fora de processingMutex (mantendo processorMutex) e antes de reivindicar a linha da outbox.
+                            replyPacing.beforeSend()
+                            withProcessingSameEpoch(current.state.capturedEpoch) {
+                                continueDispatchLoop(
+                                    state = current.state,
+                                    startIndex = current.index,
+                                    pacedNow = true,
+                                    batch = batch,
+                                )
+                            } ?: DispatchStep.Finished(current.state.finalResult)
+                        }
+                        is DispatchStep.NeedsDismissedCheck -> {
+                            val dismissed = notificationDismissed()
+                            withProcessingSameEpoch(current.state.capturedEpoch) {
+                                handleDismissedCheckResult(
+                                    check = current,
+                                    dismissed = dismissed,
+                                    batch = batch,
+                                )
+                            } ?: DispatchStep.Finished(current.state.finalResult)
+                        }
                     }
-                    is DispatchStep.NeedsPacing -> {
-                        // Espera fora de processingMutex (mantendo processorMutex) e antes de reivindicar a linha da outbox.
-                        replyPacing.beforeSend()
-                        withProcessingSameEpoch(current.state.capturedEpoch) {
-                            continueDispatchLoop(
-                                state = current.state,
-                                startIndex = current.index,
-                                pacedNow = true,
-                                batch = batch,
-                            )
-                        } ?: DispatchStep.Finished(current.state.finalResult)
-                    }
-                    is DispatchStep.NeedsDismissedCheck -> {
-                        val dismissed = notificationDismissed()
-                        withProcessingSameEpoch(current.state.capturedEpoch) {
-                            handleDismissedCheckResult(
-                                check = current,
-                                dismissed = dismissed,
-                                batch = batch,
-                            )
-                        } ?: DispatchStep.Finished(current.state.finalResult)
-                    }
+                } catch (cancelled: CancellationException) {
+                    warnLostConfirmationsOnStop(step.state, cancelled)
+                    throw cancelled
                 }
             }
             result
+        }
+    }
+
+    /**
+     * Serviço encerrado no meio do despacho: a confirmação que já ficou CANCELLED ou FAILED não volta para a fila e ninguém mais a
+     * olha, então o aviso à base sai antes de devolver o cancelamento. A que ainda está PENDING não perdeu nada: segue na fila.
+     */
+    private suspend fun warnLostConfirmationsOnStop(state: DispatchState?, cancelled: CancellationException) {
+        if (state == null) return
+        withContextExactVm(NonCancellable) {
+            try {
+                withProcessingSameEpoch(state.capturedEpoch) {
+                    val lost = state.items.filter { it.isConfirmation }
+                        .flatMap { it.confirmationIds.ifEmpty { listOf(it.outboxId) } }
+                        .mapNotNull { db.dao().outboxMessage(it) }
+                        .filter { it.state == "CANCELLED" || it.state == "FAILED" }
+                    warnUnsentConfirmations(state.expectedClient, lost, erasedClientIds = state.erasedClientIdSet)
+                }
+            } catch (error: Exception) {
+                addSuppressedToSameClassRoot(cancelled, error)
+            }
         }
     }
 
@@ -581,13 +608,7 @@ class OperationalMessageProcessor(
             blindFrom = blindFrom,
             blindUntil = blindUntil,
         )
-        if (expiredConfirmations != null) {
-            recordUnsentConfirmationWarning(
-                expiredConfirmations.clientId?.takeIf { it.isNotBlank() },
-                expiredConfirmations.rows,
-                fallbackConversationId = batch.identityHash,
-            )
-        } else if (!collectedBlindOverdue && settings != null && batch.events.any { !it.own && routable(it) && !isEventSeen(it.eventKey) }) {
+        if (expiredConfirmations == null && !collectedBlindOverdue && settings != null && batch.events.any { !it.own && routable(it) && !isEventSeen(it.eventKey) }) {
             recordSilence(batch, "Mensagem com mais de 5 minutos; o robô não responde mensagens antigas")
         }
     }
@@ -749,12 +770,17 @@ class OperationalMessageProcessor(
                     erasedClientIdSet = txResult.erasedClientIds.toSet(),
                     erasedExclusiveConversationIds = txResult.erasedExclusiveConversationIds,
                 )
-                continueDispatchLoop(
-                    state = state,
-                    startIndex = 0,
-                    pacedNow = false,
-                    batch = batch,
-                )
+                try {
+                    continueDispatchLoop(
+                        state = state,
+                        startIndex = 0,
+                        pacedNow = false,
+                        batch = batch,
+                    )
+                } catch (cancelled: CancellationException) {
+                    warnLostConfirmationsOnStop(state, cancelled)
+                    throw cancelled
+                }
             }
         }
     }
@@ -2560,9 +2586,13 @@ class OperationalMessageProcessor(
             val dao = db.dao()
             val stuck = dao.pendingConfirmations(conversationId).filter { outboxIds == null || it.id in outboxIds }
             if (stuck.isEmpty() || !unsendable()) return@withProcessingIfIdle
-            val closed = db.withTransaction { stuck.filter { dao.cancelOutboxById(it.id) == 1 } }
-            val clientId = dao.messagingBinding(conversationId)?.clientId ?: dao.conversation(conversationId)?.clientId
-            warnUnsentConfirmations(clientId, closed.filterNot { isOfOldOrder(it.deduplicationKey) })
+            db.runCommittedTransaction(
+                needsPostCommit = { it.isNotEmpty() },
+                postCommit = { closed ->
+                    val clientId = dao.messagingBinding(conversationId)?.clientId ?: dao.conversation(conversationId)?.clientId
+                    warnUnsentConfirmations(clientId, closed.filterNot { isOfOldOrder(it.deduplicationKey) })
+                },
+            ) { stuck.filter { dao.cancelOutboxById(it.id) == 1 } }
         }
     }
 
@@ -2572,13 +2602,21 @@ class OperationalMessageProcessor(
         return now() - createdAt > UNSENT_WARNING_MAX_ORDER_AGE_MS
     }
 
+    /** Cancela as confirmações vencidas e avisa a base, mesmo com o serviço encerrando. Nulo = não havia o que avisar. */
     private suspend fun cancelExpiredPendingConfirmations(
         conversationId: String,
         expiredOutboxIds: Set<String>,
-    ): CancelledConfirmations? = db.withTransaction {
+    ): CancelledConfirmations? = db.runCommittedTransaction<CancelledConfirmations?>(
+        needsPostCommit = { it != null },
+        postCommit = { closed ->
+            if (closed != null) {
+                recordUnsentConfirmationWarning(closed.clientId?.takeIf { it.isNotBlank() }, closed.rows, fallbackConversationId = conversationId)
+            }
+        },
+    ) {
         val dao = db.dao()
         val binding = dao.messagingBinding(conversationId)
-        if (binding?.blocked == true) return@withTransaction null
+        if (binding?.blocked == true) return@runCommittedTransaction null
         val cancelled = mutableListOf<OutboxEntity>()
         for (row in dao.pendingConfirmations(conversationId)) {
             if (row.id in expiredOutboxIds &&
@@ -2588,7 +2626,7 @@ class OperationalMessageProcessor(
                 cancelled += row
             }
         }
-        if (cancelled.isEmpty()) return@withTransaction null
+        if (cancelled.isEmpty()) return@runCommittedTransaction null
         val clientId = binding?.clientId ?: dao.conversation(conversationId)?.clientId ?: ""
         CancelledConfirmations(clientId = clientId, rows = cancelled)
     }
@@ -3170,14 +3208,17 @@ class OperationalMessageProcessor(
     )
 
     private sealed interface DispatchStep {
+        /** O despacho em andamento; nulo quando já acabou. */
+        val state: DispatchState? get() = null
+
         data class Finished(val result: SendResult?) : DispatchStep
         data class NeedsPacing(
-            val state: DispatchState,
+            override val state: DispatchState,
             val index: Int,
             val item: DispatchItem,
         ) : DispatchStep
         data class NeedsDismissedCheck(
-            val state: DispatchState,
+            override val state: DispatchState,
             val index: Int,
             val item: DispatchItem,
             val kind: DismissedCheckKind,
