@@ -204,6 +204,26 @@ class AreaConfirmTest {
     }
 
     @Test
+    fun `o nao tira o nome do bairro e nunca o da rua`() {
+        listOf(
+            "bairro sao jose, rua sao jose 10" to "Rua Sao Jose, 10",
+            "bairro batuque, rua batuque 10" to "Rua Batuque, 10",
+            "bairro rosa, rua rosangela 10" to "Rua Rosangela, 10",
+            "bairro b, rua bahia 10" to "Rua Bahia, 10",
+            "rua batuque 10, bairro batuque" to "Rua Batuque, 10",
+            "bairro batuque, rua d 5" to "Rua D, 5",
+        ).forEach { (answer, street) ->
+            val turn = say("quero uma moto", "centro", answer, "não, é na boa vista")
+            assertEquals("$answer: ${turn.reply}", "$street, Bairro Boa Vista" to 1500L, turn.state.draft.dropoff to turnPrice(turn))
+            val placed = say("quero uma moto", "centro", "mercado", answer, "não, é na boa vista")
+            assertEquals("$answer: ${placed.reply}", "Mercado, $street, Bairro Boa Vista" to 1500L, placed.state.draft.dropoff to turnPrice(placed))
+            val from = say("quero uma moto", answer, "centro", "não", "xaxim")
+            assertEquals("$answer: ${from.reply}", "$street, Bairro Xaxim", from.state.draft.pickup)
+            assertTrue("$answer: ${from.reply}", "Bairro Xaxim, certo?" in from.reply!!)
+        }
+    }
+
+    @Test
     fun `sim adiantado volta a pergunta`() {
         val asked = say("quero uma moto", "centro", "mercado", "batuque").state
         listOf("1", "isso mesmo", "é", "claro", "uhum", "s", "simm", "sim, batuque").forEach {

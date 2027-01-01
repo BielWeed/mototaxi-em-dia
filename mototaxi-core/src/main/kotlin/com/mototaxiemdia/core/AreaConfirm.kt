@@ -62,7 +62,7 @@ private fun openArea(draft: RideDraft, ctx: TalkContext): OpenArea? {
 
 internal fun confirmAreaPrompt(draft: RideDraft, ctx: TalkContext, prefix: String? = null): String {
     val open = openArea(draft, ctx) ?: return prefix.orEmpty()
-    val name = if (open.listed) open.name else RideUnderstanding.address(asWritten(open.address, open.name), emptyList()).text
+    val name = if (open.listed) open.name else RideUnderstanding.address(areaRange(open.address, open.name)?.let(open.address::substring) ?: open.name, emptyList()).text
     val question = "📍 *${if (open.listed || splitWords(name).firstOrNull() == "bairro") name else "Bairro $name"}, certo?*\n1. ✅ Sim\n2. ✏️ Não"
     return listOfNotNull(prefix?.ifBlank { null }, question).joinToString("\n")
 }
@@ -236,11 +236,9 @@ private val LABEL_END = Regex("[\\s,;-]*(?:\\b(?:bairro|no|na)\\s*)*$", RegexOpt
 
 /** O endereço sem o nome do bairro recusado, e só ele: rua, número e complemento ditos junto ficam. Vazio = ele era só o bairro. */
 private fun baseAddress(open: OpenArea, ctx: TalkContext): String {
-    val written = asWritten(open.address, open.name)
-    val at = open.address.lastIndexOf(written)
-    if (at < 0) return open.address
-    val tail = open.address.substring(at + written.length)
-    val base = LABEL_END.replace(open.address.substring(0, at), "") + tail
+    val range = areaRange(open.address, open.name) ?: return open.address
+    val tail = open.address.substring(range.last + 1)
+    val base = (LABEL_END.replace(open.address.substring(0, range.first), "") + tail).trimStart(' ', ',', ';', '-')
     // "Tenho 2 malas": recusado o "Tenho", as "2 Malas" que sobraram também não são o bairro.
     val doubt = doubtfulArea(base, activePlaces(ctx.places), ctx.settings.city)?.takeIf { !it.maybeCity && splitWords(tail).containsAll(splitWords(it.name)) }
     return if (doubt == null) base else denyArea(base, doubt.name)

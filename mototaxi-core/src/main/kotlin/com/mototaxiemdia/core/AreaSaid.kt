@@ -137,6 +137,24 @@ private fun rangeOf(address: String, name: String): IntRange? {
     return spans[start].start until spans[start + words.size - 1].end
 }
 
+/**
+ * Onde está o nome do bairro, em palavras inteiras: o que vem depois de "bairro"; senão o que começa um pedaço do endereço; senão o último.
+ * Em "bairro são josé, rua são josé 10" é o primeiro, e a rua fica.
+ */
+internal fun areaRange(address: String, name: String): IntRange? {
+    val words = splitWords(name).ifEmpty { return null }
+    val spans = wordSpans(address)
+    val plain = spans.map { it.plain }
+    val starts = (0..spans.size - words.size).filter { i -> words.indices.all { plain[i + it] == words[it] } }
+    fun labelled(start: Int): Boolean {
+        val label = (start - 1 downTo 0).firstOrNull { plain[it] !in CONNECTORS } ?: return false
+        return plain[label] in AREA_LABELS || isShortLabel(plain, label)
+    }
+    fun opensPiece(start: Int) = start == 0 || address.substring(spans[start - 1].end, spans[start].start).any { it in ",;" }
+    val start = starts.firstOrNull(::labelled) ?: starts.firstOrNull(::opensPiece) ?: starts.lastOrNull() ?: return null
+    return spans[start].start until spans[start + words.size - 1].end
+}
+
 internal fun asWritten(address: String, name: String): String = rangeOf(address, name)?.let(address::substring) ?: name
 
 /** A pessoa disse que o nome solto não é o bairro: ele fica como referência, e o robô não volta a perguntar por ele. */
