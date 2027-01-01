@@ -62,6 +62,15 @@ private const val THINGS = "(?:encomenda|encomendas|entrega|documento|documentos
 /** "Tem uma encomenda na fazenda do João": é lá que se busca. */
 private val THING_IS_AT = Regex("^.*?\\b(?:tem|ta|esta|deixei|ficou) (?:(?:um|uma|uns|umas|o|a|os|as|meu|minha) )?$THINGS (?:la )?$INTO (.+)$")
 
+/** "…na Boa Vista, entrega no Centro", "…na Boa Vista pra levar pro Centro": daqui em diante é o destino. */
+private val THEN_DELIVER = Regex(
+    "[\\s,;.]+(?:(?:(?:e|é|eh|pra|para|tem que|quero|preciso)\\s+)*(?:levar?|leve|entregar?|entregue|deixar?|deixe|mandar?|mande|trazer|traz|traga)(?:\\s+(?:ela|ele|isso|lá|la))*\\s+(?:pra|para|pro|ate|até|na|no|nas|nos|em|ao|à)|(?:pra|para|pro|ate|até))\\s+(?:(?:o|a)\\s+)?",
+    RegexOption.IGNORE_CASE,
+)
+
+/** "O remédio da minha mãe": de quem é, e não de onde sai. */
+private val SOMEONES = Regex("^(?:minha|meu|mae|pai|dona|seu|vo|tia|tio|filho|filha|esposa|marido)\\b")
+
 /** "Leva um documento da rua B 10 pra Boa Vista". */
 private val THING_FROM_TO = Regex("^(.*?\\b$THINGS) (?:da|do|das|dos) (.+?) ((?:pra|para|pro|ate) .+)$")
 
@@ -91,7 +100,7 @@ private val NOT_A_PLACE = setOf(
     "aguardo", "espera", "pressa", "correria", "chuva", "sol", "duvida", "momento", "celular", "telefone", "zap", "whatsapp", "atraso", "horario", "caminho",
     "moto", "motos", "mototaxi", "carro", "carona", "onibus", "pe", "volta", "ida", "manha", "tarde", "noite", "madrugada", "hoje", "amanha", "novo", "graca", "vez",
     "aqui", "ai", "la", "ca", "mim", "casa", "endereco", "lugar", "local", "mesmo", "mesma", "rua", "portao", "porta", "portaria", "frente", "calcada", "esquina", "garagem",
-    "uma", "um", "duas", "dois",
+    "uma", "um", "duas", "dois", "quarto", "sala", "andar", "bloco", "apartamento", "apto", "recepcao", "primeiro", "segundo", "terceiro",
 )
 private val STARTS_A_PLACE = setOf("casa", "rua", "portao", "porta", "portaria", "frente", "esquina", "lugar", "local")
 private val ARTICLES = setOf("o", "a", "os", "as", "minha", "meu")
@@ -134,8 +143,23 @@ private fun pickupDoubt(state: TalkState, text: String, ctx: TalkContext, askDet
     placeDoubt(state, text, ctx, askDetail)?.let { return it }
     val bare = HOW_TO_PAY.replace(HOW_MANY_BIKES.replace(stripRoundTripClause(stripChangeClause(text)), ""), "").trim(' ', ',')
     if (bare != text.trim(' ', ',')) placeDoubt(state, bare, ctx, askDetail = false)?.let { return it }
-    return bare.split(',', ';', '.').drop(1).firstNotNullOfOrNull { placeDoubt(state, it.trim(), ctx, askDetail = false) }
+    // "Quero mandar um documento, tô na casa da Maria". Se o começo já é um lugar ("hospital, minha mãe tá no quarto 5"), a frase é um endereço só.
+    var from = bare.indexOfAny(charArrayOf(',', ';', '.'))
+    while (from >= 0) {
+        val before = bare.substring(0, from)
+        val end = bare.indexOfAny(charArrayOf(',', ';', '.'), from + 1)
+        val piece = bare.substring(from + 1, if (end < 0) bare.length else end).trim()
+        val goes = saysDropoff(before, ctx)
+        if (goes || state.draft.dropoff.isNotBlank() || NO_PLACE_YET.containsMatchIn(splitWords(before).joinToString(" "))) {
+            placeDoubt(state, piece, ctx, askDetail = false)?.let { return if (goes && it.rest.isBlank()) it.copy(rest = before) else it }
+        }
+        from = end
+    }
+    return null
 }
+
+/** O começo da frase é um pedido, e não um lugar. */
+private val NO_PLACE_YET = Regex("^(?:(?:oi|moco|moca|eu|preciso|quero|queria|tem como|pode|e|ah) )*(?:mandar|manda|levar|leva|leve|enviar|pegar|pega|pegue|buscar|busca|busque|uma moto|moto|encomenda|entrega|uma entrega|uma encomenda|com pressa)\\b")
 
 private fun placeDoubt(state: TalkState, text: String, ctx: TalkContext, askDetail: Boolean): WhichDoubt? {
     val draft = state.draft
@@ -163,7 +187,7 @@ private fun saysDropoff(text: String, ctx: TalkContext): Boolean =
 /** "Para 2 pessoas" não é lugar. */
 private val HOW_MANY = Regex("^(?:\\d+|duas|dois|tres) (?:pessoas?|passageiros?|lugares|motos?)\\b", RegexOption.IGNORE_CASE)
 
-private val LOOSE_WORDS = setOf("agora", "ja", "vou", "vo", "quero", "e", "voltar", "volto", "ir", "hoje", "amanha", "cedo", "logo", "pra", "para", "por", "favor", "pf", "moca", "moco", "antes", "viu", "ok", "aqui")
+private val LOOSE_WORDS = setOf("agora", "ja", "vou", "vo", "quero", "e", "voltar", "volto", "ir", "hoje", "amanha", "cedo", "logo", "pra", "para", "por", "favor", "pf", "moca", "moco", "antes", "viu", "ok", "aqui", "com")
 
 /** "Hospital agora, vou" e "escola e voltar": o fim é da conversa, e não do lugar. */
 private fun withoutLooseEnd(said: String): String {
@@ -208,8 +232,13 @@ private fun otherPickup(text: String): Pair<String, String>? {
     FETCH_ONLY.find(plain)?.takeIf { !GOES_HERSELF.containsMatchIn(it.groupValues[1]) }?.let { m -> return m.raw(2) to m.raw(1) }
     FROM_TO.find(plain)?.let { m -> return m.raw(2) to joinRest(m.raw(1), m.raw(3)) }
     TO_FROM.find(plain)?.let { m -> return m.raw(2) to m.raw(1) }
-    THING_IS_AT.find(plain)?.let { m -> return m.raw(1) to "" }
-    THING_FROM_TO.find(plain)?.let { m -> return m.raw(2) to m.raw(3) }
+    THING_IS_AT.find(plain)?.let { m ->
+        val whole = m.raw(1)
+        val cut = THEN_DELIVER.find(whole) ?: return whole to ""
+        val to = whole.substring(cut.range.last + 1).trim()
+        return whole.substring(0, cut.range.first) to if (splitWords(to).all { it in HERE_AGAIN }) "" else "pra $to"
+    }
+    THING_FROM_TO.find(plain)?.takeIf { SOMEONES.find(it.groupValues[2]) == null }?.let { m -> return m.raw(2) to m.raw(3) }
     return null
 }
 
@@ -371,7 +400,7 @@ private fun saidDropoff(state: TalkState, doubt: WhichDoubt, text: String, ctx: 
     return WhichAction.GO_THERE.takeIf { splitWords(doubt.said).containsAll(splitWords(to.text)) }
 }
 
-private val POLITE = setOf("por", "favor", "pf", "pfv", "obrigado", "obrigada", "oi", "ola", "bom", "boa", "dia", "tarde", "noite", "opcao", "numero", "ta", "esta", "estou", "ela", "ele", "ali", "quero", "moco", "moca")
+private val POLITE = setOf("por", "favor", "pf", "pfv", "obrigado", "obrigada", "oi", "ola", "bom", "boa", "dia", "tarde", "noite", "opcao", "numero", "ta", "esta", "estou", "ela", "ele", "ali", "quero", "moco", "moca", "pode", "ser", "la")
 
 /**
  * Número ou texto de uma das opções. Na busca, só quando toda palavra da resposta é das opções:
@@ -379,6 +408,7 @@ private val POLITE = setOf("por", "favor", "pf", "pfv", "obrigado", "obrigada", 
  */
 private fun listedChoice(state: TalkState, doubt: WhichDoubt, text: String): WhichAction? {
     val options = whichOptions(state)
+    if ('?' in text) return null
     if (doubt.kind == WhichKind.PICKUP) {
         val known = options.flatMap { o -> splitWords(o.label) + o.keywords.flatMap(::splitWords) }.toSet()
         if (splitWords(text).any { it !in known && it !in ANSWER_FILL && it !in POLITE && it.toIntOrNull() == null }) return null

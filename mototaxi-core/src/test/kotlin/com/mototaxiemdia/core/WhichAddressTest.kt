@@ -327,4 +327,27 @@ class WhichAddressTest {
             }
         }
     }
+
+    @Test
+    fun `destino dito antes da virgula nao se perde`() {
+        for (place in listOf("hospital", "vou pro hospital", "rua d 5", "mercado central", "boa vista")) {
+            for (tail in listOf("minha mae ta no quarto 5", "minha mae ta na casa do joao", "to no centro", "minha filha ta na loja da maria", "to saindo do trabalho")) {
+                for (answer in listOf("1", "2", "3")) {
+                    val first = after("$place, $tail").state
+                    val state = if (first.step == TalkStep.ASK_WHICH) after("$place, $tail", answer).state else first
+                    if (state.step == TalkStep.ASK_WHICH) continue
+                    val word = place.substringAfter("pro ").split(' ').first()
+                    assertTrue("$place, $tail / $answer: ${state.draft.dropoff}", word in state.draft.dropoff.lowercase())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `encomenda num lugar e entrega em outro cobra pelos dois`() {
+        for (said in listOf("ta um documento na boa vista, entrega no centro", "tem uma encomenda na boa vista pra levar no centro", "tem uma encomenda na boa vista, leva pro centro", "tem uma encomenda na boa vista pra levar pro centro")) {
+            val draft = after(said, "1", "2").state.draft
+            assertEquals(said, listOf("Boa Vista", "Centro"), listOf(draft.pickup, draft.dropoff))
+        }
+    }
 }
