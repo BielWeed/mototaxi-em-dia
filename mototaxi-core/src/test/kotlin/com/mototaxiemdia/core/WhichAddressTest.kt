@@ -350,4 +350,33 @@ class WhichAddressTest {
             assertEquals(said, listOf("Boa Vista", "Centro"), listOf(draft.pickup, draft.dropoff))
         }
     }
+
+    /** Onde alguém está, ou um recado, nunca apaga o destino já respondido. */
+    @Test
+    fun `destino respondido so muda com ir levar ou pra`() {
+        val fetches = listOf("busca minha mae no hospital", "pega minha filha na escola", "pega um remedio na farmacia", "minha mae ta no hospital", "to no mercado")
+        val tails = listOf(", to no centro", " e eu to no centro", ", ela ta na portaria", ", ela ta na recepcao", ", eu to no trabalho", ", me liga no zap", ", me avisa no celular", ", ta no nome da maria", ", ela fica na entrada")
+        for (fetch in fetches) for (tail in tails) for (answers in listOf(listOf(), listOf("1"), listOf("2"), listOf("1", "1"), listOf("2", "2"), listOf("2", "1"))) {
+            val said = listOf("boa vista", fetch + tail) + answers
+            val turn = after(*said.toTypedArray())
+            val ride = turn.effects.filterIsInstance<TalkEffect.CreateRides>().firstOrNull()
+            if (ride == null && turn.state.draft.pickup.isBlank()) continue
+            val dropoff = ride?.draft?.dropoff ?: turn.state.draft.dropoff
+            if (turn.state.step == TalkStep.ASK_DROPOFF) continue
+            assertEquals("$said", "Boa Vista", dropoff)
+        }
+        assertEquals("Hospital", after("boa vista", "busca minha mae no hospital, ela ta na portaria", "2").state.draft.pickup)
+        assertEquals("Centro", after("boa vista", "busca minha mae no hospital e leva pro centro", "2").state.draft.dropoff)
+    }
+
+    @Test
+    fun `pedido com lugar antes da virgula guarda o lugar`() {
+        for (said in listOf("uma moto rua d 5, minha mae ta na casa do joao", "uma moto no hospital, minha mae ta na maternidade")) {
+            for (answer in listOf("1", "3")) {
+                val first = after(said).state
+                val state = if (first.step == TalkStep.ASK_WHICH) after(said, answer).state else first
+                assertTrue("$said: ${state.draft.dropoff}", (if ("hospital" in said) "hospital" else "rua d") in state.draft.dropoff.lowercase())
+            }
+        }
+    }
 }
