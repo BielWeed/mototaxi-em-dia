@@ -75,6 +75,37 @@ private val MY_HOME = Regex("\\b(?:aqui |la )?(?:em|na|da|de|pra|para)? ?(?:minh
 private val COME_HOME = Regex("\\b(?:passa|passar|passe|vem|vir|me busca|me buscar|me pega|me pegar|saindo) (?:me (?:pegar|buscar) )?(?:aqui )?(?:em|na|de) (?:minha )?casa\\b(?! (?:da|do|de|das|dos|\\d))")
 /** "To de blusa azul": é para o motoqueiro achar a pessoa, e não um lugar. */
 private val WEARING = Regex("\\b(?:to|tou|estou) de (?:blusa|camisa|camiseta|roupa|jaqueta|vestido|bone|moletom)(?: (?:azul|preta|preto|branca|branco|vermelha|vermelho|verde|amarela|amarelo|rosa|cinza|roxa|laranja|marrom))?\\b")
+/** O mesmo dito de outro jeito: "tô de mochila", "tô de cadeira de rodas", "sou a de vestido verde", "moça de boné". */
+private val LOOKS_LIKE = Regex(
+    "\\b(?:(?:to|tou|estou)(?: (?:aqui|esperando|indo|ja))*(?: (?:na|no) (?:porta|frente|calcada|portaria|portao|esquina))?|(?:eu )?sou [oa]|moca|moco|mulher|homem|rapaz) (?:de|com) ([a-z]+(?: [a-z]+){0,3}?)" +
+        "(?: (?:aqui|esperando|na porta|na frente|na calcada|na portaria|no portao|na esquina))*$",
+)
+
+private fun withoutLooks(said: String, ctx: TalkContext): String = LOOKS_LIKE.replace(said) { found ->
+    val looks = found.groupValues[1]
+    val namesPlace = splitWords(looks).any { it in WAYS || it in NAMED_AFTER || it in AS_REFERENCE || it in PLACE_LIKE } ||
+        ctx.places.any { isInside(it.name, looks) } || isSurelyOutside(looks, ctx.places, ctx.settings.city) ||
+        doubtfulArea(looks, ctx.places, ctx.settings.city)?.maybeCity == true
+    if (namesPlace) found.value else " "
+}
+
+private val PLACE_LIKE = setOf("casa", "apartamento", "apto", "predio", "vila", "jardim", "parque", "bairro", "fazenda", "sitio", "chacara", "roca", "rodoviaria", "aeroporto")
+
+/** A mensagem inteira só diz como a pessoa está ou quem vai: fica na observação, e não muda endereço. */
+internal fun isRemark(text: String, ctx: TalkContext): Boolean {
+    val said = splitWords(text).joinToString(" ")
+    return isForWhom(text) || WEARING.replace(withoutLooks(said, ctx), " ").let { it != said && saysNoPlace(it) }
+}
+
+internal fun isForWhom(text: String): Boolean = FOR_WHOM.matches(splitWords(text).joinToString(" "))
+
+/** "Pago no pix", "somos 2", "CEP 38500": resposta que não diz o bairro. Com a palavra "bairro" na frente, é o nome dele. */
+internal fun isNotAnArea(text: String): Boolean {
+    val words = splitWords(text)
+    if ("bairro" in words) return false
+    return "cep" in words || Regex("\\d{5}-?\\d{3}").containsMatchIn(text) || saysNoPlace(COUNTED.replace(words.joinToString(" "), " "))
+}
+
 /** "Tô na rua esperando": é só avisar que já está do lado de fora. */
 private val OUTSIDE_WAITING = Regex("\\b(?:to|tou|estou) na rua(?= (?:aqui|esperando|ja|te|viu|ok)\\b|$)")
 
@@ -94,6 +125,7 @@ private fun placeRuns(message: String, draft: RideDraft, ctx: TalkContext): List
     val rest = RideUnderstanding.placeTalk(guardStreetPara(message, ctx.places), ctx.now, ctx.settings.zoneId)
     return CLAUSE_BREAK.split(rest).flatMap { clause ->
         var said = withoutName(splitWords(clause).joinToString(" "))
+        said = withoutLooks(said, ctx)
         said = WEARING.replace(OUTSIDE_WAITING.replace(AT_HOME.replace(GREETING.replace(said, " "), " "), " "), " ")
         if (draft.pickup.isNotBlank()) said = COME_HOME.replace(said, " ")
         if (draft.pickupFromLast) said = MY_HOME.replace(said, " ")
@@ -284,7 +316,7 @@ private fun heardNow(before: TalkState, text: String, turn: TalkTurn, ctx: TalkC
     if ((before.step == TalkStep.ASK_PICKUP_AREA || before.step == TalkStep.ASK_DROPOFF_AREA) && isYesOrNo(said)) return ""
     // "Tô na porta": já é o endereço dado.
     if (before.draft.pickup.isNotBlank() && pickupDetail(said, ctx)?.let { it.detail.isEmpty() && it.rest.isEmpty() } == true) return ""
-    return if (placeRuns(said, turn.state.draft, ctx).isEmpty()) "" else said
+    return if (placeRuns(said, turn.state.draft, ctx).isEmpty() && !isRemark(said, ctx)) "" else said
 }
 
 /** O pedido com o que esta mensagem acrescentou ao que já foi dito, e com o que a pessoa trocou ou recusou. */

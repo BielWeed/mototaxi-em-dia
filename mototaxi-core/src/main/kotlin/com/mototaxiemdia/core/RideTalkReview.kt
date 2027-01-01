@@ -28,8 +28,8 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
         return advanceOrder(state.copy(draft = state.draft.copy(dropoff = direct), shownPriceCents = null, misses = 0), ctx, checkDropoffArea = true)
     }
     if (isStopOnly(text)) return noteStop(state, text, ctx)
-    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
-    if (!replacesPickup(text, u, state.draft, ctx)) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it, text, ctx) }
+    val u = withoutRemark(RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId), text, ctx)
+    if (!isRemark(text, ctx) && !replacesPickup(text, u, state.draft, ctx)) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it, text, ctx) }
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val corrected = correctedDraft(state.draft, u, extraChange, ctx)
     whenStillOpen(state.copy(editing = true), corrected ?: state.draft, u, ctx)?.let { return it }
@@ -60,7 +60,21 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
     }
 
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = false)?.let { return it }
+    if (isRemark(text, ctx)) return TalkTurn(state = state.copy(misses = 0), reply = reviewPrompt(state.draft, state.shownPriceCents, ctx, prefix = "📝 *Anotei o recado.*"))
     return notUnderstood(state, ctx)
+}
+
+private const val I_AM_WITH = "(?:to|tou|estou)(?: (?:aqui|esperando|indo|ja))* (?:de|com)"
+
+/** Com o resumo na tela, "tô de blusa azul" e "é pra minha mãe" não trocam endereço: só lugar de verdade apaga a rua que a pessoa deu. */
+private fun withoutRemark(u: Understanding, text: String, ctx: TalkContext): Understanding {
+    val city = ctx.settings.city
+    val words = splitWords(text).joinToString(" ")
+    val pickup = u.pickup?.takeIf {
+        !Regex("\\b$I_AM_WITH ${Regex.escape(splitWords(it.text).joinToString(" "))}\\b").containsMatchIn(words) ||
+            RideUnderstanding.isClearPlace(it) || isSurelyOutside(it.text, ctx.places, city) || doubtfulArea(it.text, ctx.places, city)?.maybeCity == true
+    }
+    return u.copy(pickup = pickup, dropoff = u.dropoff?.takeUnless { isForWhom(text) })
 }
 
 /** "Na verdade é pro hospital", com o resumo na tela. `null` = a frase não mudou endereço, hora nem motos. */

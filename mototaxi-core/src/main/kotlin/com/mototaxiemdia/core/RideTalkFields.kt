@@ -264,7 +264,7 @@ private fun handleAreaAnswer(state: TalkState, text: String, ctx: TalkContext, i
     }
 
     // Bairro fora da lista não dá preço, mas vai escrito no endereço: sem ele o motoqueiro não acha a rua.
-    val areaName = matchedPlace?.name ?: if (unknown || '?' in text) "" else writtenArea(text, u, extraAt != null, ctx, placeNames)
+    val areaName = matchedPlace?.name ?: if (unknown || '?' in text || isNotAnArea(areaText)) "" else writtenArea(text, u, extraAt != null, ctx, placeNames)
 
     // Nunca troca o endereço que a pessoa escreveu pelo nome do bairro: apenas anexa.
     val updatedDraft = if (isPickup) {
