@@ -7,6 +7,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.barberflow.app.data.AppDatabase
 import com.barberflow.app.data.BotSettingsEntity
@@ -43,7 +44,10 @@ abstract class OwnerNoticeHarness {
     protected var delivered = 0
     protected var eventSeq = 0
 
-    private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME).build()
+    /** Para o teste que precisa ver os comandos do banco. */
+    protected open fun prepare(builder: RoomDatabase.Builder<AppDatabase>) = Unit
+
+    private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME).also(::prepare).build()
 
     protected fun event(id: String, body: String, time: Long = clock, own: Boolean = false, mediaKind: MediaKind = MediaKind.TEXT) =
         OperationalEvent(
