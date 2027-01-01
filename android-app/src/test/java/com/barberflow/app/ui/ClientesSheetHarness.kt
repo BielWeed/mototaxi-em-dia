@@ -187,8 +187,9 @@ abstract class ClientesSheetHarness : ClientesHarness() {
     // ---- Esperar o que roda fora da tela --------------------------------------------------------------------------
 
     protected fun esperar(mensagem: String, condicao: () -> Boolean) {
-        var tentativas = 0
-        while (!condicao() && tentativas++ < 80) {
+        // Prazo pelo relógio de verdade: no GitHub a gravação em segundo plano já demorou mais que os 2 s das antigas 80 tentativas.
+        val fim = System.nanoTime() + 20_000_000_000L
+        while (!condicao() && System.nanoTime() < fim) {
             Thread.sleep(25)
             settle()
         }

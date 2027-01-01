@@ -190,8 +190,9 @@ class HealthPanelRotationAndSafTest {
     }
 
     private fun awaitShowing(expected: String) {
-        var tries = 0
-        while (texts().none { it == expected } && tries++ < 100) {
+        // Prazo pelo relógio de verdade: máquina lenta do GitHub já passou dos 2 s das antigas 100 tentativas.
+        val deadline = System.nanoTime() + 20_000_000_000L
+        while (texts().none { it == expected } && System.nanoTime() < deadline) {
             Thread.sleep(20)
             settle()
         }
