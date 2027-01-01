@@ -180,7 +180,7 @@ private fun placeDoubt(state: TalkState, text: String, ctx: TalkContext, askDeta
     // "Tem como buscar minha mãe na praça?" é pedido; "tô no mercado?" e "da Boa Vista pro Centro?" são só pergunta.
     if ('?' in text && !ASKS_TO_FETCH.containsMatchIn(splitWords(text).joinToString(" "))) return null
     if (askDetail) houseOnly(text)?.let { return WhichDoubt(WhichKind.DETAIL, it) }
-    val (found, rest) = otherPickup(text) ?: return null
+    val (found, rest) = pickupAndRest(otherPickup(text) ?: return null, draft, ctx)
     // "Na fazenda do João amanhã cedo": a hora já fica anotada à parte, e não faz parte do lugar.
     val said = withoutLooseEnd(RideUnderstanding.withoutWhen(found, ctx.now, ctx.settings.zoneId))
     val first = splitWords(said).firstOrNull { it !in ARTICLES } ?: return null
@@ -191,8 +191,7 @@ private fun placeDoubt(state: TalkState, text: String, ctx: TalkContext, askDeta
     val place = RideUnderstanding.read(said, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
     val hasExtras = place.bikes != null || RideUnderstanding.bikes(said) != null || place.scheduledAt != null || place.whenUnclear || place.changeForCents != null || place.roundTrip
     if (hasExtras || "troco" in splitWords(said)) return null
-    // "Tô na casa da Maria, quero uma moto": o que sobra não diz para onde.
-    return WhichDoubt(WhichKind.PICKUP, listedName(said, ctx) ?: said, if (saysDropoff(rest, ctx) && (draft.dropoff.isBlank() || SAYS_MOVE.containsMatchIn(splitWords(text).joinToString(" ")))) rest else "")
+    return WhichDoubt(WhichKind.PICKUP, listedName(said, ctx) ?: said, rest)
 }
 
 private fun saysDropoff(text: String, ctx: TalkContext): Boolean =
@@ -201,8 +200,32 @@ private fun saysDropoff(text: String, ctx: TalkContext): Boolean =
 /** "Para 2 pessoas" não é lugar. */
 private val HOW_MANY = Regex("^(?:\\d+|duas|dois|tres) (?:pessoas?|passageiros?|lugares|motos?)\\b", RegexOption.IGNORE_CASE)
 
-/** Um destino já respondido só muda se a frase fala em ir, levar ou "pra". */
-private val SAYS_MOVE = Regex("\\b(?:$MOVES|pra|para|pro|ate)\\b")
+/** Um destino já respondido só muda se a frase manda levar, diz "pra" ou diz que a própria pessoa vai. "Ela vai ficar na portaria" não muda nada. */
+private val SAYS_MOVE = Regex("\\b(?:levar?|leve|levando|traz|traga|trazer|deixa|deixe|deixar|deixando|entregar?|entregue|pra|para|pro|ate|vou|vamos|quero ir|preciso ir)\\b")
+
+private val NAMES_PLACE = Regex("\\b(?:na|no|nas|nos|em|rua|av|avenida|bairro)\\b")
+private const val PREP = "(?:na|no|nas|nos|em|ao|pra|para|pro|ate)"
+
+/** Onde alguém espera, e não aonde vai: "vou ficar na rua B", "ela desce no portão", "quando chegar na portaria". */
+private val WAITS_THERE = Regex(
+    "^(?:e )?(?:eu )?(?:vou|vo) (?:estar|ficar|esperar|ta|aguardar)\\b" +
+        "|^(?:(?!$PREP\\b)[a-z0-9]+ )*$PREP (?:(?:$PREP|a|o|la) )*(?:portaria|portao|porta|entrada|saida|recepcao|frente|calcada|garagem|esquina)\\b(?! (?:da|do) (?:rua|av|avenida|casa)\\b)",
+)
+
+/** Separa a busca do destino. O trecho que não é destino volta inteiro para a busca: nada do que a pessoa disse é descartado. */
+private fun pickupAndRest(spoken: OtherPickup, draft: RideDraft, ctx: TalkContext): Pair<String, String> {
+    fun counts(rest: String, link: String): Boolean {
+        val plain = splitWords(link).joinToString(" ")
+        return saysDropoff(rest, ctx) && !WAITS_THERE.containsMatchIn(plain) && (draft.dropoff.isBlank() || SAYS_MOVE.containsMatchIn(plain))
+    }
+    val before = spoken.before.takeIf { counts(it, it) }.orEmpty()
+    if (spoken.to.isBlank()) return spoken.place to before
+    val rest = joinRest(LOOSE_END.replace(spoken.before, ""), spoken.to)
+    if (counts(rest, spoken.link)) return spoken.place to rest
+    // "Quero uma moto" e "para 2 pessoas" não falam de lugar, e já são lidos à parte.
+    val namesPlace = saysDropoff(rest, ctx) || NAMES_PLACE.containsMatchIn(splitWords(spoken.link).joinToString(" "))
+    return (if (namesPlace) spoken.whole else spoken.place) to before
+}
 
 private val LOOSE_WORDS = setOf("traz", "leva", "entrega", "agora", "ja", "vou", "vo", "quero", "e", "voltar", "volto", "ir", "hoje", "amanha", "cedo", "logo", "pra", "para", "por", "favor", "pf", "moca", "moco", "antes", "viu", "ok", "aqui", "com")
 
@@ -226,36 +249,38 @@ private fun hasPlaceAfter(said: String, ctx: TalkContext): Boolean {
         (words.first() in STARTS_A_PLACE || findUniquePlace(said, active) != null || cityHint(said, active, ctx.settings.city) != CityHint.None)
 }
 
+/** [place] = o lugar de busca; [to] = o que vem depois e parece destino, como foi dito em [link]; [whole] = o lugar com tudo o que vem depois; [before] = o começo da frase. */
+private class OtherPickup(val place: String, val to: String = "", val link: String = to, val whole: String = place, val before: String = "")
+
 /** O outro lugar de busca dito na frase, e o que sobra dela para ler depois. */
-private fun otherPickup(text: String): Pair<String, String>? {
+private fun otherPickup(text: String): OtherPickup? {
     val spoken = Spoken(text)
     val plain = spoken.plain
     fun MatchResult.raw(group: Int): String = groups[group]?.let { spoken.raw(it.range) }.orEmpty()
+    fun MatchResult.from(group: Int): String = groups[group]?.let { spoken.raw(it.range.first..plain.lastIndex) }.orEmpty()
 
-    I_AM_AT.find(plain)?.let { m ->
+    (I_AM_AT.find(plain) ?: THEY_ARE_AT.find(plain) ?: I_AM_LEAVING.find(plain))?.let { m ->
         val whole = m.raw(1)
-        val cut = THEN_GO.find(whole) ?: return whole to ""
-        return whole.substring(0, cut.range.first) to whole.substring(cut.range.last + 1)
-    }
-    (THEY_ARE_AT.find(plain) ?: I_AM_LEAVING.find(plain))?.let { m ->
-        val whole = m.raw(1)
-        val cut = THEN_GO.find(whole) ?: return whole to ""
-        return whole.substring(0, cut.range.first) to whole.substring(cut.range.last + 1)
+        val cut = THEN_GO.find(whole) ?: return OtherPickup(whole)
+        return OtherPickup(whole.substring(0, cut.range.first), to = whole.substring(cut.range.last + 1), whole = whole)
     }
     FETCH_AND_TAKE.find(plain)?.takeIf { !GOES_HERSELF.containsMatchIn(it.groupValues[1]) }?.let { m ->
         val to = m.raw(3)
-        return m.raw(2) to if (splitWords(to).all { it in HERE_AGAIN }) "" else joinRest(LOOSE_END.replace(m.raw(1), ""), "pra $to")
+        if (splitWords(to).all { it in HERE_AGAIN }) return OtherPickup(m.raw(2))
+        val whole = m.from(2)
+        return OtherPickup(m.raw(2), to = "pra $to", link = whole.substring(m.raw(2).length), whole = whole, before = m.raw(1))
     }
-    FETCH_ONLY.find(plain)?.takeIf { !GOES_HERSELF.containsMatchIn(it.groupValues[1]) }?.let { m -> return m.raw(2) to m.raw(1) }
-    FROM_TO.find(plain)?.let { m -> return m.raw(2) to joinRest(m.raw(1), m.raw(3)) }
-    TO_FROM.find(plain)?.let { m -> return m.raw(2) to m.raw(1) }
+    FETCH_ONLY.find(plain)?.takeIf { !GOES_HERSELF.containsMatchIn(it.groupValues[1]) }?.let { m -> return OtherPickup(m.raw(2), before = m.raw(1)) }
+    FROM_TO.find(plain)?.let { m -> return OtherPickup(m.raw(2), to = m.raw(3), whole = m.from(2), before = m.raw(1)) }
+    TO_FROM.find(plain)?.let { m -> return OtherPickup(m.raw(2), before = m.raw(1)) }
     THING_IS_AT.find(plain)?.let { m ->
         val whole = m.raw(1)
-        val cut = THEN_DELIVER.find(whole) ?: return whole to ""
+        val cut = THEN_DELIVER.find(whole) ?: return OtherPickup(whole)
         val to = whole.substring(cut.range.last + 1).trim()
-        return whole.substring(0, cut.range.first) to if (splitWords(to).all { it in HERE_AGAIN }) "" else "pra $to"
+        val place = whole.substring(0, cut.range.first)
+        return if (splitWords(to).all { it in HERE_AGAIN }) OtherPickup(place) else OtherPickup(place, to = "pra $to", link = whole.substring(cut.range.first), whole = whole)
     }
-    THING_FROM_TO.find(plain)?.takeIf { SOMEONES.find(it.groupValues[2]) == null }?.let { m -> return m.raw(2) to m.raw(3) }
+    THING_FROM_TO.find(plain)?.takeIf { SOMEONES.find(it.groupValues[2]) == null }?.let { m -> return OtherPickup(m.raw(2), to = m.raw(3), whole = m.from(2)) }
     return null
 }
 

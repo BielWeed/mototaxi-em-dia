@@ -412,4 +412,29 @@ class WhichAddressTest {
         }
         assertNull(Prices.quoteAddresses("Santa Rita", "santa-rita", "Hospital, Minha Mae Ta no Centro", "centro", 0L, places, ctx.settings))
     }
+
+    /** "Ela vai ficar na portaria" é onde ela espera: o destino já respondido fica, e o recado vai junto com a busca. */
+    @Test
+    fun `onde alguem espera nao vira destino`() {
+        val home = "Rua E, 20, Boa Vista"
+        for (wait in listOf(
+            "ela vai ficar na portaria", "ela desce no portao", "quando chegar na portaria me liga", "vou ficar na portaria", "ela vai ficar na calcada", "entra e vai na recepcao",
+            "chegar na portaria e perguntar por ela", "ela vai pra portaria", "ela vai ficar na rua b 10", "ela vai ficar na lanchonete da frente", "ela quer ir no centro",
+        )) {
+            for ((answer, kept) in listOf("1" to false, "2" to true)) {
+                val draft = after("rua e 20, boa vista", "busca minha mae no hospital, $wait", answer).state.draft
+                assertEquals("$wait $answer", home.lowercase(), draft.dropoff.lowercase())
+                if (kept) assertTrue("$wait: ${draft.pickup}", splitWords(draft.pickup).containsAll(splitWords(wait).takeLast(2)))
+            }
+        }
+        for (said in listOf("to no centro, vou estar na rua b 10", "to no centro, vou ficar na rua b 10", "to no centro, vou esperar na rua b 10")) {
+            for (before in listOf(emptyArray(), arrayOf("boa vista"))) {
+                assertTrue(said, splitWords(after(*before, said, "2").state.draft.pickup).containsAll(listOf("centro", "rua", "b", "10")))
+            }
+        }
+        // Mandar levar, ou "pra", continua trocando o destino.
+        for (go in listOf("e leva no centro", "leva ela pro centro", "e deixa no centro")) {
+            assertEquals(go, "Centro", after("boa vista", "busca minha mae no hospital $go", "2").state.draft.dropoff)
+        }
+    }
 }

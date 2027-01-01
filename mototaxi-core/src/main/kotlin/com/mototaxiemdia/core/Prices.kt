@@ -38,13 +38,14 @@ object Prices {
         }
         val spans = found.filter { one -> found.none { it !== one && it.first <= one.first && it.second >= one.second && it.second - it.first > one.second - one.first } }.sortedBy { it.first }
         return spans.zipWithNext().any { (one, next) ->
-            one.third != next.third && one.second < next.first && words.subList(one.second, next.first).any { it.length > 1 && it !in SAME_ADDRESS && it.none(Char::isDigit) }
+            one.third != next.third && one.second < next.first && words.subList(one.second, next.first).any { (it.length > 1 || it == "e") && it !in SAME_ADDRESS && it.none(Char::isDigit) }
         }
     }
 
     private val SAME_ADDRESS = setOf(
         "na", "no", "em", "da", "do", "de", "ao", "bairro", "vila", "rua", "av", "avenida", "travessa", "praca", "casa", "numero", "num",
-        "perto", "lado", "frente", "depois", "antes", "atras", "esquina", "proximo", "junto", "colado", "encostado", "vizinho", "entre", "com",
+        "perto", "lado", "frente", "depois", "antes", "atras", "esquina", "proximo", "junto", "colado", "encostado", "vizinho", "entre", "com", "pertinho", "referencia", "ponto", "quadra", "quadras", "fundos", "ap", "apto", "apartamento", "bloco", "sobrado",
+        "portao", "portaria", "entrada", "quarto", "sala", "loja", "andar", "sn", "municipal",
     )
 
     /** Preço entre dois endereços escritos; null = a atendente combina (ver [pricedPlace]). */
