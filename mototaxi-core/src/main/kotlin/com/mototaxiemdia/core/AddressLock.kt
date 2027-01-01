@@ -86,6 +86,10 @@ private fun isClearSwap(new: String, placeId: String, said: String, verb: Regex,
     return verb.containsMatchIn(before) && (splitWords(new).first() !in NOT_AN_ADDRESS || activePlaces(ctx.places).any { isInside(it.name, new) })
 }
 
+/** "Vou pra", "me busca na", "tô no": a frase diz com um verbo de onde ou para onde. */
+internal fun saysWhereTo(said: String): Boolean = plain(said).let { text -> text.indices.any { it > 0 && text[it - 1] == ' ' && text.substring(0, it).let { start -> SAYS_WHERE.containsMatchIn(start) } } }
+private val SAYS_WHERE = Regex("(?:${FETCH_FROM.pattern})|(?:${GO_TO.pattern})|(?:^(?:eu )?(?:to|tou|estou)(?: (?:aqui|agora|ja))* (?:no|na|em) $)|(?:\\b(?:muda|mudar|mude|troca|trocar|troque) .*(?:pra|pro|para) $)")
+
 private fun aboutPickup(new: String, said: String): Boolean = textBefore(new, said)?.let { ABOUT_PICKUP.containsMatchIn(it) } == true
 
 /** Devolve o turno como veio, ou com o endereço antigo de volta quando a mensagem o trocou sem pedir. */

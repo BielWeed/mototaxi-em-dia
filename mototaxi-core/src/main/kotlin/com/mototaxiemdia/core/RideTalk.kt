@@ -101,6 +101,7 @@ class RideTalk {
             }
         }
         return when (step) {
+            TalkStep.CONFIRM_AREA -> saysYesToArea(state.draft, text, ctx)
             TalkStep.REVIEW -> matchOption(text, reviewOptions(state.draft, state.shownPriceCents)) != null
             TalkStep.CANCEL_CONFIRM -> matchOption(text, cancelConfirmOptions(scheduled = false)) != null ||
                 matchOption(text, cancelChoiceOptions(ctx)) != null

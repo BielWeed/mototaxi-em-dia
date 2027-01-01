@@ -369,9 +369,10 @@ private fun handleDoubtfulArea(state: TalkState, text: String, asked: String, do
         state.copy(draft = if (isPickup) state.draft.copy(pickup = address) else state.draft.copy(dropoff = address), misses = 0)
 
     // O sim a esta pergunta já confirma o bairro: "Bairro X, certo?" não vem depois.
-    fun confirmed(): TalkState {
+    // Só repetir o nome ("é socorro") não é o sim: aí ela vem.
+    fun confirmed(onlyRepeated: Boolean): TalkState {
         val address = confirmArea(asked, doubt.name)
-        return withAddress(address).let { it.copy(draft = it.draft.withConfirmedArea(areaSaidIn(address, ctx.settings.city) ?: doubt.name)) }
+        return withAddress(address).let { if (onlyRepeated) it else it.copy(draft = it.draft.withConfirmedArea(areaSaidIn(address, ctx.settings.city) ?: doubt.name)) }
     }
 
     val number = parseMenuNumber(text)
@@ -387,10 +388,10 @@ private fun handleDoubtfulArea(state: TalkState, text: String, asked: String, do
 
     return when {
         '?' in text -> handleAreaAnswer(state, text, ctx, isPickup, doubt)
-        yes && NOT_A_CITY.containsMatchIn(plain) -> advanceOrder(confirmed(), ctx, checkDropoffArea = checkDropoff)
+        yes && NOT_A_CITY.containsMatchIn(plain) -> advanceOrder(confirmed(onlyRepeated = false), ctx, checkDropoffArea = checkDropoff)
         doubt.maybeCity && (number == 2 || otherCity || onlyNo) -> advanceOrder(state.copy(misses = 0), ctx, checkDropoffArea = checkDropoff)
         number == 2 || onlyNo -> withAddress(denyArea(asked, doubt.name)).let { TalkTurn(state = it, reply = askAreaPrompt(asked)) }
-        yes && !otherCity -> advanceOrder(confirmed(), ctx, checkDropoffArea = checkDropoff)
+        yes && !otherCity -> advanceOrder(confirmed(onlyRepeated = repeated && words.first() != "sim"), ctx, checkDropoffArea = checkDropoff)
         // "não, é vila nova": já corrige na mesma mensagem.
         saidNo -> {
             val rest = text.substring(wordSpans(text).first { it.plain in DOUBT_NO }.end).trimStart(' ', ',', '.', ';', '!', '-').replace(AREA_IS, "")

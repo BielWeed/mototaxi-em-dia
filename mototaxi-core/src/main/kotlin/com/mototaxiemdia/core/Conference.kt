@@ -379,10 +379,9 @@ private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, a
     val remembered = remember(previous, turn, asTyped(said, typed))
     val marks = heldMarks(answered.state.draft, turn.state.draft, remembered.said.lines().lastIndex)
     val state = turn.state.copy(draft = remembered.copy(released = (listOf(remembered.released) + marks).filter { it.isNotEmpty() }.joinToString("\n")))
-    // O "não" ao bairro tira só o bairro: não é troca de endereço.
-    val changed = if (before.step == TalkStep.CONFIRM_AREA) null else listOfNotNull(
-        newAddress("📍 *Busca", previous.draft.pickup, state.draft.pickup),
-        newAddress("🏁 *Destino", previous.draft.dropoff, state.draft.dropoff),
+    val changed = listOfNotNull(
+        newAddress("📍 *Busca", previous, previous.draft.pickup, state.draft.pickup),
+        newAddress("🏁 *Destino", previous, previous.draft.dropoff, state.draft.dropoff),
     ).joinToString("\n").ifEmpty { null }
     val price = state.shownPriceCents
     if (state.step != TalkStep.REVIEW || price == null || conferencePasses(state.draft, ctx)) {
@@ -401,7 +400,9 @@ internal fun withoutPrice(turn: TalkTurn, ctx: TalkContext): TalkTurn {
 }
 
 /** Endereço já respondido que passou a ser outro (completar com o bairro não é trocar). */
-private fun newAddress(label: String, old: String, new: String): String? {
+private fun newAddress(label: String, before: TalkState, old: String, new: String): String? {
+    // O "não" a "Bairro X, certo?" tira só o bairro: a rua continua a mesma, e não é troca de endereço.
+    if (before.step == TalkStep.CONFIRM_AREA && old.substringBefore(',') == new.substringBefore(',')) return null
     if (old.isBlank() || new.isBlank() || splitWords(new).containsAll(splitWords(old))) return null
     return "$label agora: $new. Antes era: $old.*"
 }

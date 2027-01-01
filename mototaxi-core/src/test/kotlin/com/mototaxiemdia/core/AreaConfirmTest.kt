@@ -31,7 +31,7 @@ class AreaConfirmTest {
         val asked = say("quero uma moto", "centro", "mercado bom dia", "batuque")
         assertTrue(asked.reply, "Bairro Batuque, certo?" in asked.reply!!)
         assertEquals(null, turnPrice(asked))
-        listOf("1", "sim", "ok", "isso", "é", "sim, batuque", "é batuque mesmo").forEach {
+        listOf("1", "sim", "ok", "isso", "é", "sim, batuque", "claro que sim", "blz").forEach {
             val yes = say("quero uma moto", "centro", "mercado bom dia", "batuque", it)
             assertEquals("$it: ${yes.reply}", TalkStep.REVIEW, yes.state.step)
             assertEquals("$it: ${yes.reply}", 900L, turnPrice(yes))
@@ -121,6 +121,68 @@ class AreaConfirmTest {
         val mother = arrayOf("quero uma moto", "centro", "rua d 5, bairro batuque", "não, minha mãe mora na boa vista")
         assertEquals(null, turnPrice(say(*mother)))
         assertEquals(null, turnPrice(say(*mother, "acho que sim")))
+    }
+
+    @Test
+    fun `insistir no recado nao e um sim`() {
+        mapOf(
+            "tenho duas malas" to listOf("é que tenho duas malas", "tenho duas malas mesmo", "que isso", "isso é o que", "certo só que", "por isso"),
+            "todo mundo conhece" to listOf("é que todo mundo conhece", "claro que todo mundo conhece"),
+            "é longe" to listOf("é longe"), "cachorro pequeno" to listOf("é cachorro pequeno"),
+        ).forEach { (note, answers) ->
+            answers.forEach {
+                val turn = say("quero uma moto", "centro", "mercado", note, it)
+                assertEquals("$note | $it: ${turn.reply}", null, turnPrice(turn))
+                assertTrue("$note | $it: ${turn.reply}", "R$" !in say("quanto fica pro centro?", note, it).reply!!)
+            }
+        }
+        assertTrue("R$" !in say("quanto fica pro centro?", "batuque", "que isso").reply!!)
+        // "Socorroo é bairro daqui?" também não se responde repetindo o nome.
+        val repeated = say("quero uma moto", "centro", "rua d 5", "socorroo", "é socorroo")
+        assertEquals(repeated.reply, null, turnPrice(repeated))
+        assertEquals(900L, turnPrice(say("quero uma moto", "centro", "rua d 5", "socorroo", "sim")))
+    }
+
+    @Test
+    fun `recado curto durante a pergunta nao apaga o bairro certo`() {
+        listOf("blusa azul", "cachorro pequeno", "capacete infantil", "de saia preta", "quanto tempo", "todo mundo conhece", "maria", "mariana",
+            "leva um pacote grande", "não sei o nome", "não bate palma não", "não atendeu minha ligação").forEach { note ->
+            val order = arrayOf("quero uma moto", "rua goias 120, vila nova", "boa vista", note)
+            listOf(arrayOf("não"), arrayOf("acho que sim"), arrayOf("tenho 2 malas")).forEach { next ->
+                val turn = generateSequence(say(*order, *next)) { talk.handle(it.state, TalkInput("não"), ctx) }.take(4).let { all ->
+                    all.firstOrNull { it.state.step == TalkStep.REVIEW } ?: all.last()
+                }
+                val all = turn.state.draft.pickup + " " + originalMessageNote(turn.state.draft)
+                assertTrue("$note | ${next.toList()}: $all", "vila nova" in all.lowercase())
+                assertEquals("$note | ${next.toList()}: ${turn.reply}", null, turnPrice(turn))
+            }
+        }
+    }
+
+    @Test
+    fun `sim adiantado volta a pergunta`() {
+        val asked = say("quero uma moto", "centro", "mercado", "batuque").state
+        listOf("1", "isso mesmo", "é", "claro", "uhum", "s", "simm", "sim, batuque").forEach {
+            val turn = talk.handle(asked, TalkInput(it), ctx.copy(screenDelivered = false))
+            assertEquals("$it: ${turn.reply}", TalkStep.CONFIRM_AREA, turn.state.step)
+        }
+    }
+
+    @Test
+    fun `troca clara de endereco durante a pergunta vale e e avisada`() {
+        val asked = arrayOf("quero uma moto", "rua goias 120, vila nova", "boa vista")
+        val go = say(*asked, "vou pra rodoviaria")
+        assertEquals(go.reply, "Rodoviária", go.state.draft.dropoff)
+        assertTrue(go.reply, "Destino agora: Rodoviária" in go.reply!!)
+        assertEquals(1000L, turnPrice(say(*asked, "vou pra rodoviaria", "sim")))
+        val from = say(*asked, "me busca na rua b 10, santa rita")
+        assertEquals(from.reply, "Rua B, 10, Santa Rita" to 1500L, from.state.draft.pickup to turnPrice(from))
+        val detail = say(*asked, "to na casa 2")
+        assertTrue(detail.state.draft.pickup, "casa 2" in detail.state.draft.pickup && "Vila Nova" in detail.state.draft.pickup)
+        listOf("to de blusa azul", "to na porta de blusa azul", "to com minha mae na upa").forEach {
+            val turn = say(*asked, it)
+            assertEquals("$it: ${turn.reply}", "Rua Goias, 120, Vila Nova" to "Boa Vista", turn.state.draft.pickup to turn.state.draft.dropoff)
+        }
     }
 
     @Test

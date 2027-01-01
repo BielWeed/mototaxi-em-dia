@@ -15,6 +15,9 @@ private const val TO_CHECK = "0|#conferir:"
 private const val BEFORE = "0|#antes:"
 /** Cada lado tem uma segunda chance, e só uma. */
 private const val ASKED_AGAIN = "0|#denovo:"
+/** "<endereço novo> <= <endereço de antes>": outro nome dito sem um "não" não apaga o bairro que já estava escrito. */
+private const val INSTEAD_OF = "0|#era:"
+private const val WAS = " <= "
 private const val PRICE_ONLY = "0|#preco"
 
 private fun RideDraft.marks(): List<String> = released.lines().filter { it.isNotEmpty() }
@@ -64,7 +67,8 @@ internal fun confirmAreaPrompt(draft: RideDraft, ctx: TalkContext, prefix: Strin
 }
 
 /** Nenhum valor sai daqui com um bairro sem confirmar: a pergunta entra no lugar do resumo ou da tabela de preço. */
-internal fun askToConfirmArea(before: TalkState, turn: TalkTurn, ctx: TalkContext): TalkTurn {
+internal fun askToConfirmArea(before: TalkState, answered: TalkTurn, ctx: TalkContext): TalkTurn {
+    val turn = withoutUnconfirmedName(answered, ctx)
     val priceOnly = turn.state.step == TalkStep.PRICE_SHOWN
     val inPrice = priceOnly || turn.state.step == TalkStep.PRICE_ASK
     // A pergunta de preço recomeça do zero a cada mensagem: o que já foi confirmado vem junto.
@@ -80,12 +84,24 @@ internal fun askToConfirmArea(before: TalkState, turn: TalkTurn, ctx: TalkContex
     )
 }
 
+/** O resumo saiu sem valor e sem a pergunta: o nome novo, que ninguém confirmou, dá lugar ao bairro que já estava escrito. */
+private fun withoutUnconfirmedName(turn: TalkTurn, ctx: TalkContext): TalkTurn {
+    if (turn.state.step != TalkStep.REVIEW || turn.state.shownPriceCents != null) return turn
+    val restored = listOf(true, false).fold(turn.state.draft) { draft, isPickup ->
+        val address = draft.side(isPickup)
+        val before = draft.marks().firstOrNull { address.isNotBlank() && it.startsWith(INSTEAD_OF + showStreetPara(address) + WAS) }?.substringAfter(WAS)
+        if (before == null) draft else draft.withSide(isPickup, guardStreetPara(before)).withMark(heldMark(isPickup, draft.said.lines().lastIndex, before))
+    }
+    if (restored == turn.state.draft) return turn
+    return turn.copy(state = turn.state.copy(draft = restored), reply = reviewPrompt(restored, null, ctx))
+}
+
 private val SCREEN_START = listOf("📋", "💰")
 
-private val YES = setOf("sim", "s", "ss", "isso", "issu", "exato", "exatamente", "claro", "correto", "certo", "aham", "uhum", "positivo", "mesmo", "msm", "certeza", "certinho", "confirmado", "confirmo")
+private val YES = setOf("sim", "s", "ss", "isso", "issu", "exato", "exatamente", "claro", "correto", "certo", "aham", "uhum", "positivo", "mesmo", "msm", "blz", "beleza", "certeza", "certinho", "confirmado", "confirmo")
 private val YES_FILL = setOf(
-    "e", "eh", "o", "ai", "la", "aqui", "esse", "este", "nesse", "desse", "com", "que", "ok", "blz", "beleza", "ta", "esta", "moca", "moco", "senhor", "senhora", "uai", "so",
-    "obrigado", "obrigada", "obg", "por", "favor", "pfv", "pf", "bairro", "no", "na", "pode", "mandar", "vir", "vim",
+    "e", "eh", "o", "ai", "la", "aqui", "esse", "este", "nesse", "desse", "com", "ok", "ta", "esta", "moca", "moco", "senhor", "senhora", "uai",
+    "obrigado", "obrigada", "obg", "pfv", "pf", "bairro", "no", "na", "pode", "mandar", "vir", "vim",
 )
 /** "Simm", "siiim". */
 private val LONG_YES = Regex("s+i+m+")
@@ -93,18 +109,28 @@ private val NO = setOf("nao", "n", "nn", "num", "nun", "errado", "errou", "negat
 private val WRONG = setOf("errado", "errada", "errou")
 private val NO_FILL = setOf("e", "eh", "esse", "este", "o", "bairro", "isso", "ta", "esta", "nesse", "certo", "moca", "moco")
 
-/** Só o sim claro: "acho que sim", "sim?" e o nome repetido sem um sim não contam. */
+private val ONLY_YES = setOf("sim", "s", "ss")
+private val POLITE_YES = Regex("\\bpor favor\\b|(?<=\\bclaro )que(?= sim\\b)")
+
+/**
+ * Só o sim claro: "acho que sim", "sim?" e "é que tenho duas malas" não contam. Repetir o que estava na pergunta não confirma nada;
+ * com o nome junto, só vale o "sim" dito antes dele ("sim, batuque").
+ */
 private fun saysYes(text: String, name: String): Boolean {
+    val plain = POLITE_YES.replace(splitWords(text).joinToString(" "), " ")
     if ('?' in text) return false
     if (parseMenuNumber(text) == 1 || isClearYes(text)) return true
-    val words = splitWords(text).map { if (LONG_YES.matches(it)) "sim" else it }
+    val words = splitWords(plain).map { if (LONG_YES.matches(it)) "sim" else it }
     if (words == listOf("e") || words == listOf("eh")) return true
     val area = splitWords(name)
     val at = (0..words.size - area.size).firstOrNull { words.subList(it, it + area.size) == area }
     val rest = if (at == null) words else words.take(at) + words.drop(at + area.size)
-    val affirms = rest.any { it in YES } || (at != null && at > 0 && rest.firstOrNull() in setOf("e", "eh"))
+    val affirms = if (at == null) rest.any { it in YES } else words.take(at).any { it in ONLY_YES }
     return affirms && rest.all { it in YES || it in YES_FILL }
 }
+
+/** A resposta é o sim da pergunta que está na tela? */
+internal fun saysYesToArea(draft: RideDraft, text: String, ctx: TalkContext): Boolean = openArea(draft, ctx)?.let { saysYes(text, it.name) } == true
 
 private val LEADING_NO = Regex("^\\s*(?:n[ãa]o|n|nn|num|nun|errado|errou|negativo)\\b[\\s,.;!-]*", RegexOption.IGNORE_CASE)
 private val AREA_IS = Regex("^(?:o\\s+bairro\\s+)?(?:(?:é|e|eh|fica|aqui)\\s+)?(?:(?:no|na|o|a)\\s+)?(?:bairro\\s+)?", RegexOption.IGNORE_CASE)
@@ -123,8 +149,9 @@ private fun otherArea(text: String, saidNo: Boolean): String {
 internal fun handleConfirmArea(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
     val open = openArea(state.draft, ctx) ?: return resume(state, ctx)
-    if (saysYes(text, open.name)) return resume(state.copy(draft = state.draft.withConfirmedArea(open.name)), ctx)
+    if (saysYes(text, open.name)) return resume(state.copy(draft = state.draft.withConfirmedArea(open.name).withoutMarks(INSTEAD_OF)), ctx)
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
+    clearChange(state, text, ctx)?.let { return it }
     handleOtherWish(state, text, RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId), ctx)?.let { return it }
 
     val words = splitWords(text)
@@ -138,8 +165,33 @@ internal fun handleConfirmArea(state: TalkState, text: String, ctx: TalkContext)
     // "Não, minha mãe mora na Boa Vista": o nome veio no meio de outra conversa, e também precisa do sim.
     val alone = place == null || words.none { it !in splitWords(other) && it !in NO && it !in NO_FILL && it !in PLACE_FILL && it !in YES }
     val asked = if (alone) state else state.copy(draft = state.draft.withMark(TO_CHECK + key(place!!.name)))
-    if (place != null || (firstTime && '?' !in text && looksLikeName(other) && isAreaOrCity(other, ctx))) return answerAgain(asked, open, other, ctx)
-    return giveUp(state, open, text, ctx, wrongArea = saidNo)
+    val named = firstTime && '?' !in text && looksLikeName(other) && isAreaOrCity(other, ctx)
+    if (place != null) return answerAgain(asked, open, other, ctx)
+    // O bairro de antes só sai com o sim ao nome novo ("não bate palma" começa com "não" e não o recusa). Sem o "não", nome que também é de cidade nem entra.
+    if (named && (saidNo || doubtfulArea(other, activePlaces(ctx.places), ctx.settings.city) == null && !isSurelyOutside(other, activePlaces(ctx.places), ctx.settings.city))) {
+        val turn = answerAgain(state, open, other, ctx)
+        return turn.copy(state = turn.state.copy(draft = turn.state.draft.insteadOf(open)))
+    }
+    return giveUp(state, open, text, ctx, wrongArea = false)
+}
+
+private fun RideDraft.side(isPickup: Boolean) = if (isPickup) pickup else dropoff
+
+private fun RideDraft.insteadOf(open: OpenArea) =
+    withoutMarks(INSTEAD_OF).withMark(INSTEAD_OF + showStreetPara(side(open.isPickup)) + WAS + showStreetPara(open.address))
+
+/** O endereço que estava escrito antes do nome que a pessoa acabou de não confirmar. */
+private fun addressBefore(draft: RideDraft, open: OpenArea): String? =
+    draft.marks().firstOrNull { it.startsWith(INSTEAD_OF + showStreetPara(open.address) + WAS) }?.substringAfter(WAS)?.let { guardStreetPara(it) }
+
+/** "Vou pra Rodoviária", "me busca na Rua B", "tô na casa 2": vale como valeria com o resumo na tela, com a mesma trava. */
+private fun clearChange(state: TalkState, text: String, ctx: TalkContext): TalkTurn? {
+    if (isPriceOnly(state.draft) || '?' in text || splitWords(text).firstOrNull() in NO || !saysWhereTo(text)) return null
+    val review = state.copy(step = TalkStep.REVIEW, misses = 0)
+    val turn = lockAddresses(review, text, handleReview(review, text, ctx), ctx)
+    val draft = turn.state.draft
+    val changed = draft.pickup != state.draft.pickup || draft.dropoff != state.draft.dropoff
+    return turn.takeIf { changed && it.understood && it.state.which == null }
 }
 
 /** Um nome curto, e não uma frase. Não precisa acertar: se for outro recado, a pergunta volta e continua sem valor. */
@@ -226,7 +278,7 @@ private fun noPriceForThis() = TalkTurn(
 /** Sem o sim: o pedido segue sem valor, a mensagem vai junto e o robô não pergunta mais. */
 private fun giveUp(state: TalkState, open: OpenArea, text: String, ctx: TalkContext, wrongArea: Boolean): TalkTurn {
     if (isPriceOnly(state.draft)) return noPriceForThis()
-    val base = if (wrongArea) baseAddress(state.draft, open).ifBlank { open.address } else open.address
+    val base = addressBefore(state.draft, open) ?: if (wrongArea) baseAddress(state.draft, open).ifBlank { open.address } else open.address
     val draft = withSaidExtras(state.draft.withSide(open.isPickup, base), text, ctx)
     val earlier = if (draft.said.isBlank()) 0 else draft.said.lines().size
     val message = if (isSavedAnswer(text)) earlier else (earlier - 1).coerceAtLeast(0)
