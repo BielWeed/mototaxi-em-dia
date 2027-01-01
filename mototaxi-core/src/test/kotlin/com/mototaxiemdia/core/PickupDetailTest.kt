@@ -128,6 +128,14 @@ class PickupDetailTest {
     }
 
     @Test
+    fun `outra busca depois do detalhe nao some`() {
+        for (rest in listOf("quero ir da fazenda do joao pra boa vista", "quero ir de araguari pra boa vista", "preciso ir da rua b 10 pra boa vista", "quero uma encomenda da rua b 10 pra boa vista")) {
+            assertEquals(rest, null, last("quero uma moto", "rua c 30, santa rita", "to no mercado, $rest").state.shownPriceCents)
+        }
+        assertEquals("Rua C, 30, Santa Rita", last("quero uma moto", "rua c 30, santa rita", "rua d 5", "fico na esquina da padaria").state.draft.pickup)
+    }
+
+    @Test
     fun `referencia do destino nao vai para a busca e quem repete nao fica preso no bairro`() {
         val state = last("quero uma moto", "rua c 30, santa rita", "rua d 5", "ta perto da escola").state
         assertEquals("Rua C, 30, Santa Rita", state.draft.pickup)

@@ -63,12 +63,12 @@ private const val SOMEONE = "(?: d[oa](?: seu| dona)? (?:ze|joao|jose|carlos|ant
 private const val NEAR_PLACE = "(?:mercado|supermercado|mercadinho|mercearia|igreja|posto|posto de gasolina|padaria|bar|lanchonete|restaurante|farmacia|drogaria|praca|" +
     "escola|creche|ponto|ponto de onibus|loja|salao|barbearia|acougue|oficina|banco|loterica|academia|sorveteria)$SOMEONE"
 private const val BESIDE = "(?:(?:na|no|em) )?(?:frente|esquina|porta|lado|perto|atras|calcada)"
-private const val I_AM = "(?:(?:eu|ja|oi|ah|e|moco|moca) )*(?:to|tou|estou|fico|estarei|vou estar|espero)(?: (?:esperando|aqui|ja|agora|bem))*"
+private const val I_AM = "(?:(?:eu|ja|oi|ah|e|moco|moca) )*(?:to|tou|estou|estarei|vou estar|espero)(?: (?:esperando|aqui|ja|agora|bem))*"
 private const val DETAIL_END = "(?: (?:aqui|esperando|ja|viu|ok|agora|por favor|te esperando))*"
 private val WAITING_IN_STREET = Regex("^$I_AM na rua(?: (?:aqui|esperando|ja|de casa|te esperando))*$")
 private val WHERE_I_AM = Regex("^$I_AM (?:(?:em|na|no) (?:$HOUSE|$NEAR_PLACE)|(?:ao lado|do lado|$BESIDE) d[aoe] (?:$NEAR_PLACE))$DETAIL_END$")
 private val JUST_HOUSE_PART = Regex("^(?:(?:$I_AM|e|eh|fica) )?(?:(?:na|no|em) )?$HOUSE$DETAIL_END$")
-private val LEADING_I_AM = Regex("^\\s*(?:(?:eu|j[aá]|oi|ah|e|mo[cç][oa])[\\s,]+)*(?:t[oô]u?|estou|fico|estarei|vou estar|espero|[eé]|eh|fica)(?:\\s+(?:esperando|aqui|j[aá]|agora|bem))*\\s+", RegexOption.IGNORE_CASE)
+private val LEADING_I_AM = Regex("^\\s*(?:(?:eu|j[aá]|oi|ah|e|mo[cç][oa])[\\s,]+)*(?:t[oô]u?|estou|estarei|vou estar|espero|[eé]|eh|fica)(?:\\s+(?:esperando|aqui|j[aá]|agora|bem))*\\s+", RegexOption.IGNORE_CASE)
 /** "…, vou pra Boa Vista": daqui em diante é o destino. */
 private val THEN_GO = Regex("[\\s,;.]+(?:e\\s+)?(?=(?:vou|quero|preciso|me leva|pra|pro)\\s)", RegexOption.IGNORE_CASE)
 private val RIDE_INTENTS = setOf(null, Understanding.Intent.RIDE, Understanding.Intent.PARCEL)
@@ -76,7 +76,7 @@ private val RIDE_INTENTS = setOf(null, Understanding.Intent.RIDE, Understanding.
 /** O que vem depois do detalhe tem que ser só o destino, sem perder motos, hora, troco ou volta que a frase inteira diz. */
 private fun isOnlyDestination(whole: String, rest: String, ctx: TalkContext): Boolean {
     val (a, b) = listOf(whole, rest).map { RideUnderstanding.read(it, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId) }
-    return b.dropoff != null && a.intent in RIDE_INTENTS && b.intent in RIDE_INTENTS && a.bikes == b.bikes &&
+    return b.dropoff != null && b.pickup == null && a.intent in RIDE_INTENTS && b.intent in RIDE_INTENTS && a.bikes == b.bikes &&
         RideUnderstanding.bikes(whole) == RideUnderstanding.bikes(rest) && a.scheduledAt == b.scheduledAt &&
         a.whenUnclear == b.whenUnclear && a.changeForCents == b.changeForCents && a.roundTrip == b.roundTrip
 }
