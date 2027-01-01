@@ -228,7 +228,10 @@ internal fun priceAskPrompt(draft: RideDraft, ctx: TalkContext, prefix: String? 
     }
 }
 
-internal fun priceShownPrompt(from: Place, to: Place, ctx: TalkContext, isOpen: Boolean): String {
+internal fun priceShownPrompt(from: Place, to: Place, ctx: TalkContext, isOpen: Boolean): String =
+    (priceLines(from, to, ctx) + formatOptions(priceShownOptions(isOpen))).joinToString("\n")
+
+internal fun priceLines(from: Place, to: Place, ctx: TalkContext): List<String> {
     // Usa Prices.quote com taxa noturna zerada para obter o valor diurno independente da hora atual.
     val daySettings = ctx.settings.copy(nightExtraCents = 0L)
     val dayPrice = Prices.quote(from, to, ctx.now, daySettings)
@@ -242,8 +245,7 @@ internal fun priceShownPrompt(from: Place, to: Place, ctx: TalkContext, isOpen: 
             val end = formatMinuteShort(ctx.settings.nightEndMinute)
             add("🌙 Das $start às $end: ${TalkTexts.money(dayPrice + ctx.settings.nightExtraCents)}.")
         }
-        add(formatOptions(priceShownOptions(isOpen)))
-    }.joinToString("\n")
+    }
 }
 
 internal data class RideStatusText(val text: String, val effects: List<TalkEffect>)

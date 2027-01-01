@@ -174,7 +174,7 @@ internal fun handleConfirmArea(state: TalkState, text: String, ctx: TalkContext)
 
     val words = splitWords(text)
     val saidNo = parseMenuNumber(text) == 2 || words.firstOrNull() in NO || words.any { it in WRONG }
-    val onlyNo = parseMenuNumber(text) == 2 || (saidNo && words.all { it in NO || it in NO_FILL })
+    val onlyNo = parseMenuNumber(text) == 2 || isPlainNo(words)
     val firstTime = againMark(open.isPickup) !in state.draft.marks()
     if (onlyNo) return if (firstTime) askAgain(state, open, ctx) else giveUp(state, open, text, ctx, wrongArea = true)
 
@@ -325,8 +325,11 @@ internal fun isSavedAnswer(text: String): Boolean {
     if (hasOtherPicture(text)) return true
     if (isClearYes(text) || parseMenuNumber(text) in 1..2 || text.none(Char::isLetterOrDigit)) return false
     val words = splitWords(text)
-    return !words.all { it in YES || it in YES_AROUND || it in COURTESY } && !words.all { it in NO || it in NO_FILL }
+    return !words.all { it in YES || it in YES_AROUND || it in COURTESY } && !isPlainNo(words)
 }
+
+/** Só o "não" que a conversa entende como não, e por isso pergunta de novo. "Esse não" não é entendido: fica guardado. */
+private fun isPlainNo(words: List<String>): Boolean = (words.firstOrNull() in NO || words.any { it in WRONG }) && words.all { it in NO || it in NO_FILL }
 
 /** "Voltar" na pergunta do bairro pede de novo aquele endereço. */
 internal fun backFromConfirmArea(state: TalkState, ctx: TalkContext): TalkTurn {

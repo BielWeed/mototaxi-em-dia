@@ -278,7 +278,7 @@ class AreaConfirmTest {
             assertTrue("$said sumiu: ${turn.reply} / ${originalMessageNote(d)}", kept)
         }
         val order = arrayOf("quero uma moto", "centro", "rua b 7", "batuque")
-        for (said in listOf("99", "18:30", "sim, mandar moça", "sim 👎", "isso com senhora", "mandar vir", "ah não", "não, querida", "não amigo", "não obrigada", "sim, não", "fechou não", "👎", "1 🚫", "5")) say(*order, said).let {
+        for (said in listOf("99", "sim, mandar moça", "sim 👎", "isso com senhora", "mandar vir", "ah não", "não, querida", "não amigo", "não obrigada", "sim, não", "fechou não", "👎", "1 🚫", "5")) say(*order, said).let {
             assertNull(said, turnPrice(it))
             assertTrue("$said: ${originalMessageNote(it.state.draft)}", said in originalMessageNote(it.state.draft))
         }
@@ -364,6 +364,17 @@ class AreaConfirmTest {
             assertTrue("$it: ${turn.state.draft.dropoff}", turn.state.draft.dropoff.startsWith("Rua D, 5") && it !in turn.state.draft.dropoff.lowercase())
             assertEquals("$it: ${turn.reply}", TalkStep.PRICE_ASK, say("quanto fica pro centro?", "batuque", it).state.step)
         }
+    }
+
+    @Test
+    fun `quem nega de qualquer jeito deixa a negacao na observacao`() {
+        listOf("esse não", "moça, não", "certo não", "é não", "tá certo não", "é esse não", "isso não", "bairro errado").forEach {
+            val turn = say("quero uma moto", "centro", "mercado bom dia", "batuque", it)
+            assertEquals("$it: ${turn.reply}", null, turnPrice(turn))
+            if (turn.state.step == TalkStep.REVIEW) assertTrue("$it: ${originalMessageNote(turn.state.draft)}", it in originalMessageNote(turn.state.draft))
+        }
+        // O "não" claro continua perguntando o bairro outra vez.
+        listOf("não", "não, moça", "2", "errado").forEach { assertEquals(it, TalkStep.ASK_DROPOFF_AREA, say("quero uma moto", "centro", "mercado bom dia", "batuque", it).state.step) }
     }
 
     @Test

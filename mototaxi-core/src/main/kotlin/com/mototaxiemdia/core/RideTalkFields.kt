@@ -49,7 +49,7 @@ internal fun handleOtherWish(state: TalkState, text: String, u: Understanding, c
     if (u.intent == Understanding.Intent.ERASE) return openEraseConfirm(state, ctx)
     // "Casa 12, chamar o dono no portão" e "rua X, está perto da padaria" são endereço.
     // "Quanto fica pra 2 pessoas?": o número sozinho não faz de uma pergunta um endereço.
-    val priceQuestion = u.intent == Understanding.Intent.PRICE && wordsOf(text).none { it in ADDRESS_WORDS }
+    val priceQuestion = u.intent == Understanding.Intent.PRICE && !hasAddressWord(text)
     if (address && !priceQuestion) return null
     return when (u.intent) {
         Understanding.Intent.ATTENDANT -> callAttendant(state, ctx)
@@ -81,6 +81,8 @@ private val ADDRESS_WORDS = setOf(
     "rua", "av", "avenida", "travessa", "alameda", "praca", "beco", "viela", "estrada", "rodovia", "casa", "apartamento", "apto", "ap",
     "bloco", "lote", "quadra", "portao", "esquina", "frente", "fundos", "predio", "fazenda", "sitio", "chacara",
 )
+
+internal fun hasAddressWord(text: String): Boolean = wordsOf(text).any { it in ADDRESS_WORDS }
 
 private fun looksLikeAddress(text: String): Boolean =
     wordsOf(text).any { it in ADDRESS_WORDS || it.any(Char::isDigit) }
@@ -620,7 +622,10 @@ internal fun handleAskWhen(state: TalkState, text: String, ctx: TalkContext): Ta
     val plain = normalizePlain(stripLeadingGreeting(text))
     if (plain in NOW_WORDS) {
         return if (Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
-            advanceOrder(state.copy(draft = state.draft.copy(scheduledAt = null), misses = 0), ctx)
+            advanceOrder(
+                state.copy(draft = state.draft.copy(scheduledAt = null), misses = 0), ctx,
+                checkPickupArea = state.draft.dropoff.isBlank() || state.draft.dropoffPlaceId.isBlank(), checkDropoffArea = true,
+            )
         } else {
             val nextOpen = Hours.nextOpening(ctx.hours, ctx.settings.zoneId, ctx.now)
             val openInfo = nextOpen?.let {

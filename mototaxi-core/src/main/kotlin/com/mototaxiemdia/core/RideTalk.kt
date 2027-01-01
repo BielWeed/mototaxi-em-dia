@@ -45,6 +45,13 @@ class RideTalk {
         // "Para voltar ao atendimento automático, mande 0": é a volta, e não uma opção que não existe.
         if (current.step == TalkStep.START && parseMenuNumber(text) == 0) return openIdleScreen(ctx)
 
+        answerOnlyWhen(current, text, ctx)?.let { return it }
+        answerCompany(current, text, ctx)?.let { return it }
+        val side = sidePrice(current, text, ctx)
+        return side.answer ?: handleStep(current, side.text, ctx)
+    }
+
+    private fun handleStep(current: TalkState, text: String, ctx: TalkContext): TalkTurn {
         return when (current.step) {
             TalkStep.START -> handleStart(current, text, ctx)
             TalkStep.MENU -> handleMenu(current, text, ctx)

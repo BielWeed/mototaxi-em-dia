@@ -280,6 +280,10 @@ private val PRICE_QUESTION = Regex(
     RegexOption.IGNORE_CASE,
 )
 
+/** "Muda pra Boa Vista, quanto fica?" sem a pergunta, que não é parte do endereço. */
+internal fun withoutQuestionText(text: String): String =
+    PRICE_QUESTION.replace(text, " ").replace("?", " ").let(::collapseSpaces).trim(' ', ',').ifEmpty { text }
+
 private fun withoutPriceQuestion(text: String, u: Understanding, ctx: TalkContext): Understanding {
     val asked = PRICE_QUESTION.find(text) ?: return u
     val rest = collapseSpaces(text.removeRange(asked.range).replace("?", " "))
