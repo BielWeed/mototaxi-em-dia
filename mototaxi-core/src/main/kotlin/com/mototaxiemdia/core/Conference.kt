@@ -229,9 +229,27 @@ private fun otherPrice(address: String, placeId: String, ctx: TalkContext): Bool
 private val TAKEN_BACK = Regex("\\b(?:nao|nem|quer dizer|ou melhor|alias|mas (?:antes|primeiro)|primeiro (?:na|no|em|pra|pro|para)|depois (?:na|no|em|pra|pro|para|vou)|passando (?:na|no|em|pela|pelo))\\b")
 private fun takesBack(address: String): Boolean = TAKEN_BACK.containsMatchIn(splitWords(address).joinToString(" "))
 
+/** "Pro Centro" com o Centro só na busca: o destino que a pessoa disse não entrou. "Vem pro Centro" é a busca mesmo. */
+private fun destinationUnheard(draft: RideDraft, ctx: TalkContext): Boolean {
+    val going = comparable(draft.dropoff)
+    return draft.said.lines().withIndex().any { (i, message) ->
+        val words = splitWords(message)
+        val released = releasedAfter(draft.released, i).map(::comparable)
+        activePlaces(ctx.places).any { place ->
+            val name = splitWords(place.name)
+            val said = name.isNotEmpty() && (1..words.size - name.size).any { at ->
+                words[at - 1] in setOf("pra", "pro", "para", "ate") && words.subList(at, at + name.size) == name &&
+                    words.take(at - 1).lastOrNull() !in setOf("vem", "vir")
+            }
+            val run = comparable(place.name)
+            said && run.isNotEmpty() && !isIn(run, going) && released.none { isIn(run, it) }
+        }
+    }
+}
+
 /** Pode mostrar o valor: nada sumiu, nada se misturou e cada endereço fala de um preço só. */
 internal fun conferencePasses(draft: RideDraft, ctx: TalkContext): Boolean =
-    draft.said.length <= MOST_SAID && unheard(draft, ctx).isEmpty() &&
+    draft.said.length <= MOST_SAID && unheard(draft, ctx).isEmpty() && !destinationUnheard(draft, ctx) &&
         !mixesPlaces(draft.pickup, FETCH_LEAD) && !mixesPlaces(draft.dropoff, TAKE_LEAD) &&
         listOf(draft.pickup to draft.pickupPlaceId, draft.dropoff to draft.dropoffPlaceId).none { (address, placeId) ->
             twoPrices(address, ctx.places) || otherPrice(address, placeId, ctx) || takesBack(address)

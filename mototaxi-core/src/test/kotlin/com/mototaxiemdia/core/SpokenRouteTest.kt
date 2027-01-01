@@ -113,6 +113,33 @@ class SpokenRouteTest {
     }
 
     @Test
+    fun `destino fora da tabela na pergunta de preco nao vira o lugar da busca`() {
+        listOf(
+            "quanto fica pro mercado do ze na boa vista? to no centro",
+            "quanto fica pra casa da minha mae na boa vista? to no centro",
+            "quero ir pro mercado do ze, to no centro, quanto fica?",
+            "quero ir pro mercado do ze me busca no centro, quanto fica?",
+        ).forEach {
+            val turn = say(it)
+            assertTrue("$it: ${turn.reply}", "para Centro" !in turn.reply!!)
+            assertTrue("$it: ${turn.reply}", "R\$ 8,00" !in turn.reply!!)
+        }
+        val twice = say("quanto q fica pro centro saindo do hospital?")
+        assertTrue(twice.reply, "para Hospital" !in twice.reply!!)
+        val inside = say("quanto fica do centro pro centro?")
+        assertTrue(inside.reply, "R\$ 8,00" in inside.reply!!)
+        val hospital = say("quanto fica pro hospital saindo da casa da minha mae no centro?")
+        assertTrue(hospital.reply, "para Centro" !in hospital.reply!!)
+    }
+
+    @Test
+    fun `destino dito no resumo que so entrou na busca fica sem valor`() {
+        val turn = say("quero uma moto", "centro", "boa vista", "qual o valor pro centro saindo da casa da minha mae no centro?")
+        assertNull(turn.reply, turn.state.shownPriceCents)
+        assertRide(say("quero uma moto", "centro", "vou pro hospital", "muda o destino pra boa vista"), "Centro", "Boa Vista", 1500)
+    }
+
+    @Test
     fun `conversa nao e nome de bairro`() {
         listOf("mercado do ze, somos 2", "salao da lia, quanto fica?").forEach {
             val turn = say("quero uma moto", "centro", it)

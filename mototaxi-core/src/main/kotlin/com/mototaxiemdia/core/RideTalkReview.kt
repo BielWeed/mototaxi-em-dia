@@ -247,6 +247,11 @@ internal fun knownPricePlace(draft: RideDraft, ctx: TalkContext): Place? =
         ?: activePlaceById(draft.dropoffPlaceId, ctx.places)
         ?: draft.pickup.ifBlank { draft.dropoff }.ifBlank { null }?.let { pricedPlace(it, "", activePlaces(ctx.places), ctx.settings) }
 
+private fun timesSaid(name: String, text: String): Int {
+    val wanted = splitWords(name)
+    return splitWords(text).windowed(wanted.size.coerceAtLeast(1)).count { it == wanted }
+}
+
 private fun samePlace(a: Place, b: Place) = a.id == b.id && a.name == b.name
 
 /** "Quanto fica pra rua D 5, Boa Vista": o preço é o do bairro, mas a rua vai com o pedido. Só vale o texto que é mesmo um endereço dali. */
@@ -291,8 +296,12 @@ internal fun handlePriceFromUnderstanding(state: TalkState, text: String, unders
     var to = placeForQuestion(u.dropoff, ctx, answering)
     if ((from == null || to == null) && partA != null && partB != null) {
         from = from ?: placeForQuestion(partA, ctx, answering)
-        to = to ?: placeForQuestion(partB, ctx, answering)
+        // Destino dito que não está na tabela não pode virar o próprio lugar da busca: "mercado do zé? tô no centro" não é Centro para Centro.
+        to = to ?: placeForQuestion(partB, ctx, answering)?.takeUnless { found -> u.dropoff != null && from?.let { samePlace(it, found) } == true }
     }
+
+    // O lugar dito uma vez só não é a busca e o destino ao mesmo tempo: "pro centro saindo do hospital" não é Hospital para Hospital.
+    if (from != null && to != null && samePlace(from, to) && timesSaid(from.name, text) < 2) to = null
 
     // Conta como lugar o que tem preço ou é claramente outro lugar ("araguari"); o resto da frase não.
     fun isPlace(said: String?) = said != null &&
@@ -673,9 +682,13 @@ internal fun goBack(state: TalkState, ctx: TalkContext): TalkTurn {
     }
 }
 
+private val TO_WORDS = setOf("pra", "pro", "para", "ate")
+
 private fun splitTwoPlaces(text: String): Pair<String?, String?> {
     val cleaned = text.trim(' ', '?', '!', '.')
-    (PRICE_PAIR_SPLIT.find(cleaned) ?: PRICE_PAIR_LOOSE.find(cleaned))?.let { return it.groupValues[1].trim() to it.groupValues[2].trim() }
+    // Com "pra", o "no" não separa: em "pro mercado do zé? tô no centro" ele diz onde a pessoa está.
+    val loose = if (splitWords(cleaned).any { it in TO_WORDS }) null else PRICE_PAIR_LOOSE.find(cleaned)
+    (PRICE_PAIR_SPLIT.find(cleaned) ?: loose)?.let { return it.groupValues[1].trim() to it.groupValues[2].trim() }
     splitSimplePair(cleaned)?.let { return it.first to it.second }
     return null to null
 }
