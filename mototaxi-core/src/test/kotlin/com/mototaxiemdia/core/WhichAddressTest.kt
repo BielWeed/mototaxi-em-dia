@@ -208,7 +208,6 @@ class WhichAddressTest {
     @Test
     fun `escolha dita do jeito de falar`() {
         for (said in listOf("o 2", "a de baixo", "a segunda", "mercado central")) assertEquals(said, "Mercado Central", after("boa vista", "to no mercado", said).state.draft.pickup)
-        assertEquals("Rua B, 10, Centro", after("boa vista", "to no mercado", "rua b 10, centro").state.draft.pickup)
         for (said in listOf("nao vou", "so ela", "nao, so a encomenda")) assertEquals(said, RideKind.PARCEL, after("boa vista", "quero mandar uma encomenda", said).state.draft.kind)
         assertEquals(RideKind.PASSENGER, after("boa vista", "quero mandar uma encomenda", "eu vou").state.draft.kind)
         assertEquals("Hospital", after("buscar minha mae no hospital", "3").state.draft.dropoff)
@@ -222,6 +221,45 @@ class WhichAddressTest {
             for (text in before + "to na praca") turn = RideTalk().handle(turn.state, TalkInput(text), withSquare)
             assertEquals(TalkStep.ASK_WHICH, turn.state.step)
             assertTrue(turn.reply!!, turn.reply!!.contains("Praça da Matriz"))
+        }
+    }
+
+    @Test
+    fun `encomenda com outro lugar de busca pergunta tambem onde busca`() {
+        for (said in listOf("busca um documento na fazenda do joao", "quero mandar uma encomenda pra boa vista, pega na fazenda do joao", "quero mandar um documento pra boa vista, busca na rua b 10")) {
+            for (who in listOf("1", "2")) {
+                val asked = after(said, who).state
+                assertEquals("$said $who", WhichKind.PICKUP, asked.which?.kind)
+                assertTrue("$said $who", after(said, who, "2").state.draft.pickup.contains(if ("rua b" in said) "Rua B, 10" else "Fazenda do Joao"))
+                if ("boa vista" in said) assertEquals("$said $who", "Boa Vista", after(said, who, "1").state.draft.dropoff)
+            }
+        }
+    }
+
+    @Test
+    fun `resposta escrita nao troca a busca por engano`() {
+        val question = "to no trabalho, vou pra boa vista"
+        assertEquals(street, after(question, "rua c").state.draft.pickup)
+        // Endereço novo, recado ou rua sem nome não escolhem nada: a pergunta volta.
+        for (said in listOf("rua b 10 as 18h", "rua b 10, 2 motos", "rua nao sei", "na rua de casa")) {
+            val state = after(question, said).state
+            assertEquals(said, listOf(TalkStep.ASK_WHICH, street), listOf(state.step, state.draft.pickup))
+        }
+        for (said in listOf("vou no hospital", "vou pro hospital", "quero ir no hospital", "e pra la que eu vou")) {
+            val state = after("minha mae ta no hospital", said).state
+            assertEquals(said, listOf(street, "Hospital"), listOf(state.draft.pickup, state.draft.dropoff))
+        }
+        for (said in listOf("nao, eu vou", "nao eu vou junto", "nao so a encomenda, eu tambem", "eu vou")) {
+            assertEquals(said, RideKind.PASSENGER, after("boa vista", "quero mandar uma encomenda", said).state.draft.kind)
+        }
+        for (said in listOf("eu nao vou", "nao vou junto", "vou nao")) assertEquals(said, RideKind.PARCEL, after("boa vista", "quero mandar uma encomenda", said).state.draft.kind)
+    }
+
+    @Test
+    fun `sobra da frase que nao e destino nao vira destino`() {
+        for (said in listOf("to na casa da maria para 2 pessoas", "to na casa da maria, quero uma moto", "to na casa da maria, quero ir agora")) {
+            assertEquals(said, listOf("", TalkStep.ASK_DROPOFF), after(said, "1").state.run { listOf(draft.dropoff, step) })
+            assertEquals(said, "Boa Vista", after("boa vista", said, "1").state.draft.dropoff)
         }
     }
 }

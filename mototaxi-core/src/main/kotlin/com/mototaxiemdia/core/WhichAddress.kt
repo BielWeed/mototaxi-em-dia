@@ -107,8 +107,14 @@ internal fun whichDoubt(state: TalkState, text: String, ctx: TalkContext, askDet
     if (u.intent != null && u.intent != Understanding.Intent.RIDE && u.intent != Understanding.Intent.PARCEL) return null
     if (draft.kind == RideKind.PASSENGER && !GETS_IT_HERSELF.containsMatchIn(splitWords(text).joinToString(" "))) {
         val what = if (u.intent == Understanding.Intent.PARCEL) u.parcelWhat else orderedParcel(text)
-        if (what != null) return WhichDoubt(WhichKind.PARCEL, parcelWithContent(what, text), if (u.dropoff != null) text else "")
+        if (what != null) return WhichDoubt(WhichKind.PARCEL, parcelWithContent(what, text), text)
     }
+    return pickupDoubt(state, text, ctx, askDetail)
+}
+
+/** A dúvida só de endereço: onde o motoqueiro busca. */
+private fun pickupDoubt(state: TalkState, text: String, ctx: TalkContext, askDetail: Boolean): WhichDoubt? {
+    val draft = state.draft
     // "Tem como buscar minha mãe na praça?" é pedido; "tô no mercado?" e "da Boa Vista pro Centro?" são só pergunta.
     if ('?' in text && !ASKS_TO_FETCH.containsMatchIn(splitWords(text).joinToString(" "))) return null
     if (askDetail) houseOnly(text)?.let { return WhichDoubt(WhichKind.DETAIL, it) }
@@ -123,8 +129,15 @@ internal fun whichDoubt(state: TalkState, text: String, ctx: TalkContext, askDet
     val place = RideUnderstanding.read(said, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
     val hasExtras = place.bikes != null || RideUnderstanding.bikes(said) != null || place.scheduledAt != null || place.whenUnclear || place.changeForCents != null || place.roundTrip
     if (hasExtras || "troco" in splitWords(said)) return null
-    return WhichDoubt(WhichKind.PICKUP, listedName(said, ctx) ?: said, rest)
+    // "Tô na casa da Maria, quero uma moto": o que sobra não diz para onde.
+    return WhichDoubt(WhichKind.PICKUP, listedName(said, ctx) ?: said, if (saysDropoff(rest, ctx)) rest else "")
 }
+
+private fun saysDropoff(text: String, ctx: TalkContext): Boolean =
+    text.isNotBlank() && RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId).dropoff?.text?.let { !HOW_MANY.containsMatchIn(it) } == true
+
+/** "Para 2 pessoas" não é lugar. */
+private val HOW_MANY = Regex("^(?:\\d+|duas|dois|tres) (?:pessoas?|passageiros?|lugares|motos?)\\b", RegexOption.IGNORE_CASE)
 
 private val LOOSE_WORDS = setOf("agora", "ja", "vou", "vo", "quero", "e", "voltar", "volto", "ir", "hoje", "amanha", "cedo", "logo", "pra", "para", "por", "favor", "pf", "moca", "moco", "antes", "viu", "ok", "aqui")
 
@@ -168,7 +181,7 @@ private fun otherPickup(text: String): Pair<String, String>? {
         val to = m.raw(3)
         return m.raw(2) to if (splitWords(to).all { it in HERE_AGAIN }) "" else joinRest(LOOSE_END.replace(m.raw(1), ""), "pra $to")
     }
-    FETCH_ONLY.find(plain)?.takeIf { !GOES_HERSELF.containsMatchIn(it.groupValues[1]) }?.let { m -> return m.raw(2) to "" }
+    FETCH_ONLY.find(plain)?.takeIf { !GOES_HERSELF.containsMatchIn(it.groupValues[1]) }?.let { m -> return m.raw(2) to m.raw(1) }
     FROM_TO.find(plain)?.let { m -> return m.raw(2) to joinRest(m.raw(1), m.raw(3)) }
     TO_FROM.find(plain)?.let { m -> return m.raw(2) to m.raw(1) }
     return null
@@ -229,13 +242,12 @@ internal fun whichPrompt(state: TalkState, prefix: String? = null): String {
 
 internal fun handleWhich(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     val doubt = state.which ?: return advanceOrder(state, ctx)
-    val action = matchOption(text, whichOptions(state)) ?: looseChoice(state, doubt, text) ?: run {
+    val action = looseChoice(state, doubt, text) ?: matchOption(text, whichOptions(state)) ?: run {
         handleGlobalCommand(state, text, ctx)?.let { return it }
         handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
         val intent = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId).intent
         if (intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)
         if (intent == Understanding.Intent.CANCEL) return handleCancelCommand(state, ctx)
-        thirdAddress(doubt, text)?.let { return whenIfUnclear(changePickup(state.copy(which = null, misses = 0), doubt.copy(said = it), ctx), doubt) }
         sameAddress(state, doubt, text) ?: return notUnderstood(state, ctx)
     }
     return whenIfUnclear(resolve(state, doubt, action, ctx), doubt)
@@ -261,21 +273,26 @@ private fun resolve(state: TalkState, doubt: WhichDoubt, action: WhichAction, ct
         }
         WhichKind.DETAIL -> if (keep) advanceOrder(open.copy(draft = draft.withPickupDetail(doubt.said)), ctx) else readRest(open, doubt.said, ctx)
         WhichKind.PARCEL -> when {
-            !keep -> readRest(open, doubt.rest, ctx)
+            !keep -> afterParcel(open, doubt.rest, ctx)
             !ctx.settings.acceptsParcels -> parcelsDisabledReply(ctx)
             isForbiddenParcel(doubt.said) -> forbiddenParcelReply(ctx)
             else -> {
                 val parcel = open.copy(draft = draft.copy(kind = RideKind.PARCEL, parcelWhat = cleanParcelWhat(doubt.said), bikes = 1))
-                // "pega um remédio na farmácia e leva pra Boa Vista": a busca também pode ter mudado, e ainda não foi perguntada.
-                readRest(parcel, doubt.rest, ctx, askWhich = true)
+                afterParcel(parcel, doubt.rest, ctx)
             }
         }
     }
 }
 
+/** "Pega um remédio na farmácia e leva pra Boa Vista": decidido quem vai, a busca também pode ter mudado, e é perguntada agora. */
+private fun afterParcel(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
+    pickupDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it, text, ctx) }
+    return readRest(state, if (saysDropoff(text, ctx)) text else "", ctx)
+}
+
 /** O que faltava ler da frase, agora sem a dúvida. */
-private fun readRest(state: TalkState, rest: String, ctx: TalkContext, askWhich: Boolean = false): TalkTurn =
-    if (rest.isBlank()) advanceOrder(state, ctx, checkDropoffArea = state.draft.dropoff.isNotBlank()) else handleAskDropoff(state.copy(step = TalkStep.ASK_DROPOFF), rest, ctx, askWhich)
+private fun readRest(state: TalkState, rest: String, ctx: TalkContext): TalkTurn =
+    if (rest.isBlank()) advanceOrder(state, ctx, checkDropoffArea = state.draft.dropoff.isNotBlank()) else handleAskDropoff(state.copy(step = TalkStep.ASK_DROPOFF), rest, ctx, askWhich = false)
 
 private fun changePickup(state: TalkState, doubt: WhichDoubt, ctx: TalkContext): TalkTurn {
     val active = activePlaces(ctx.places)
@@ -293,34 +310,41 @@ private val ANSWER_FILL = setOf("no", "na", "em", "to", "e", "eh", "o", "a", "aq
 private val CHOSEN_NUMBER = Regex("^(?:(?:e|eh|quero|escolho|o|a|n|numero|opcao) )+([1-3])$")
 private val CHOSEN_TOP = Regex("^(?:(?:o|a|e|eh|no|na) )*(?:de|do|da) cima$")
 private val CHOSEN_BOTTOM = Regex("^(?:(?:o|a|e|eh|no|na) )*(?:de|do|da) baixo$")
-private val PARCEL_ALONE = Regex("^(?:nao|n|nn)(?: (?:eu )?(?:nao )?vou(?: junto)?)?$|^(?:(?:nao|n|e|eh|vai) )*so (?:a |o |vai )?(?:ela|ele|encomenda|entrega|pacote|documento|remedio|isso)\\b")
-private val GOES_ALONG = Regex("^(?:sim )?(?:eu )?(?:vou|to indo|irei)(?: (?:sim|tambem|tbm|junto|com ela|com ele))*$")
+private val STAYS = Regex("\\b(?:nao|n|nn) vou\\b(?! mais)|^vou nao$")
+private val GOES_ALONG = Regex("\\b(?:eu vou|vou junto|vou sim|vou tambem|vou tbm|eu tambem|eu tbm|vou com|comigo)\\b")
+private val PARCEL_ALONE = Regex("^(?:(?:nao|n|e|eh|vai|sim) )*so (?:a |o |vai )?(?:ela|ele|encomenda|entrega|pacote|documento|remedio|isso)$")
+private val GOING = setOf("vou", "ir", "indo", "pra", "para", "pro", "ate", "destino")
+private val GOING_START = Regex("^(?:(?:e|eh|nao|n|sim|eu) )*(?:vou|quero ir|preciso ir|e pra|eh pra|e para|pra|para|pro)\\b")
 
 /** "O 2", "a de baixo", "não vou": escolhas ditas do jeito de falar. */
 private fun looseChoice(state: TalkState, doubt: WhichDoubt, text: String): WhichAction? {
     val plain = splitWords(text).joinToString(" ")
     CHOSEN_NUMBER.find(plain)?.let { return whichOptions(state).getOrNull(it.groupValues[1].toInt() - 1)?.action }
     return when {
-        doubt.kind == WhichKind.PARCEL -> if (PARCEL_ALONE.containsMatchIn(plain)) WhichAction.KEEP else WhichAction.CHANGE.takeIf { GOES_ALONG.matches(plain) }
+        doubt.kind == WhichKind.PARCEL -> when {
+            STAYS.containsMatchIn(plain) -> WhichAction.KEEP
+            GOES_ALONG.containsMatchIn(plain) -> WhichAction.CHANGE
+            PARCEL_ALONE.matches(plain) -> WhichAction.KEEP
+            else -> null
+        }
+        doubt.kind == WhichKind.PICKUP && saysGoingThere(plain, doubt) -> WhichAction.GO_THERE.takeIf { go -> whichOptions(state).any { it.action == go } }
         CHOSEN_TOP.matches(plain) -> WhichAction.KEEP
         CHOSEN_BOTTOM.matches(plain) && whichOptions(state).size == 2 -> WhichAction.CHANGE
         else -> null
     }
 }
 
-private val THIRD_START = Regex("^\\s*(?:(?:é|e|eh|na|no|em|to|tô|não|nao|me busca|busca)[\\s,]+)+", RegexOption.IGNORE_CASE)
-private val THIRD_STREET = setOf("rua", "av", "avenida", "travessa", "alameda", "praca", "beco", "viela")
-
-/** "Rua B 10", em vez de um dos dois: é este o lugar da busca. */
-private fun thirdAddress(doubt: WhichDoubt, text: String): String? {
-    if (doubt.kind != WhichKind.PICKUP || '?' in text) return null
-    val said = text.replaceFirst(THIRD_START, "").trim(' ', '.', ',', ';', '!')
-    return said.takeIf { splitWords(it).size >= 2 && splitWords(it).first() in THIRD_STREET }
+/** "Vou no hospital", "é pra lá que eu vou": é o destino, e não a busca. */
+private fun saysGoingThere(plain: String, doubt: WhichDoubt): Boolean {
+    if (!GOING_START.containsMatchIn(plain)) return false
+    val words = plain.split(' ')
+    val place = splitWords(doubt.said)
+    return "la" in words || words.filterNot { it in GOING || it in ANSWER_FILL || it == "quero" || it == "preciso" || it == "eu" }.let { it.isNotEmpty() && place.containsAll(it) }
 }
 
 /** Repetiu um dos dois por escrito, em vez do número. */
 private fun sameAddress(state: TalkState, doubt: WhichDoubt, text: String): WhichAction? {
-    if (doubt.kind != WhichKind.PICKUP) return null
+    if (doubt.kind != WhichKind.PICKUP || splitWords(text).any { it in GOING }) return null
     val words = splitWords(text).filterNot { it in ANSWER_FILL }
     if (words.isEmpty()) return null
     val first = splitWords(state.draft.pickup).containsAll(words)
