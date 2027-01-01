@@ -482,4 +482,23 @@ class WhichAddressTest {
             }
         }
     }
+
+    /** Toda palavra do lugar chega ao motoqueiro: "em frente a minha escola" não é quem vai, e "ponto de entrega" não é recado. */
+    @Test
+    fun `nenhuma palavra do lugar se perde`() {
+        val places = listOf(
+            "casa em frente a minha escola", "loja em frente ao meu predio", "casa junto a minha oficina", "casa do lado da nossa igreja", "loja minha vida", "mercado meu xodo",
+            "ponto de entrega", "posto de entrega", "bar vai quem quer",
+        )
+        for (place in places) for (start in listOf("to na", "minha filha ta na", "busca minha filha na", "to saindo da", "tem uma encomenda na")) {
+            for (go in listOf(", vou pro centro", ". vou pro centro", " vou pro centro", " e leva pro centro", ", minha mae vai pro centro")) {
+                val said = "$start $place$go"
+                val first = after(said).state
+                val draft = (if (first.which?.kind == WhichKind.PARCEL) after(said, "1", "2").state else if (first.step == TalkStep.ASK_WHICH) after(said, "2").state else first).draft
+                assertTrue("$said: $draft", splitWords(draft.pickup).containsAll(splitWords(place)))
+                assertEquals(said, "Centro", draft.dropoff)
+            }
+        }
+        assertEquals("Hospital", after("to no hospital, minha mae vai pro centro", "2").state.draft.pickup)
+    }
 }

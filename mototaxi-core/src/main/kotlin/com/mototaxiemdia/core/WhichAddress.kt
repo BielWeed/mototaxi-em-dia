@@ -45,10 +45,11 @@ private const val GO = "(?:ir|vou|indo|sair|saindo|saio|partindo|me leva|me leve
 
 /** Verbos que dizem para onde se vai. Uma lista só, usada para achar o destino e para deixar trocar um destino já respondido. */
 private const val MOVES = "(?:leva|leve|levar|levasse|levando|traz|traga|trazer|deixa|deixe|deixar|deixando|entrega|entregue|entregar|ir|vai|vou|vamos|indo|ficar|desce|desco|descer|chego|chegar)"
-private const val WHO_MOVES = "(?:(?:que|ai|dai|depois|ela|ele|elas|eles|eu|a gente|a|o|minha|meu|minha [a-z]+|meu [a-z]+|quer|quero|precisa|preciso|vai|vou) )*"
+// "Ele vou" e "quer vou" não existem: a palavra é do nome do lugar ("Bar Vai Quem Quer vou pro Centro").
+private const val WHO_MOVES = "(?:(?!(?:que|ela|ele|elas|eles|quer|precisa|vai) vou )(?:que|ai|dai|depois|ela|ele|elas|eles|eu|a gente|quer|quero|precisa|preciso|vai|vou) )*"
 
 /** Só é destino com verbo de ir ou levar, ou com "pra": "busca minha mãe no hospital, ela tá na portaria" não diz para onde. */
-private const val THEN_TO = "(?<! (?:da|do|de|das|dos|na|no|minha|meu|nossa|nosso|sua|seu))(?: (?:e e pra|e pra|e para|pra|para|e))?(?: $WHO_MOVES$MOVES(?: (?:ela|ele|eles|elas|ate|la|a gente))* " +
+private const val THEN_TO = "(?<! (?:da|do|de|das|dos|na|no|ao))(?: (?:e e pra|e pra|e para|pra|para|e))?(?: $WHO_MOVES$MOVES(?: (?:ela|ele|eles|elas|ate|la|a gente))* " +
     "(?:pra|para|pro|ate|na|no|em|ao|la na|la no|aqui|ca)| (?:pra|para|pro|ate))"
 
 /** "quero ir da fazenda do João pra Boa Vista", "me leva de Araguari até o Centro". */
@@ -220,20 +221,30 @@ private val TAKES_THERE = Regex(
         "\\b(?:portaria|portao|porta|entrada|saida|recepcao|frente|calcada|garagem|esquina) (?:da|do|das|dos|de) [a-z0-9]+",
 )
 
-private val UNFINISHED = setOf("da", "do", "de", "das", "dos", "na", "no", "em", "minha", "meu", "nossa", "nosso", "sua", "seu")
+private val UNFINISHED = setOf("da", "do", "de", "das", "dos", "na", "no", "em", "ao")
+
+/** "Hospital, minha mãe" antes de "vai pro Centro": quem vai não é parte do lugar. Só com vírgula ou "e", para "em frente a minha escola" ficar inteiro. */
+private val WHO_GOES = Regex("(?:\\s*[,.;]\\s*|\\s+)(?:e\\s+)?(?:(?:a|o)\\s+)?(?:minha|meu)\\s+\\p{L}+\\s*$", RegexOption.IGNORE_CASE)
+private val SOMEONE_GOES = Regex("^\\s*(?:vai|quer|precisa)\\b", RegexOption.IGNORE_CASE)
+
+private fun withoutWhoGoes(place: String, link: String): String {
+    val who = WHO_GOES.find(place)?.takeIf { SOMEONE_GOES.containsMatchIn(link) } ?: return place
+    return if (who.value.any { it in ",.;" } || splitWords(who.value).first() == "e") place.substring(0, who.range.first) else place
+}
 
 /** Separa a busca do destino. O trecho que não é destino volta inteiro para a busca: nada do que a pessoa disse é descartado. */
-private fun pickupAndRest(spoken: OtherPickup, draft: RideDraft, ctx: TalkContext): Pair<String, String> {
+private fun pickupAndRest(found: OtherPickup, draft: RideDraft, ctx: TalkContext): Pair<String, String> {
     fun counts(rest: String, link: String): Boolean {
         val plain = splitWords(link).joinToString(" ")
         return saysDropoff(rest, ctx) && (!WAITS_THERE.containsMatchIn(plain) || TAKES_THERE.containsMatchIn(plain)) && (draft.dropoff.isBlank() || SAYS_MOVE.containsMatchIn(plain))
     }
+    val spoken = found.untilTheComma()
     val before = spoken.before.takeIf { counts(it, it) }.orEmpty()
     if (spoken.to.isBlank()) return spoken.place to before
     val rest = joinRest(LOOSE_END.replace(spoken.before, ""), spoken.to)
     // "Casa da" não é lugar: separou no meio do nome, então a frase fica inteira.
     if (splitWords(spoken.place).lastOrNull() in UNFINISHED) return spoken.whole to before
-    if (counts(rest, spoken.link)) return spoken.place to rest
+    if (counts(rest, spoken.link)) return withoutWhoGoes(spoken.place, spoken.link) to rest
     // "Quero uma moto" e "para 2 pessoas" não falam de lugar, e já são lidos à parte.
     val namesPlace = saysDropoff(rest, ctx) || NAMES_PLACE.containsMatchIn(splitWords(spoken.link).joinToString(" "))
     return (if (namesPlace) spoken.whole else spoken.place) to before
@@ -243,8 +254,11 @@ private val LOOSE_WORDS = setOf("traz", "leva", "entrega", "agora", "ja", "vou",
 
 /** "Hospital agora, vou" e "escola e voltar": o fim é da conversa, e não do lugar. */
 private fun withoutLooseEnd(said: String): String {
-    val spans = wordSpans(said).dropLastWhile { it.plain in LOOSE_WORDS }
-    return if (spans.isEmpty()) "" else said.substring(0, spans.last().end)
+    val spans = wordSpans(said)
+    var last = spans.lastIndex
+    // "Ponto de entrega": depois de "de" a palavra é do nome.
+    while (last >= 0 && spans[last].plain in LOOSE_WORDS && spans.getOrNull(last - 1)?.plain !in UNFINISHED) last--
+    return if (last < 0) "" else said.substring(0, spans[last].end)
 }
 
 /** "No mercado", com um só "Mercado Central" na lista: a pergunta mostra o nome inteiro, para a pessoa saber qual é. */
@@ -271,6 +285,15 @@ private fun placeAndTake(whole: String): OtherPickup? {
     val place = spoken.raw(m.groups[1]!!.range)
     val to = m.groups[2]?.let { spoken.raw(it.range) }.orEmpty()
     return if (splitWords(to).all { it in HERE_AGAIN }) OtherPickup(place) else OtherPickup(place, to = "pra $to", link = whole.substring(place.length), whole = whole)
+}
+
+/** "Bar Vai Quem Quer, vou pro Centro": com vírgula antes do destino, tudo o que vem antes dela é do lugar. */
+private fun OtherPickup.untilTheComma(): OtherPickup {
+    val destination = to.removePrefix("pra ")
+    if (to.isBlank() || whole != place + link || !link.endsWith(destination)) return this
+    val cut = link.removeSuffix(destination).indexOfLast { it in ",.;" }
+    if (cut <= 0 || splitWords(link.substring(0, cut)).isEmpty()) return this
+    return OtherPickup(place + link.substring(0, cut), to, link.substring(cut), whole, before)
 }
 
 /** O outro lugar de busca dito na frase, e o que sobra dela para ler depois. */
