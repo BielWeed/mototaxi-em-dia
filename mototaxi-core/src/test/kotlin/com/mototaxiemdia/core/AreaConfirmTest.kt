@@ -245,7 +245,8 @@ class AreaConfirmTest {
     @Test
     fun `mais jeitos de dizer sim`() {
         val order = arrayOf("quero uma moto", "centro", "rua b 7", "batuque")
-        listOf("sim kkk", "tá bom", "ta bom", "pode mandar", "pode vir", "sim, pode mandar logo", "certinho", "é esse mesmo", "é lá mesmo", "fechou", "sim obrigada", "sim, tô com pressa", "isso ai", "ta certo sim").forEach {
+        listOf("sim kkk", "tá bom", "ta bom", "pode mandar", "pode vir", "sim, pode mandar logo", "certinho", "é esse mesmo", "é lá mesmo", "fechou", "sim obrigada", "sim, tô com pressa", "isso ai", "ta certo sim",
+            "isso mesmo obrigada viu", "certinho valeu demais", "sim corre que tô atrasada", "exato, pode mandar", "é esse mesmo kkk").forEach {
             assertEquals("$it: ${say(*order, it).reply}", 900L, turnPrice(say(*order, it)))
         }
         val bikes = say(*order, "sim, 2 motos")
@@ -259,7 +260,7 @@ class AreaConfirmTest {
         assertEquals(change.reply, 5000L to 900L, change.state.draft.changeForCents to turnPrice(change))
         listOf(
             "sim?", "sim, mas é na boa vista", "sim, só que não sei", "sim ou não", "acho que sim", "pode ser", "pode repetir", "isso pesa muito", "sim, batuque não",
-            "quase isso", "tá bom de chuva", "bom", "pode vir rapidinho que tô com 2 malas", "sim, 2 malas", "sim, às 18h", "manda o motoqueiro ou não",
+            "quase isso", "tá bom de chuva", "bom", "pode vir rapidinho que tô com 2 malas", "sim, 2 malas", "sim, às 18h", "certo, mas é na boa vista", "isso mesmo, na rua d 9", "certo que não", "exato, na minha tia", "sim, deus", "manda o motoqueiro ou não",
         ).forEach { assertTrue("$it: ${say(*order, it).reply}", turnPrice(say(*order, it)) != 900L) }
     }
 

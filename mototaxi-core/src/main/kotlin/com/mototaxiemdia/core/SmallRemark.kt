@@ -68,7 +68,7 @@ private val DESCRIBES = Regex(
     "^(?:(?:(?:a|minha|aqui) )*rua (?:aqui )?(?:e|eh|ta|esta) (?:(?:toda|muito) )*(?=(?:de|com|cheia de) (?:terra|barro|buraco|buracos|poeira|lama|asfalto)\\b|escura$)" +
         "|(?:(?:a|minha) )*casa (?:e|eh) (?=$COLORS\\b)|(?:(?:o|meu|e|eh|tem|um) )*portao (?:(?:de ferro|e|eh|grande|pequeno) )*(?=$COLORS$))",
 )
-private val HOW_MANY = Regex("\\b(?:somos )?(?:\\d|um|uma|dois|duas|tres|quatro) (?:motos?|mototaxis?|pessoas?)\\b")
+private val HOW_MANY = Regex("\\b(?:(?:so|sao|somos) )*(?:\\d|um|uma|dois|duas|tres|quatro) (?:motos?|mototaxis?|pessoas?)\\b")
 
 /** "Minha mãe vai comigo", "tem um idoso comigo": vai mais alguém e ninguém disse quantas motos. Cada moto leva uma pessoa: o valor de uma só estaria errado. */
 private val COMPANY = Regex(
@@ -95,11 +95,18 @@ internal fun isSmallRemark(text: String, ctx: TalkContext): Boolean {
     return words.none { it in ORDERS } && (describes || words.any { it in ONLY_TALK && !saysNoPlace(it) }) && onlySmallTalk(words, ctx)
 }
 
-private val NOT_SURE = setOf("nao", "n", "nn", "num", "mas", "mais", "porem", "ou", "acho", "sera", "talvez", "sei", "certeza", "duvida", "nem", "so", "quase", "quando", "se", "que", "q")
+/** Agradecimento e pressa que só fazem sentido depois do "sim": "certinho, valeu demais", "sim, corre que tô atrasado". */
+private val AFTER_YES = setOf(
+    "manda", "mandar", "traz", "trazer", "rapido", "voando", "acelera", "logo", "valeu", "vlw", "brigado", "brigada", "brigadao", "obrigado", "obrigada", "obg", "viu",
+    "acertou", "acertei", "entendeu", "finalmente", "enfim", "querido", "querida", "chefe", "patrao", "abencoe", "precisa", "preciso", "uai", "pfv", "pf", "favor", "agora", "hoje", "sim",
+)
+
+private val NOT_SURE = setOf("nao", "n", "nn", "num", "mas", "mais", "porem", "ou", "acho", "sera", "talvez", "sei", "certeza", "duvida", "nem", "so", "quase", "quando", "se")
 
 /** O que veio depois do "sim": "kkk", "obrigada", "tô com pressa", "2 motos". Com dúvida, outro lugar ou palavra desconhecida, não é só o sim. */
 internal fun isJustChatAfterYes(rest: String, ctx: TalkContext): Boolean {
-    val words = splitWords(HOW_MANY.replace(splitWords(stripChangeClause(rest)).joinToString(" "), " ")).filterNot { isLaughOnly(it) }
+    val all = splitWords(HOW_MANY.replace(splitWords(stripChangeClause(rest)).joinToString(" "), " ")).filterNot { isLaughOnly(it) }
+    val words = all.filterNot { it in AFTER_YES }
     // "Sim, azul" e "sim, barro branco" podem ser outro bairro.
-    return words.none { it in NOT_SURE } && onlySmallTalk(words, ctx) && (words.all { saysNoPlace(it) } || words.any { it in ONLY_TALK })
+    return all.none { it in NOT_SURE } && onlySmallTalk(words, ctx) && (words.all { saysNoPlace(it) } || words.any { it in ONLY_TALK })
 }

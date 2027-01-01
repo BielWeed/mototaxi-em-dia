@@ -115,6 +115,11 @@ private val ONLY_YES = setOf("sim", "s", "ss")
 private val YES_PHRASE = Regex(
     "^(?:(?:ta|esta) (?:bom|otimo)|(?:pode|pd) (?:mandar|manda|vir|vim|confirmar)|(?:e|eh) (?:esse|este|ai|la|aqui)(?: (?:ai|msm|mesmo|memo|sim|uai))*)(?: (?:sim|uai|moco|moca|obrigado|obrigada|obg|por favor|pfv|pf))*$",
 )
+/** A resposta começa afirmando com força: "isso mesmo", "certinho", "é esse mesmo sim". "Isso" ou "é" sozinhos ainda podem ser outra conversa ("isso pesa muito"). */
+private val STARTS_WITH_YES = Regex(
+    "^(?:(?:uai|ah|e|eh) )*(?:sim|s|ss|aham|uhum|certo|certinho|certim|certissimo|correto|corretissimo|exato|exatamente|positivo|confirmo|confirmado|(?:isso|issu|(?:e|eh) esse) (?:mesmo|msm|memo|ai))" +
+        "(?: (?:sim|mesmo|msm|memo|ai|esse|uai))*(?= |$)",
+)
 private val POLITE_YES = Regex("\\bpor favor\\b|(?<=\\bclaro )que(?= sim\\b)")
 
 /**
@@ -133,7 +138,8 @@ private fun saysYes(text: String, name: String, ctx: TalkContext): Boolean {
     val rest = if (at == null) words else words.take(at) + words.drop(at + area.size)
     val affirms = if (at == null) rest.any { it in YES } else words.take(at).any { it in ONLY_YES }
     if (affirms && rest.all { it in YES || it in YES_FILL }) return true
-    return at == null && words.firstOrNull() in ONLY_YES && isJustChatAfterYes(text.substring(wordSpans(text).first().end), ctx)
+    val said = words.joinToString(" ")
+    return at == null && STARTS_WITH_YES.find(said)?.let { isJustChatAfterYes(said.substring(it.range.last + 1), ctx) } == true
 }
 
 /** A resposta é o sim da pergunta que está na tela? */
