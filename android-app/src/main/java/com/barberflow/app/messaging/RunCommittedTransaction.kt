@@ -2,43 +2,12 @@ package com.barberflow.app.messaging
 
 import androidx.room.withTransaction
 import com.barberflow.app.data.AppDatabase
-import kotlin.coroutines.CoroutineContext
+import com.barberflow.app.data.withContextExactVm
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
-import kotlinx.coroutines.withContext
-
-/**
- * Executa [block] sob [context] sem deixar [VirtualMachineError] atravessar a fronteira de
- * [withContext], evitando que o StackTraceRecovery do kotlinx.coroutines clone o erro (e aloque
- * heap durante um OutOfMemoryError).
- */
-@Suppress("UNCHECKED_CAST")
-internal suspend fun <T> withContextExactVm(
-    context: CoroutineContext,
-    block: suspend () -> T,
-): T {
-    var vmError: VirtualMachineError? = null
-    val result = try {
-        withContext(context) {
-            try {
-                block()
-            } catch (vm: VirtualMachineError) {
-                vmError = vm
-                null
-            }
-        }
-    } catch (cancelled: CancellationException) {
-        val fatal = vmError
-        if (fatal != null) throw fatal
-        throw cancelled
-    }
-    val fatal = vmError
-    if (fatal != null) throw fatal
-    return result as T
-}
 
 /**
  * Garante que efeitos pós-commit rodem sob [NonCancellable] mesmo se a corrotina for cancelada ao

@@ -86,35 +86,35 @@ class OutboxDispatcher(
                     needsPostCommit = { it != null },
                     postCommit = { committedClaim = it },
                 ) {
-                        val dao = db.dao()
-                        if (DataMaintenanceLock.isMaintenanceActive) return@runCommittedTransaction null
-                        val item = dao.outboxMessage(id) ?: return@runCommittedTransaction null
-                        if (pauseGate(item.conversationId) || deferGate(item.conversationId) || waitingBlocks(item.deduplicationKey, item.conversationId)) {
-                            return@runCommittedTransaction null
+                    val dao = db.dao()
+                    if (DataMaintenanceLock.isMaintenanceActive) return@runCommittedTransaction null
+                    val item = dao.outboxMessage(id) ?: return@runCommittedTransaction null
+                    if (pauseGate(item.conversationId) || deferGate(item.conversationId) || waitingBlocks(item.deduplicationKey, item.conversationId)) {
+                        return@runCommittedTransaction null
+                    }
+                    val claimedAt = now()
+                    if (dao.claimOutbox(id, claimedAt) != 1) return@runCommittedTransaction null
+                    // Aviso/lembrete adiado: a janela de 10 min conta de quando a linha SAI, não de quando foi criada.
+                    HumanWaiting.rekeyedAt(item.conversationId, item.deduplicationKey, claimedAt)?.let { dao.rekeyClaimedOutbox(id, it) }
+                    val candidates = remainingConfirmations.distinct().filter { it != id }.mapNotNull { partnerId ->
+                        dao.outboxMessage(partnerId)?.takeIf {
+                            it.conversationId == item.conversationId &&
+                                HumanWaiting.isCommittedOrderConfirmation(it.deduplicationKey) &&
+                                it.state == "PENDING" &&
+                                it.nextAttemptAt <= claimedAt &&
+                                it.attempts < 3
                         }
-                        val claimedAt = now()
-                        if (dao.claimOutbox(id, claimedAt) != 1) return@runCommittedTransaction null
-                        // Aviso/lembrete adiado: a janela de 10 min conta de quando a linha SAI, não de quando foi criada.
-                        HumanWaiting.rekeyedAt(item.conversationId, item.deduplicationKey, claimedAt)?.let { dao.rekeyClaimedOutbox(id, it) }
-                        val candidates = remainingConfirmations.distinct().filter { it != id }.mapNotNull { partnerId ->
-                            dao.outboxMessage(partnerId)?.takeIf {
-                                it.conversationId == item.conversationId &&
-                                    HumanWaiting.isCommittedOrderConfirmation(it.deduplicationKey) &&
-                                    it.state == "PENDING" &&
-                                    it.nextAttemptAt <= claimedAt &&
-                                    it.attempts < 3
-                            }
-                        }
-                        // Se o texto combinado passar do limite seguro (4000), envia SÓ a linha principal e mantém a confirmação como linha própria.
-                        val partners = if (
-                            candidates.isNotEmpty() &&
-                            combinedFitsLimit(candidates.map { it.body }, item.body)
-                        ) {
-                            candidates.filter { partner -> dao.claimOutbox(partner.id, claimedAt) == 1 }
-                        } else {
-                            emptyList()
-                        }
-                        Claim(item, partners)
+                    }
+                    // Se o texto combinado passar do limite seguro (4000), envia SÓ a linha principal e mantém a confirmação como linha própria.
+                    val partners = if (
+                        candidates.isNotEmpty() &&
+                        combinedFitsLimit(candidates.map { it.body }, item.body)
+                    ) {
+                        candidates.filter { partner -> dao.claimOutbox(partner.id, claimedAt) == 1 }
+                    } else {
+                        emptyList()
+                    }
+                    Claim(item, partners)
                 }
             } catch (cancelled: CancellationException) {
                 committedClaim?.let { lost ->
