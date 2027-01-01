@@ -224,6 +224,71 @@ class AreaConfirmTest {
     }
 
     @Test
+    fun `quanto fica mostra o valor depois do sim nos dois sentidos`() {
+        listOf(
+            arrayOf("quanto fica do centro pra vila operaria?"), arrayOf("quanto fica da vila operaria pro centro?"),
+            arrayOf("quanto fica pra jardim europa?", "centro"), arrayOf("menu", "3", "centro", "batuque"), arrayOf("menu", "3", "batuque", "centro"),
+        ).forEach { asked ->
+            listOf("1", "sim").forEach { yes ->
+                val turn = say(*asked, yes)
+                assertEquals("${asked.toList()}: ${turn.reply}", TalkStep.PRICE_SHOWN, turn.state.step)
+                assertTrue("${asked.toList()}: ${turn.reply}", "R$ 9,00" in turn.reply!! && "Centro" in turn.reply!!)
+            }
+            listOf("não sei", "tenho 2 malas", "acho que sim").forEach { assertTrue("$it", "R$" !in say(*asked, it).reply.orEmpty()) }
+        }
+        // Os dois de fora da lista: um sim para cada.
+        val two = arrayOf("quanto fica da vila operaria pra jardim europa?", "sim")
+        assertTrue("R$" !in say(*two).reply!!)
+        assertTrue(say(*two, "sim").reply!!, "R$ 9,00" in say(*two, "sim").reply!!)
+    }
+
+    @Test
+    fun `mais jeitos de dizer sim`() {
+        val order = arrayOf("quero uma moto", "centro", "rua b 7", "batuque")
+        listOf("sim kkk", "tá bom", "ta bom", "pode mandar", "pode vir", "sim, pode mandar logo", "certinho", "é esse mesmo", "é lá mesmo", "fechou", "sim obrigada", "sim, tô com pressa", "isso ai", "ta certo sim").forEach {
+            assertEquals("$it: ${say(*order, it).reply}", 900L, turnPrice(say(*order, it)))
+        }
+        val bikes = say(*order, "sim, 2 motos")
+        assertEquals(bikes.reply, 2 to 900L, bikes.state.draft.bikes to turnPrice(bikes))
+        // Vai mais alguém: ou são duas motos, ou o valor fica com a atendente.
+        listOf("sim, minha mãe vai junto", "sim, tem um idoso comigo", "sim, vou com minha mãe", "sim, minha amiga vai comigo").forEach {
+            val turn = say(*order, it)
+            assertTrue("$it: ${turn.reply}", turnPrice(turn) == null || turn.state.draft.bikes == 2)
+        }
+        val change = say(*order, "sim, troco pra 50")
+        assertEquals(change.reply, 5000L to 900L, change.state.draft.changeForCents to turnPrice(change))
+        listOf(
+            "sim?", "sim, mas é na boa vista", "sim, só que não sei", "sim ou não", "acho que sim", "pode ser", "pode repetir", "isso pesa muito", "sim, batuque não",
+            "quase isso", "tá bom de chuva", "bom", "pode vir rapidinho que tô com 2 malas", "sim, 2 malas", "sim, às 18h", "manda o motoqueiro ou não",
+        ).forEach { assertTrue("$it: ${say(*order, it).reply}", turnPrice(say(*order, it)) != 900L) }
+    }
+
+    @Test
+    fun `recado inofensivo com o resumo na tela nao tira o valor`() {
+        val order = arrayOf("quero uma moto", "rua c 30, santa rita", "boa vista")
+        listOf(
+            "vou sozinha", "tem desconto?", "a rua é de terra", "tá chovendo aqui", "portão verde", "a casa é amarela", "tem cachorro bravo", "traz capacete", "meu marido vai pagar",
+            "tô com uma sacola", "meu celular tá sem bateria", "é a primeira vez que peço", "vem devagar",
+        ).forEach {
+            val turn = say(*order, it)
+            assertEquals("$it: ${turn.reply}", Triple("Rua C, 30, Santa Rita", "Boa Vista", 1500L), Triple(turn.state.draft.pickup, turn.state.draft.dropoff, turnPrice(turn)))
+            assertTrue("$it: ${originalMessageNote(turn.state.draft)}", it in originalMessageNote(turn.state.draft))
+        }
+    }
+
+    @Test
+    fun `com lugar ou duvida do endereco o recado continua tirando o valor`() {
+        val order = arrayOf("quero uma moto", "rua c 30, santa rita", "boa vista")
+        listOf(
+            "tô com minha mãe na UPA", "errei, é na rua b 10", "não é lá não, é outra casa", "casa da maria", "na minha tia", "tô na casa da minha mãe", "batuque", "mercado do zé", "portão verde da oficina",
+            "a rua é goias", "número 45", "antes passa na minha tia", "vila esperança", "morro azul", "fica no morro alto", "casa amarela", "é no barro preto", "paciência", "a rua é graça", "minha mochila tá no mercadinho", "tô no serviço",
+        ).forEach {
+            val turn = say(*order, it)
+            assertTrue("$it: ${turn.reply}", turnPrice(turn) != 1500L || turn.state.draft.pickup != "Rua C, 30, Santa Rita" || turn.state.draft.dropoff != "Boa Vista")
+        }
+    }
+
+    @Test
     fun `sim adiantado volta a pergunta`() {
         val asked = say("quero uma moto", "centro", "mercado", "batuque").state
         listOf("1", "isso mesmo", "é", "claro", "uhum", "s", "simm", "sim, batuque").forEach {

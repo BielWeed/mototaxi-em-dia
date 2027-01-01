@@ -99,7 +99,7 @@ private fun withoutUnconfirmedName(turn: TalkTurn, ctx: TalkContext): TalkTurn {
 
 private val SCREEN_START = listOf("📋", "💰")
 
-private val YES = setOf("sim", "s", "ss", "isso", "issu", "exato", "exatamente", "claro", "correto", "certo", "aham", "uhum", "positivo", "mesmo", "msm", "blz", "beleza", "certeza", "certinho", "confirmado", "confirmo")
+private val YES = setOf("sim", "s", "ss", "isso", "issu", "exato", "exatamente", "claro", "correto", "certo", "aham", "uhum", "positivo", "mesmo", "msm", "blz", "beleza", "certeza", "certinho", "confirmado", "confirmo", "certim", "certissimo", "corretissimo", "fechou", "fechado", "positvo")
 private val YES_FILL = setOf(
     "e", "eh", "o", "ai", "la", "aqui", "esse", "este", "nesse", "desse", "com", "ok", "ta", "esta", "moca", "moco", "senhor", "senhora", "uai",
     "obrigado", "obrigada", "obg", "pfv", "pf", "bairro", "no", "na", "pode", "mandar", "vir", "vim",
@@ -111,27 +111,33 @@ private val WRONG = setOf("errado", "errada", "errou")
 private val NO_FILL = setOf("e", "eh", "esse", "este", "o", "bairro", "isso", "ta", "esta", "nesse", "certo", "moca", "moco")
 
 private val ONLY_YES = setOf("sim", "s", "ss")
+/** A frase inteira: "tá bom", "pode mandar", "é esse mesmo", "é lá". */
+private val YES_PHRASE = Regex(
+    "^(?:(?:ta|esta) (?:bom|otimo)|(?:pode|pd) (?:mandar|manda|vir|vim|confirmar)|(?:e|eh) (?:esse|este|ai|la|aqui)(?: (?:ai|msm|mesmo|memo|sim|uai))*)(?: (?:sim|uai|moco|moca|obrigado|obrigada|obg|por favor|pfv|pf))*$",
+)
 private val POLITE_YES = Regex("\\bpor favor\\b|(?<=\\bclaro )que(?= sim\\b)")
 
 /**
  * Só o sim claro: "acho que sim", "sim?" e "é que tenho duas malas" não contam. Repetir o que estava na pergunta não confirma nada;
  * com o nome junto, só vale o "sim" dito antes dele ("sim, batuque").
  */
-private fun saysYes(text: String, name: String): Boolean {
+private fun saysYes(text: String, name: String, ctx: TalkContext): Boolean {
     val plain = POLITE_YES.replace(splitWords(text).joinToString(" "), " ")
     if ('?' in text) return false
     if (parseMenuNumber(text) == 1 || isClearYes(text)) return true
-    val words = splitWords(plain).map { if (LONG_YES.matches(it)) "sim" else it }
+    val words = splitWords(plain).filterNot { isLaughOnly(it) }.map { if (LONG_YES.matches(it)) "sim" else it }
+    if (YES_PHRASE.matches(words.joinToString(" "))) return true
     if (words == listOf("e") || words == listOf("eh")) return true
     val area = splitWords(name)
     val at = (0..words.size - area.size).firstOrNull { words.subList(it, it + area.size) == area }
     val rest = if (at == null) words else words.take(at) + words.drop(at + area.size)
     val affirms = if (at == null) rest.any { it in YES } else words.take(at).any { it in ONLY_YES }
-    return affirms && rest.all { it in YES || it in YES_FILL }
+    if (affirms && rest.all { it in YES || it in YES_FILL }) return true
+    return at == null && words.firstOrNull() in ONLY_YES && isJustChatAfterYes(text.substring(wordSpans(text).first().end), ctx)
 }
 
 /** A resposta é o sim da pergunta que está na tela? */
-internal fun saysYesToArea(draft: RideDraft, text: String, ctx: TalkContext): Boolean = openArea(draft, ctx)?.let { saysYes(text, it.name) } == true
+internal fun saysYesToArea(draft: RideDraft, text: String, ctx: TalkContext): Boolean = openArea(draft, ctx)?.let { saysYes(text, it.name, ctx) } == true
 
 private val LEADING_NO = Regex("^\\s*(?:n[ãa]o|n|nn|num|nun|errado|errou|negativo)\\b[\\s,.;!-]*", RegexOption.IGNORE_CASE)
 private val AREA_IS = Regex("^(?:o\\s+bairro\\s+)?(?:(?:é|e|eh|fica|aqui)\\s+)?(?:(?:no|na|o|a)\\s+)?(?:bairro\\s+)?", RegexOption.IGNORE_CASE)
@@ -147,10 +153,13 @@ private fun otherArea(text: String, saidNo: Boolean): String {
     return AREA_IS.replace(name, "").trim(' ', '.', ',', ';', '!')
 }
 
+/** "Sim, 2 motos", "sim, troco pra 50": o que veio junto entra no pedido. Na pergunta só de preço ainda não há pedido. */
+private fun withYesExtras(draft: RideDraft, text: String, ctx: TalkContext): RideDraft = if (isPriceOnly(draft)) draft else withSaidExtras(draft, text, ctx)
+
 internal fun handleConfirmArea(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
     val open = openArea(state.draft, ctx) ?: return resume(state, ctx)
-    if (saysYes(text, open.name)) return resume(state.copy(draft = state.draft.withConfirmedArea(open.name).withoutMarks(INSTEAD_OF)), ctx)
+    if (saysYes(text, open.name, ctx)) return resume(state.copy(draft = withYesExtras(state.draft, text, ctx).withConfirmedArea(open.name).withoutMarks(INSTEAD_OF)), ctx)
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
     clearChange(state, text, ctx)?.let { return it }
     handleOtherWish(state, text, RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId), ctx)?.let { return it }
@@ -247,10 +256,12 @@ private fun baseAddress(open: OpenArea, ctx: TalkContext): String {
 private fun resume(state: TalkState, ctx: TalkContext): TalkTurn {
     if (!isPriceOnly(state.draft)) return enterReview(state.copy(misses = 0), ctx)
     val active = activePlaces(ctx.places)
-    val known = pricedPlace(state.draft.pickup, state.draft.pickupPlaceId, active, ctx.settings) != null &&
-        pricedPlace(state.draft.dropoff, state.draft.dropoffPlaceId, active, ctx.settings) != null
+    // Na pergunta de preço, a origem da lista vem só com o código dela: o nome volta aqui.
+    val draft = state.draft.let { if (it.pickup.isBlank()) it.copy(pickup = activePlaceById(it.pickupPlaceId, active)?.name.orEmpty()) else it }
+    val known = pricedPlace(draft.pickup, draft.pickupPlaceId, active, ctx.settings) != null &&
+        pricedPlace(draft.dropoff, draft.dropoffPlaceId, active, ctx.settings) != null
     if (!known) return noPriceForThis()
-    val next = TalkState(step = TalkStep.PRICE_SHOWN, draft = state.draft.withoutMarks(PRICE_ONLY))
+    val next = TalkState(step = TalkStep.PRICE_SHOWN, draft = draft.withoutMarks(PRICE_ONLY))
     val (reply, effects) = screenPromptFor(next, ctx)
     return TalkTurn(state = next, reply = reply, effects = effects)
 }

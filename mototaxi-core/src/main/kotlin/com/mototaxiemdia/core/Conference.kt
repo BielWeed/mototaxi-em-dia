@@ -97,7 +97,7 @@ private val PLACE_LIKE = setOf("casa", "apartamento", "apto", "predio", "vila", 
 /** A mensagem inteira só diz como a pessoa está ou quem vai: fica na observação, e não muda endereço. */
 internal fun isRemark(text: String, ctx: TalkContext): Boolean {
     val said = splitWords(text).joinToString(" ")
-    return isForWhom(text) || WEARING.replace(withoutLooks(said, ctx), " ").let { it != said && saysNoPlace(it) }
+    return isForWhom(text) || isSmallRemark(text, ctx) || WEARING.replace(withoutLooks(said, ctx), " ").let { it != said && saysNoPlace(it) }
 }
 
 internal fun isForWhom(text: String): Boolean = FOR_WHOM.matches(splitWords(text).joinToString(" "))
@@ -176,11 +176,15 @@ private fun releasedAfter(released: String, message: Int): List<String> = releas
     line.substringAfter('|').takeIf { upTo > message }
 }.toList()
 
+/** "0|#recado:<nº da mensagem>": conversa dita com o resumo na tela, sem lugar nenhum e sem mexer nos endereços. */
+private const val SMALL_REMARK = "0|#recado:"
+
 /** As palavras de lugar que a pessoa disse e que não estão em endereço nenhum do pedido. Vazio = nada sumiu. */
 internal fun unheard(draft: RideDraft, ctx: TalkContext): List<String> {
     if (draft.said.isBlank()) return emptyList()
     val kept = listOf(draft.pickup, draft.dropoff, draft.parcelWhat, draft.parcelReceiver, ctx.passenger.name).map(::comparable)
     return draft.said.lines().flatMapIndexed { i, message ->
+        if (SMALL_REMARK + i in draft.released.lines()) return@flatMapIndexed emptyList()
         val known = kept + releasedAfter(draft.released, i).map { comparable(guardStreetPara(it)) }
         placeRuns(message, draft, ctx).filter { run -> known.none { isIn(run, it) } }.map { it.joinToString(" ") }
     }
@@ -377,7 +381,10 @@ private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, a
     // A frase que a trava segurou vai sempre junto: é ela que explica à atendente o que a pessoa quis dizer.
     val said = if (turn !== answered) collapseSpaces(input.text) else if (input.kind == InputKind.TEXT) heard(previous, input.text, turn, ctx) else ""
     val remembered = remember(previous, turn, asTyped(said, typed))
-    val marks = heldMarks(answered.state.draft, turn.state.draft, remembered.said.lines().lastIndex)
+    val sameAddresses = previous.draft.pickup == remembered.pickup && previous.draft.dropoff == remembered.dropoff
+    val smallRemark = said.isNotEmpty() && previous.step == TalkStep.REVIEW && sameAddresses && turn === answered && isSmallRemark(said, ctx)
+    val marks = heldMarks(answered.state.draft, turn.state.draft, remembered.said.lines().lastIndex) +
+        listOfNotNull((SMALL_REMARK + remembered.said.lines().lastIndex).takeIf { smallRemark })
     val state = turn.state.copy(draft = remembered.copy(released = (listOf(remembered.released) + marks).filter { it.isNotEmpty() }.joinToString("\n")))
     val changed = listOfNotNull(
         newAddress("📍 *Busca", previous, previous.draft.pickup, state.draft.pickup),
