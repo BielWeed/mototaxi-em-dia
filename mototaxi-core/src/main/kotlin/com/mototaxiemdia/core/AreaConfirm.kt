@@ -317,10 +317,16 @@ private fun giveUp(state: TalkState, open: OpenArea, text: String, ctx: TalkCont
     return enterReview(state.copy(draft = draft.withMark(heldMark(open.isPickup, message, base)), misses = 0), ctx)
 }
 
-/** O que a pessoa respondeu fica guardado, menos o sim, o não e o número. */
-internal fun isSavedAnswer(text: String): Boolean =
-    (text.any(Char::isLetter) || text.count(Char::isDigit) > 1) && !isClearYes(text) &&
-        (hasOtherPicture(text) || !splitWords(text).all { it in YES || it in YES_AROUND || it in NO || it in NO_FILL || it in COURTESY })
+/**
+ * O que a pessoa respondeu fica guardado. Só não se guarda o que é inteiro um sim com cortesia, inteiro um "não" ou o número da opção:
+ * "não, querida" conta à atendente que o bairro foi negado.
+ */
+internal fun isSavedAnswer(text: String): Boolean {
+    if (hasOtherPicture(text)) return true
+    if (isClearYes(text) || parseMenuNumber(text) in 1..2 || text.none(Char::isLetterOrDigit)) return false
+    val words = splitWords(text)
+    return !words.all { it in YES || it in YES_AROUND || it in COURTESY } && !words.all { it in NO || it in NO_FILL }
+}
 
 /** "Voltar" na pergunta do bairro pede de novo aquele endereço. */
 internal fun backFromConfirmArea(state: TalkState, ctx: TalkContext): TalkTurn {
