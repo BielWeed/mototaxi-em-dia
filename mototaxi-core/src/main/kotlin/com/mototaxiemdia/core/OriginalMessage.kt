@@ -28,8 +28,11 @@ private fun withoutPersonalData(message: String): String =
 
 private fun saysMore(message: String, known: Set<String>): Boolean = splitWords(message).any { it !in GLUE && it !in known }
 
-/** O texto da observação da corrida; vazio quando a pessoa não disse nada além dos endereços. */
-fun originalMessageNote(draft: RideDraft): String {
+/** O texto da observação da corrida; vazio quando a pessoa não disse nada além dos endereços. Começa pelo dia em aberto, se houver. */
+fun originalMessageNote(draft: RideDraft): String =
+    listOf(openWhen(draft)?.let { pendingWhenNote(withoutPersonalData(it)) }.orEmpty(), whatWasSaid(draft)).filter { it.isNotEmpty() }.joinToString(". ")
+
+private fun whatWasSaid(draft: RideDraft): String {
     if (draft.said.isBlank()) return ""
     val addresses = splitWords(listOf(draft.pickup, draft.dropoff, draft.parcelWhat, draft.parcelReceiver).joinToString(" ")).toSet()
     val inDoubt = messagesInDoubt(draft)

@@ -13,7 +13,9 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
         return TalkTurn(state = clean, reply = reply, effects = effects)
     }
     // Checa opções da tela antes de comandos globais para que "Mandar para a atendente" grave QUOTE.
-    matchOption(text, options, FirstOption.CLEAR_YES)?.let { action ->
+    // "Quero marcar pra amanhã às 8h" já traz a data: quem lê é o leitor de datas, e não a opção de marcar.
+    val dated = parseMenuNumber(text) == null && WhenReader.read(text, ctx.now, ctx.settings.zoneId)?.at != null
+    matchOption(text, options, FirstOption.CLEAR_YES)?.takeUnless { it == ReviewAction.SCHEDULE && dated }?.let { action ->
         return executeReviewAction(state, action, ctx)
     }
 
@@ -91,14 +93,16 @@ private fun correctedDraft(draft: RideDraft, u: Understanding, extraChange: Long
 private fun executeReviewAction(state: TalkState, action: ReviewAction, ctx: TalkContext): TalkTurn = when (action) {
     ReviewAction.CONFIRM -> {
         val lateReason = state.draft.scheduledAt?.takeIf { it <= ctx.now }?.let { validateScheduled(it, ctx).rejectedReason }
+        // Com o dia em aberto a corrida vai sem data: quem combina é a atendente, mesmo com a base fechada.
+        val open = openWhen(state.draft) != null
         if (!isDraftComplete(state.draft, ctx)) {
             advanceOrder(state.copy(editing = true, misses = 0), ctx)
-        } else if (lateReason != null) {
+        } else if (lateReason != null && !open) {
             TalkTurn(
                 state = state.copy(step = TalkStep.ASK_WHEN, editing = true, misses = 0),
                 reply = "$lateReason\nEscolha outro horário para marcar.",
             )
-        } else if (state.draft.scheduledAt == null && !Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
+        } else if (!open && state.draft.scheduledAt == null && !Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
             val nextOpen = Hours.nextOpening(ctx.hours, ctx.settings.zoneId, ctx.now)
             val openInfo = nextOpen?.let {
                 val (line, _) = formatOpeningLabel(it, ctx.now, ctx.settings.zoneId)
@@ -111,8 +115,10 @@ private fun executeReviewAction(state: TalkState, action: ReviewAction, ctx: Tal
         } else {
             val key = state.orderKey.ifBlank { ctx.newKey() }
             // Congela sempre o valor que o resumo mostrou, mesmo que a lista ou o horário tenha mudado.
-            val effect = TalkEffect.CreateRides(draft = state.draft, priceCents = state.shownPriceCents, orderKey = key)
-            val reply = afterCreateReply(state.draft, state.shownPriceCents, emptyList(), ctx.freeDrivers, ctx)
+            val draft = if (open) state.draft.copy(scheduledAt = null) else state.draft
+            val price = state.shownPriceCents.takeUnless { open }
+            val effect = TalkEffect.CreateRides(draft = draft, priceCents = price, orderKey = key)
+            val reply = afterCreateReply(draft, price, emptyList(), ctx.freeDrivers, ctx)
             // Nenhuma lista numerada ficou na tela: um segundo "1" não pode escolher nada.
             TalkTurn(state = TalkState(step = TalkStep.START), reply = reply, effects = listOf(effect))
         }
@@ -433,6 +439,7 @@ internal fun handleRideOpen(
     if (u.intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)
     if (u.intent == Understanding.Intent.ERASE) return openEraseConfirm(state, ctx)
     if (u.intent == Understanding.Intent.PRICE) return handlePriceFromUnderstanding(TalkState(step = TalkStep.PRICE_ASK), text, u, ctx)
+    if (u.pickup == null && u.dropoff == null && group.isNotEmpty() && changesWhenOf(group.first().ride, text, ctx)) return callAttendant(state, ctx)
     if (asksForAnotherRide(text, u)) {
         return startOrderFromUnderstanding(TalkState(step = TalkStep.START), text, u, ctx, fromStart = true)
     }

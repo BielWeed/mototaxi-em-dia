@@ -174,7 +174,7 @@ internal fun reviewPrompt(
             add(prefix)
             add("📋 $title")
         }
-        draft.scheduledAt?.let { add("📅 ${formatScheduled(it, ctx.now, ctx.settings.zoneId)}") }
+        reviewWhenLine(draft, ctx)?.let(::add)
         if (draft.bikes > 1) add("🏍️ ${draft.bikes} motos")
         if (isParcel && draft.parcelWhat.isNotBlank()) add("📦 ${draft.parcelWhat}")
         add(pickupLine)

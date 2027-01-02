@@ -21,7 +21,7 @@ private data class TimeSpec(
 internal data class WhenParse(val result: WhenReader.When, val ranges: List<IntRange>)
 
 // Trechos com palavras ou números de tempo que NÃO são horário marcado da corrida.
-private val MASK_PATTERNS = listOf(
+internal val MASK_PATTERNS = listOf(
     Regex("\\b(?:bom|boa|boas|bons)\\s+(?:dia|tarde|noite|madruga|madrugada)\\b"),
     Regex("\\bate\\s+(?:amanha|mais\\s+tarde|logo|depois)\\b"),
     Regex(
@@ -47,17 +47,17 @@ private val MASK_PATTERNS = listOf(
     Regex("\\bdeixar\\s+marcad[ao]\\b"),
 )
 
-private val REL_HALF_HOUR = Regex("\\b(?:(?:pra|para)\\s+)?(?:daqui\\s+(?:a\\s+)?|em\\s+)meia\\s+hora\\b")
-private val REL_HOURS = Regex(
+internal val REL_HALF_HOUR = Regex("\\b(?:(?:pra|para)\\s+)?(?:daqui\\s+(?:a\\s+)?|em\\s+)meia\\s+hora\\b")
+internal val REL_HOURS = Regex(
     "\\b(?:(?:pra|para)\\s+)?(?:daqui\\s+(?:a\\s+)?|em\\s+)(\\d+|uma|um|duas|dois|tres)\\s*" +
         "(?:h(\\d{2})(?:min|m)?\\b|(?:h|hs|hrs|horas?)\\b(?:\\s*(?:e\\s+(meia|\\d{1,2})|(\\d{2}))(?:\\s*min(?:uto)?s?)?\\b)?)",
 )
-private val REL_MINUTES = Regex(
+internal val REL_MINUTES = Regex(
     "\\b(?:(?:pra|para)\\s+)?(?:daqui\\s+(?:a\\s+)?(\\d+)\\s*(?:min(?:uto)?s?|m)|em\\s+(\\d+)\\s*min(?:uto)?s?)\\b",
 )
-private val REL_VAGUE = Regex("\\b(?:(?:pra|para)\\s+)?daqui\\s+(?:a\\s+pouco|uns\\s+minutos|alguns\\s+minutos)\\b")
+internal val REL_VAGUE = Regex("\\b(?:(?:pra|para)\\s+)?daqui\\s+(?:a\\s+pouco|uns\\s+minutos|alguns\\s+minutos)\\b")
 
-private val AMBIGUOUS_RANGE = Regex(
+internal val AMBIGUOUS_RANGE = Regex(
     "\\bentre\\s+(?:as\\s+)?\\d{1,2}(?:[:h]\\d{0,2})?\\s+e\\s+(?:as\\s+)?\\d{1,2}\\b" +
         "|\\b\\d{1,2}\\s*(?:h|hs|hrs|horas?|:00|:30)\\s*(?:ou|a|ate)\\s*(?:as\\s+)?\\d{1,2}\\b" +
         "|\\b\\d{1,2}\\s+ou\\s+\\d{1,2}\\s*(?:h|hs|hrs|horas?|(?:da|de)\\s+(?:manha|tarde|noite|madrugada))\\b",
@@ -103,7 +103,7 @@ private val INFO_QUESTION = Regex("\\b(?:quanto|preco|valor|aberto|abertos|abre|
 
 private val WORD_NUMBERS = mapOf("um" to 1, "uma" to 1, "dois" to 2, "duas" to 2, "tres" to 3)
 
-private val WEEKDAYS = mapOf(
+internal val WEEKDAYS = mapOf(
     "segunda" to DayOfWeek.MONDAY,
     "terca" to DayOfWeek.TUESDAY,
     "quarta" to DayOfWeek.WEDNESDAY,

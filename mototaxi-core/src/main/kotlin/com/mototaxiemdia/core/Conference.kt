@@ -7,7 +7,7 @@ package com.mototaxiemdia.core
  */
 
 /** Passos em que o pedido está sendo montado: só neles o que a pessoa escreve é guardado. */
-private val DRAFT_STEPS = setOf(
+internal val DRAFT_STEPS = setOf(
     TalkStep.ASK_NAME, TalkStep.ASK_PICKUP, TalkStep.ASK_PICKUP_AREA, TalkStep.ASK_DROPOFF, TalkStep.ASK_DROPOFF_AREA, TalkStep.PARCEL_WHAT,
     TalkStep.PARCEL_RECEIVER, TalkStep.PARCEL_PAYER, TalkStep.ASK_WHEN, TalkStep.REVIEW, TalkStep.EDIT_MENU, TalkStep.ROUND_TRIP, TalkStep.ASK_WHICH,
     TalkStep.CONFIRM_AREA,
@@ -373,10 +373,10 @@ private fun asTyped(said: String, typed: String): String =
 
 /** Passa por aqui toda resposta do robô: guarda o que a pessoa disse do lugar e tira o valor do resumo que não confere. */
 internal fun conferred(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn =
-    // Por último: a dúvida de quantas motos são só tira o valor do resumo pronto, e não muda pergunta nenhuma.
-    notedCompany(before, input, askToConfirmArea(before, conferredDraft(before, input, typed, answered, ctx), ctx).let {
-        if (it.state.step == TalkStep.REVIEW && hasOpenCompany(it.state.draft)) withoutPrice(it, ctx) else it
-    })
+    // Por último: a dúvida de quantas motos são e a do dia e da hora só tiram o valor do resumo pronto, e não muda pergunta nenhuma.
+    notedCompany(before, input, askToConfirmArea(before, withWhenChecked(before, input, typed, conferredDraft(before, input, typed, answered, ctx), ctx), ctx).let {
+        if (it.state.step == TalkStep.REVIEW && (hasOpenCompany(it.state.draft) || openWhen(it.state.draft) != null)) withoutPrice(it, ctx) else it
+    }).let { withWhenShown(before, input, it, ctx) }
 
 /** "Minha mãe vai comigo" e "uma moto só", com o resumo na tela, foram entendidos: o robô diz que anotou, e a tela é a mesma. */
 private fun notedCompany(before: TalkState, input: TalkInput, turn: TalkTurn): TalkTurn {
@@ -422,7 +422,7 @@ private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, a
 /** Do "Valor" para baixo é o que muda sem preço; o começo (aviso, endereços) fica como estava. */
 internal fun withoutPrice(turn: TalkTurn, ctx: TalkContext): TalkTurn = withPrice(turn, null, ctx)
 
-private fun withPrice(turn: TalkTurn, price: Long?, ctx: TalkContext): TalkTurn {
+internal fun withPrice(turn: TalkTurn, price: Long?, ctx: TalkContext): TalkTurn {
     val summary = reviewPrompt(turn.state.draft, price, ctx)
     val reply = turn.reply?.let { it.substringBefore(PRICE_LINE) + summary.substring(summary.indexOf(PRICE_LINE)) }
     return turn.copy(state = turn.state.copy(shownPriceCents = price), reply = reply)

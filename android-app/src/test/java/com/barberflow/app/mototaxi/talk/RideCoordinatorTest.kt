@@ -14,6 +14,7 @@ import com.barberflow.app.messaging.seedBase
 import com.barberflow.app.mototaxi.data.RideEntity
 import com.barberflow.app.mototaxi.data.RideRequest
 import com.barberflow.app.mototaxi.data.RideStore
+import com.mototaxiemdia.core.AgreedWhen
 import com.mototaxiemdia.core.RideDraft
 import com.mototaxiemdia.core.QueueRules
 import com.mototaxiemdia.core.QueueResult
@@ -96,6 +97,31 @@ class RideCoordinatorTest {
         listOf("Oi, boa noite", "1", "Lucas", "Rua Goiás, 120, Centro, troco pra 50", "Rodoviária").forEach { say(it) }
         say("1")
         assertEquals("Mensagem do passageiro: Rua Goiás, 120, Centro, troco pra 50", rides().single().note)
+    }
+
+    /** Do que a pessoa escreve até a atendente pôr o valor: em nenhum ponto a corrida entra na fila para agora. */
+    @Test
+    fun `dia falado e nao fechado chega na atendente sem data, e so vai para a fila com o dia combinado`() = runBlocking<Unit> {
+        listOf("Oi, boa noite", "1", "Lucas", "Rua Goiás, 120, Centro", "Rodoviária, de madrugada").forEach { say(it) }
+        val done = say("1")
+        val ride = rides().single()
+        assertEquals(done.reply, listOf("QUOTE", null, null), listOf(ride.status, ride.scheduledAt, ride.priceCents))
+        assertTrue(ride.note, ride.note.startsWith("FALTA COMBINAR O DIA E A HORA: \"de madrugada\""))
+
+        val store = RideStore(db, now = { clock })
+        assertTrue(store.editRide(ride.id, ride.pickup, ride.dropoff, 1_500L) is QueueResult.Refused)
+        assertEquals("QUOTE", rides().single().status)
+        val at = clock + 12 * 60 * 60_000L
+        assertTrue(store.editRide(ride.id, ride.pickup, ride.dropoff, 1_500L, AgreedWhen(at)) is QueueResult.Ok)
+        assertEquals(listOf("SCHEDULED", at, 1_500L), rides().single().let { listOf(it.status, it.scheduledAt, it.priceCents) })
+    }
+
+    @Test
+    fun `outro dia dito logo depois de confirmar chama a atendente`() = runBlocking<Unit> {
+        untilReview()
+        say("1")
+        assertTrue(say("é pra amanhã às 8h").humanRequested)
+        assertEquals(1, rides().size)
     }
 
     @Test
