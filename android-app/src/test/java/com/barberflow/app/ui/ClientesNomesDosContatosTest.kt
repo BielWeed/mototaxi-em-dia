@@ -2,7 +2,9 @@ package com.barberflow.app.ui
 
 import android.Manifest
 import android.os.Looper
+import androidx.lifecycle.ViewModelProvider
 import com.barberflow.app.contatos.ContatoCelular
+import com.barberflow.app.contatos.ContatosFluxo
 import com.barberflow.app.contatos.ContatosFonte
 import com.barberflow.app.contatos.LeituraContatos
 import com.barberflow.app.contatos.NumeroContato
@@ -11,6 +13,7 @@ import com.barberflow.app.contatos.decodeOrigem
 import com.barberflow.app.contatos.encodeOrigem
 import com.barberflow.app.contatos.origemTrazidaDoContato
 import com.barberflow.app.data.ClientEntity
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,9 +37,13 @@ class ClientesNomesDosContatosTest : ClientesTelaHarness() {
 
         @Volatile var lidaNaThreadPrincipal = false
 
+        /** Segura a leitura no meio, para o teste girar o celular antes de ela acabar. */
+        @Volatile var portao: CompletableDeferred<Unit>? = null
+
         override suspend fun ler(): LeituraContatos {
             leituras.incrementAndGet()
             if (Thread.currentThread() === Looper.getMainLooper().thread) lidaNaThreadPrincipal = true
+            portao?.await()
             return leitura
         }
     }
@@ -54,6 +61,8 @@ class ClientesNomesDosContatosTest : ClientesTelaHarness() {
 
     private fun origemDoCarlos(): OrigemCliente.Contatos =
         decodeOrigem(runBlocking { db.dao().client("c-carlos") }!!.source) as OrigemCliente.Contatos
+
+    private fun fluxoDaTela() = ViewModelProvider(activity)[ContatosFluxo::class.java]
 
     private fun darPermissao() = shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.READ_CONTACTS)
 
@@ -94,6 +103,8 @@ class ClientesNomesDosContatosTest : ClientesTelaHarness() {
         abrirTela()
         esperar("a primeira leitura") { agenda.leituras.get() == 1 }
         esperar("o nome novo foi aprendido") { origemDoCarlos().nomeNoWhatsApp == "Carlos Mendes Filho" }
+        // A gravação termina antes de a volta ser marcada: girar no meio disso é "corrida cortada", que a tela nova refaz de propósito.
+        esperar("a volta foi marcada como feita") { fluxoDaTela().nomesAprendidosNestaVolta }
 
         recriar()
         Thread.sleep(300)
@@ -107,6 +118,48 @@ class ClientesNomesDosContatosTest : ClientesTelaHarness() {
         esperar("voltar à tela lê uma vez mais") { agenda.leituras.get() == 2 }
         Thread.sleep(300)
         settle()
+        assertEquals(2, agenda.leituras.get())
+    }
+
+    @Test(timeout = 60_000)
+    fun `ENSAIO gira entre a gravacao e a anotacao`() {
+        darPermissao()
+        val agenda = agendaComCarlosRenomeado()
+        semearCarlosDosContatos()
+        abrirTela()
+        var n = 0
+        while (origemDoCarlos().nomeNoWhatsApp != "Carlos Mendes Filho" && n++ < 2000) {
+            if (agenda.leituras.get() == 0) settle()
+            Thread.sleep(2)
+        }
+        val marcada = fluxoDaTela().nomesAprendidosNestaVolta
+        recriar()
+        Thread.sleep(300)
+        settle()
+        val antes = origemDoCarlos()
+        println("ENSAIO marcada=$marcada leituras=${agenda.leituras.get()} nome=${antes.nomeNoWhatsApp} apelido=${antes.apelido}")
+        assertFalse(marcada)
+    }
+
+    @Test(timeout = 30_000)
+    fun `a rotation in the middle of the reading starts it over and changes nothing else`() {
+        darPermissao()
+        val agenda = agendaComCarlosRenomeado()
+        val portao = CompletableDeferred<Unit>()
+        agenda.portao = portao
+        semearCarlosDosContatos()
+        abrirTela()
+        esperar("a primeira leitura começou") { agenda.leituras.get() == 1 }
+
+        recriar()
+        esperar("a tela nova refaz a leitura cortada") { agenda.leituras.get() == 2 }
+        assertEquals("a leitura cortada não gravou nada", "Carlos Mendes", origemDoCarlos().nomeNoWhatsApp)
+        portao.complete(Unit)
+
+        esperar("o nome novo foi aprendido") { origemDoCarlos().nomeNoWhatsApp == "Carlos Mendes Filho" }
+        esperar("a volta foi marcada como feita") { fluxoDaTela().nomesAprendidosNestaVolta }
+        assertEquals("Carlos Mendes", origemDoCarlos().apelido)
+        assertEquals("Carlos Mendes", runBlocking { db.dao().client("c-carlos") }!!.name)
         assertEquals(2, agenda.leituras.get())
     }
 
