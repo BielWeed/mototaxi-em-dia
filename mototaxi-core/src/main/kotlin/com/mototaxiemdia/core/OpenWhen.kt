@@ -306,15 +306,15 @@ internal fun withWhenShown(before: TalkState, input: TalkInput, turn: TalkTurn, 
     return turn.copy(state = turn.state.copy(misses = 0), reply = shown.replaceFirst(NOT_UNDERSTOOD, noted), understood = true)
 }
 
-/** "Quero outra às 18h", "e mais uma moto sexta às 9h". Sem dizer moto nem corrida, só vale se logo depois vem quando, de onde ou para quem: "outra farmácia" e "outra hora" falam desta. */
+/** "Quero outra às 18h", "e mais uma moto sexta às 9h". Sem dizer moto nem corrida, só vale se logo depois vem quando, de onde ou para quem: "outra farmácia" e "outra hora" falam desta, e "outra sexta" pode ser o dia dela. */
 private val ASKS_ANOTHER = Regex(
     "(?:(?:e|ah|oi|ai|eu|tambem|depois|dai|agora|ok|sim|isso) )*(?:(?:quero|queria|vou querer|preciso|precisava|vou precisar|manda|marca|marcar|agenda|agendar|pede|pedir|pode|tem como|me|de) )*" +
         "(?:tambem )?(?:(?:uma )?outra|mais (?:uma|outra))(?: (?:moto|corrida|viagem|mototaxi)\\b.*" +
-        "| (?:tambem )?(?:as|pras|pra|pro|para|hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia|la pelas|umas|de|do|da|no|na|\\d+h?\\d*)\\b.*)",
+        "| (?:tambem )?(?:as|pras|pra|pro|para|hoje|amanha|depois de amanha|dia|la pelas|umas|de|do|da|no|na|\\d+h?\\d*)\\b.*)",
 )
 
-/** "E cancela essa", "no lugar dessa": a frase também mexe nesta corrida, e quem decide é a leitura de sempre. */
-private val ABOUT_THIS_RIDE = Regex("\\b(?:cancel\\w*|desist\\w*|esquec\\w*|apag\\w*|troc\\w*|mud\\w*|em vez|ao inves|no lugar|nao)\\b")
+/** "E cancela essa", "no lugar dessa", "fala com a atendente": a frase também pede outra coisa, e quem decide é a leitura de sempre. */
+private val ABOUT_THIS_RIDE = Regex("\\b(?:cancel\\w*|desist\\w*|esquec\\w*|apag\\w*|troc\\w*|mud\\w*|em vez|ao inves|no lugar|nao|atendente|alguem|humano)\\b")
 
 /** Com um pedido aberto, a segunda corrida não mexe na primeira: o robô diz como pedir a outra e como trocar a hora desta. */
 internal fun anotherRide(state: TalkState, text: String, ctx: TalkContext): TalkTurn? {

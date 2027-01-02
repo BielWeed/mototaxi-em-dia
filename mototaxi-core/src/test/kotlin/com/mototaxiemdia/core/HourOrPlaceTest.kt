@@ -115,8 +115,14 @@ class HourOrPlaceTest {
 
     @Test
     fun `outra que fala desta mesma corrida nao para no aviso`() = listOf(
-        "outra farmácia, rua b 20, às 9h", "quero outra às 18h e cancela essa", "outra pergunta, às 18h tem moto?", "outra mala vai às 18h", "outra semana às 9h",
+        "outra farmácia, rua b 20, às 9h", "quero outra às 18h e cancela essa", "outra pergunta, às 18h tem moto?", "outra mala vai às 18h", "outra semana às 9h", "quero outra sexta às 9h", "quero outra às 18h, fala com a atendente",
     ).forEach { assertTrue(it, "Uma corrida de cada vez" !in say(*dated, it).reply.orEmpty()) }
+
+    @Test
+    fun `outra sexta pode ser o dia desta corrida e fica na duvida`() {
+        assertNull(say(*dated, "quero outra sexta às 9h").state.shownPriceCents)
+        assertEquals("31 8:00", say(*dated, "quero outra moto sexta às 9h").at())
+    }
 
     @Test
     fun `ok depois do aviso mostra o resumo de novo e so o numero confirma`() {
