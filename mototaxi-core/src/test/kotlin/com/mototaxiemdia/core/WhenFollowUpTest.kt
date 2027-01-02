@@ -136,6 +136,8 @@ class WhenFollowUpTest {
 
     @Test
     fun `a hora por extenso sai inteira do endereco`() {
+        val before = say("quero uma moto", "centro", "às dezoito rua b 20, santa rita")
+        assertEquals("30 18:00" to "Rua B, 20, Santa Rita", before.at() to before.state.draft.dropoff)
         val turn = say("quero uma moto", "centro", "rua das flores 80 amanhã às vinte e duas horas")
         assertEquals("31 22:00" to "Rua das Flores, 80", turn.at() to turn.state.draft.dropoff)
     }

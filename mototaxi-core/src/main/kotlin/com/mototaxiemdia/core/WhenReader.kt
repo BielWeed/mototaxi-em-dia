@@ -102,10 +102,10 @@ private val VAGUE_SCHEDULE = Regex(
 )
 
 /** Hoje dito sem a palavra "hoje": o dia já marcado não vale. */
-private val TODAY_IN_OTHER_WORDS = Regex("\\b(?:essa|esta|nessa|nesta)\\s+(?:manha|tarde|noite|madrugada)\\b|\\blogo\\s+(?:mais|depois)\\b|\\bja\\s+ja\\b|\\bdaqui\\s+(?:a\\s+)?pouco\\b|\\bainda\\s+(?:agora|essa|esta)\\b")
+private val TODAY_IN_OTHER_WORDS = Regex("\\b(?:essa|esta|nessa|nesta)\\s+(?:manha|tarde|noite|madrugada)\\b|\\blogo\\s+mais\\b|\\bja\\s+ja\\b|\\bdaqui\\s+(?:a\\s+)?pouco\\b|\\bainda\\s+(?:agora|essa|esta)\\b")
 
 /** Pode ser o dia marcado, hoje ou outro. */
-private val WHICH_DAY = Regex("\\bmais\\s+tarde\\b|\\b(?:outr[oa]|nesse|neste|esse|mesmo)\\s+dia\\b|\\bdia\\s+(?:seguinte|\\d{1,2})\\b|\\bno\\s+(?:mesmo|outro)\\b")
+private val WHICH_DAY = Regex("\\bmais\\s+tarde\\b|\\b(?:outr[oa]|nesse|neste|esse|mesmo)\\s+dia\\b|\\bdia\\s+seguinte\\b")
 
 private val INFO_QUESTION = Regex("\\b(?:quanto|preco|valor|aberto|abertos|abre|abrem|fecha|fecham|funciona|funcionam|horario)\\b")
 

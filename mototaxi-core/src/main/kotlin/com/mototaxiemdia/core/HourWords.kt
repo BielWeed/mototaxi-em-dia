@@ -32,7 +32,7 @@ private val HOURS_NEXT = Regex("^\\s*(?:h|hs|hr|hrs|horas?)\\b")
 private val HALF_NEXT = Regex("^\\s+e\\s+meia\\b")
 private val PART_OF_DAY_NEXT = Regex("^\\s+da\\s+(?:manha|tarde|noite|madrugada)\\b")
 private val LOOSE_PART_NEXT = Regex("^\\s+(?:de|pela|a)\\s+(?:manha|tarde|noite|madrugada)\\b")
-private val THING_NEXT = Regex("^\\s*(?:motos?|mototaxis?|motoqueiros?|corridas?|viagens?|encomendas?|pessoas?|passageiros?|meninas?|meninos?|criancas?|reais|real|contos?|anos|km|quadras?|casas?|vezes|dias?|semanas?|minutos?|min|(?:ta|e|eh|esta)\\s+(?:muito\\s+)?car[oa]|rua|avenida|av)\\b|^\\s*[/º°]")
+private val THING_NEXT = Regex("^\\s*(?:motos?|mototaxis?|motoqueiros?|corridas?|viagens?|encomendas?|pessoas?|passageiros?|meninas?|meninos?|criancas?|reais|real|contos?|anos|km|quadras?|casas?|vezes|dias?|semanas?|minutos?|min|(?:ta|e|eh|esta)\\s+(?:muito\\s+)?car[oa])\\b|^\\s*[/º°]")
 
 private fun minuteOf(said: String): Int = said.toIntOrNull() ?: said.split(Regex("\\s+e\\s+")).sumOf { SPELLED_MINUTES.getValue(it) }
 
@@ -50,6 +50,9 @@ private fun clockOf(hour: String, minute: String): String {
 /** "Dezenove e trinta" abrindo a mensagem, "moto 18 e 50", "passa 14 e 45": o minuto já diz que é hora. */
 private val LEADS_TO_HOUR = Regex("(?:^|\\b(?:moto|passa|passar|busca|buscar|pra|para|volta\\s+d[ae]s?|la\\s+pelas|hora|horas|horario))\\W*$")
 
+/** "15 e 30 rua b", sem mais nada que diga que é hora, pode ser número de casa. */
+private val STREET_NEXT = Regex("^\\s*(?:rua|avenida|av)\\b")
+
 internal fun hourDigits(plain: String): HourDigits {
     val spans = mutableListOf<IntRange>()
     val out = HOUR_AND_MINUTE.replace(plain) { m ->
@@ -66,7 +69,7 @@ internal fun hourDigits(plain: String): HourDigits {
 private fun isHour(hour: String, minute: String, before: String, after: String): Boolean {
     if (hour[0].isDigit() && minute.isEmpty()) return false
     if (NOT_HOUR_BEFORE.containsMatchIn(before) || THING_NEXT.containsMatchIn(after)) return false
-    if (minute.isNotEmpty() && (hour.toIntOrNull() ?: 24) >= 13 && LEADS_TO_HOUR.containsMatchIn(before)) return true
+    if (minute.isNotEmpty() && (hour.toIntOrNull() ?: 24) >= 13 && LEADS_TO_HOUR.containsMatchIn(before) && !STREET_NEXT.containsMatchIn(after)) return true
     val day = AFTER_DAY.containsMatchIn(before)
     val article = AFTER_AS.containsMatchIn(before)
     if (hour[0].isDigit()) return day || article || PART_OF_DAY_NEXT.containsMatchIn(after)
