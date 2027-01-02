@@ -1,0 +1,150 @@
+DIA_NO_NOME # MARCADA:hoje 18:00 # quero um moto|Rosilene, as 18h|centro|vila nova
+SO_HORA # MARCADA:segunda 5:30 # amanha 5h30|vila nova|rodoviaria|nao é amanha nao é segunda 5:30
+SO_HORA # MARCADA:domingo 19:00 # domingo 18h|rodoviaria|vila nova rua nove 12|nao nao, 19h
+SO_HORA # MARCADA:hoje 15:00 # hj as 15:30|rodoviaria|hospital|adianta, 15h
+HORA_FALADA # MARCADA:hoje 14:30 # tem moto catorze e trinta?|centro|hospital
+DIA_NO_NOME # DUVIDA # tem mototaxi|Adilson mas é sabado|vila nova|centro
+COMUM # AGORA # leva minha chave pra minha esposa|vila nova rua n 8|hospital lavanderia|ela se chama Rita
+HORA_FALADA # MARCADA:amanha 13:45 # amanha treze e quarenta e cinco|centro|boa vista
+HORA_FALADA # DUVIDA # moto|rodoviaria|santa rita|la pelas quatro e tanto de amanha
+PERGUNTA_AGORA # MARCADA:amanha 12:20 # amanha meio dia e vinte|santa rita em frente a escola|vila nova|ja ja te mando o comprovante tá
+COMUM # AGORA # tem jeito de vir um moto|centro rua do rosario 145|boa vista
+COMUM # AGORA # to querendo ir embora|hospital|santa rita rua jacaranda 38|troco pra 100
+PERGUNTA_AGORA # MARCADA:hoje 18:30 # preciso as 18:30 hoje|hospital portaria dois|santa rita rua ipe 9|agora é só esperar ne
+SO_HORA # MARCADA:amanha 7:45 # amanha 7:30 por favor|vila nova rua lua 22|hospital|poe 7:45
+HORA_FALADA # MARCADA:sabado 7:50 # sabado|centro sete e cinquenta da manha|boa vista
+COMUM # AGORA # queria uma corrida se puder|boa vista casa do lado da oficina|santa rita rua pequi 52
+DIA_NO_NOME # MARCADA:amanha 8:30 # moto amanha 8:30 tem?|Ketlen, isso amanha msm|boa vista|hospital
+COMUM # AGORA # ei vc manda um moto la em casa|santa rita rua topazio 11|centro|casa 11 tem cachorro, nao desce da moto
+SO_HORA # DUVIDA # amanha 12h|centro|vila nova|nao vai dar 12, te falo outro horario
+DIA_NO_NOME # DUVIDA # preciso de transporte|Edson fim de semana|santa rita|centro
+SO_HORA # MARCADA:sabado 13:00 # amanha 16h|hospital|centro|sabado 1 da tarde
+DIA_NO_NOME # AGORA # preciso ir no centro|Aurora|santa rita|centro
+DIA_NO_NOME # MARCADA:hoje 16:00 # oi tudo bem|Maicon 16h|centro|boa vista
+DIA_NO_NOME # AGORA # boa tarde|Seu Abril|vila nova|hospital
+HORA_FALADA # MARCADA:hoje 22:00 # preciso de um moto|rodoviaria|centro|vinte e duas horas por favor
+HORA_FALADA # MARCADA:segunda 7:30 # segunda sete e meia|santa rita|centro
+HORA_FALADA # MARCADA:hoje 16:10 # tem como|boa vista|hospital dezesseis e dez
+DIA_NO_NOME # MARCADA:segunda 20:00 # moto pfv|Luana / segunda 20h|centro|santa rita
+COMUM # AGORA # quero 2 motos|centro pizzaria do bairro|vila nova|uma pra mim outra pro meu primo
+SO_HORA # MARCADA:domingo 10:30 # domingo 10h|vila nova igrejinha|centro|10 e meia
+DIA_NO_NOME # AGORA # boa taaarde|Sexta-Feira, apelido do serviço|rodoviaria|santa rita
+DIA_NO_NOME # DUVIDA # faz corrida?|Reginaldo. dia 2|boa vista|centro
+PERGUNTA_AGORA # AGORA # agenda domingo 10h|rodoviaria|boa vista rua 4 casa 2|cancela o horario e manda a moto agora por favor
+HORA_FALADA # MARCADA:sabado 13:30 # sabado treze e trinta da?|hospital|vila nova
+PERGUNTA_AGORA # MARCADA:segunda 13:30 # segunda feira 13:30 pode?|centro banco do brasil|hospital|agora preciso saber se leva capacete extra
+COMUM # AGORA # eu preciso de um moto|rodoviaria|centro rua da feira 3|pago no pix
+PERGUNTA_AGORA # AGORA # amanha 20h|boa vista 88 rua do morro|centro|troca pra agora, to pronta
+COMUM # AGORA # pode vim me pegar|santa rita chacara depois da ponte|hospital|é estrada de terra viu
+HORA_FALADA # MARCADA:amanha 11:00 # amanha onze hora|hospital|vila nova
+COMUM # AGORA # vem ca no salao|santa rita rua colibri 5|centro|o cabelo ta molhado, sem capacete apertado kkk
+HORA_FALADA # DUVIDA # sabado as oito|hospital|centro|oito e vinte ou oito e quarenta vejo depois
+DIA_NO_NOME # MARCADA:hoje 20:30 # tem moto?|Wesley 20:30|santa rita|centro
+SO_HORA # DUVIDA # amanha 8h|centro|hospital|9 ou 10, ainda vou ver
+SO_HORA # MARCADA:amanha 22:00 # amanha 23h|rodoviaria|boa vista|22h
+COMUM # AGORA # quero ir no medico|santa rita rua amora 71|hospital|fala pra buzinar q a campainha ta estragada
+DIA_NO_NOME # AGORA # chama um moto pra mim|Pascoa|santa rita|boa vista
+COMUM # AGORA # moto pro meu pai|centro banco|boa vista rua onix 31|ele é surdo de um ouvido, fala alto
+DIA_NO_NOME # MARCADA:amanha 17:30 # queria uma corrida|Deusdete amanha as 17:30 viu|santa rita rua um 60|centro
+HORA_FALADA # AGORA # me busca|boa vista rua sete numero 14 e 30, sao duas casas juntas|hospital
+DIA_NO_NOME # MARCADA:amanha 5:50 # tem como buscar?|Sebastiao. amanha 5:50|santa rita|rodoviaria
+SO_HORA # MARCADA:amanha 9:00 # moto amanha 8h|boa vista rua pinho 10|centro|na vdd 9h
+SO_HORA # DUVIDA # sabado 7h|boa vista|centro|entre 7 e 8 e meia
+HORA_FALADA # AGORA # moto pfv|hospital|vila nova|tenho so vinte e cinco reais, leva troco
+SO_HORA # MARCADA:segunda 6:15 # segunda 6:30|rodoviaria|boa vista rua sabia 33|tem q ser 6:15
+HORA_FALADA # MARCADA:hoje 19:00 # sete da noite tem moto|hospital|santa rita
+SO_HORA # MARCADA:segunda 8:00 # amanha 7h|vila nova|centro rua para 40|segunda as 8 entao
+DIA_NO_NOME # AGORA # ei|aqui é o Manhoso rs|hospital|boa vista
+SO_HORA # MARCADA:amanha 12:45 # amanha 12:30|centro|santa rita rua das pedras 25|coloca 12:45
+DIA_NO_NOME # MARCADA:hoje 15:45 # boa tarde|Ademir. quinze pras 4 da tarde|vila nova|rodoviaria
+PERGUNTA_AGORA # MARCADA:hoje 17:00 # me arruma um moto 17h de hoje|vila nova escadao|centro|já tá confirmado isso aí?
+HORA_FALADA # MARCADA:hoje 17:45 # oii|vila nova as cinco e quarenta e cinco da tarde|boa vista
+PERGUNTA_AGORA # AGORA # amanha 12h|santa rita rua das garças 2|rodoviaria|o onibus é hoje e nao amanha!! preciso neste momento
+PERGUNTA_AGORA # MARCADA:amanha 15:00 # amanha 3 da tarde quero moto|hospital|vila nova rua cinco 27|ta caro hj em dia ne kkk quanto deu
+COMUM # AGORA # qro moto|rodoviaria|boa vista rua da serra 150|tenho uma caixa no colo, pode?
+COMUM # AGORA # moto p minha filha|centro escola estadual|boa vista rua lirio 40|ela ta de blusa rosa
+COMUM # AGORA # bora, moto|vila nova bar do canto|centro
+COMUM # AGORA # corrida|centro posto shell|hospital|rapido por favor
+COMUM # AGORA # opa moto|boa vista distribuidora de gas|vila nova rua j 72
+HORA_FALADA # MARCADA:amanha 8:45 # bom dia pra amanha|centro|hospital|oito e quarenta e cinco da manha
+PERGUNTA_AGORA # MARCADA:domingo 11:00 # domingo as 11h almoço na minha mae|centro|vila nova rua seis 8|vcs ja trabalham de domingo msm?
+HORA_FALADA # MARCADA:hoje 19:15 # preciso de corrida|santa rita|rodoviaria, sete e quinze da noite
+COMUM # AGORA # ola gostaria de uma corrida|rodoviaria|hospital|acompanho um paciente, sou eu so
+COMUM # AGORA # uma corrida|centro lotação velha|rodoviaria
+COMUM # AGORA # boa tarde, corrida por favor|rodoviaria|santa rita rua juriti 18|to com uma mala pequena
+SO_HORA # DUVIDA # domingo 9h|santa rita|hospital|antes das 9
+SO_HORA # MARCADA:hoje 18:20 # 18h hoje|centro|vila nova rua cravo 77|18:20 pfv
+PERGUNTA_AGORA # MARCADA:amanha 6:30 # marca um moto pra amanha seis e meia da manha|vila nova rua 3 casa 18|hospital|vc consegue me falar o preço agora
+SO_HORA # MARCADA:amanha 15:15 # amanha 15h|centro farmacia|vila nova|quinze e quinze pode ser
+PERGUNTA_AGORA # MARCADA:amanha 7:15 # reserva amanha 7 e 15|vila nova 2a rua casa azul|boa vista|sim ta certo, ja pode guardar
+DIA_NO_NOME # MARCADA:segunda 9:00 # quero agendar segunda|Erica as 9 da manha|boa vista|rodoviaria
+COMUM # AGORA # queria ir pro hospital visitar|centro|hospital
+HORA_FALADA # MARCADA:amanha 7:15 # amanha sete e quinze|vila nova|rodoviaria
+HORA_FALADA # MARCADA:hoje 16:40 # moto ai|hospital quatro e quarenta da tarde|rodoviaria
+PERGUNTA_AGORA # AGORA # sabado 9h da manha|centro|boa vista rua do lago 17|deixa o sabado pra la, quero agora
+HORA_FALADA # MARCADA:hoje 15:20 # me pega quinze e vinte|rodoviaria|santa rita
+COMUM # AGORA # leva uma marmita pro meu marido?|boa vista rua da bica 8|centro obra do banco|entrega pro Jair
+COMUM # AGORA # da uma força, moto|centro atras da matriz|santa rita rua safira 6
+SO_HORA # MARCADA:sabado 20:30 # agendar sabado 20h|boa vista sorveteria|santa rita|muda pra 20:30
+DIA_NO_NOME # MARCADA:hoje 17:15 # oi preciso de corrida|sou a Dalva, 17 e 15|hospital|santa rita
+COMUM # AGORA # moto urgente|vila nova rua do brejo 33|hospital
+COMUM # AGORA # da pra buscar minha tia|rodoviaria|vila nova rua jasmim 88|ela chama Cida, ta de oculos
+SO_HORA # MARCADA:sabado 11:30 # sabado 11h|hospital|boa vista rua ametista 7|11:30
+COMUM # AGORA # preciso de moto, vou na casa da minha sogra|boa vista|vila nova rua m 99
+SO_HORA # MARCADA:amanha 10:30 # segunda 10h|santa rita|centro|antecipa pra amanha 10 e meia
+HORA_FALADA # MARCADA:amanha 16:25 # quero moto amanha|santa rita|boa vista|16 e 25
+PERGUNTA_AGORA # MARCADA:domingo 7:30 # domingo 7:30 missa|santa rita rua s jose 120|centro igreja matriz|agora sim entendi, ta otimo
+DIA_NO_NOME # DUVIDA # bom dia flor|Lidiane 10h|centro|rodoviaria
+SO_HORA # MARCADA:segunda 18:40 # segunda 18h|rodoviaria|santa rita|18:40 é qndo chego
+HORA_FALADA # AGORA # preciso|hospital|santa rita|nota de cem, o moço tem setenta e cinco de troco?
+HORA_FALADA # MARCADA:hoje 21:10 # tem moto vinte e uma e dez|santa rita|vila nova
+SO_HORA # MARCADA:hoje 17:30 # hj 17h|boa vista acougue|centro|17 e meia
+PERGUNTA_AGORA # AGORA # hj as 19h tem?|vila nova rua das rosas 44|rodoviaria|mudou aqui, pode vim ja
+PERGUNTA_AGORA # MARCADA:sabado 22:30 # sabado 22:30 volta da festa|santa rita salao de festas|boa vista|agora to aliviada, o moço é de confiança?
+COMUM # AGORA # tem como um moto aqui|centro academia|vila nova
+SO_HORA # MARCADA:hoje 19:00 # hj 18h|centro|boa vista rua ferro 12|19h
+PERGUNTA_AGORA # AGORA # hoje 17h30 por favor|centro padaria|santa rita rua lima 15|consegui sair cedo, pode mandar agora
+DIA_NO_NOME # DUVIDA # ola boa tarde|Michele mas so quero amanha a tarde|centro|santa rita
+HORA_FALADA # MARCADA:amanha 10:20 # amanha preciso|rodoviaria dez e vinte|santa rita
+DIA_NO_NOME # AGORA # preciso de moto|Tardelli|vila nova|centro
+HORA_FALADA # AGORA # moto|boa vista rua treze de maio|hospital|casa oito e meio, aquela do portao verde
+DIA_NO_NOME # MARCADA:hoje 19:00 # moto por favor|Juninho, hj 19h|hospital|boa vista
+COMUM # AGORA # oiii chama um moto, to atrasada|boa vista rua cobre 3|centro loja de roupa
+HORA_FALADA # MARCADA:domingo 15:35 # domingo quinze e trinta e cinco|rodoviaria|hospital
+PERGUNTA_AGORA # AGORA # segunda 8:30|hospital|vila nova rua tres 39|errei tudo, é pra ja
+DIA_NO_NOME # AGORA # preciso sair|Vespasiano|vila nova|santa rita
+HORA_FALADA # AGORA # da pra mandar|rodoviaria|vila nova rua cinco lote dez e onze
+SO_HORA # MARCADA:amanha 6:45 # domingo 6h|vila nova rua mar 3|rodoviaria|amanha 6:45
+DIA_NO_NOME # AGORA # ola preciso de condução|Amanda|vila nova|rodoviaria
+PERGUNTA_AGORA # MARCADA:domingo 18:00 # agenda domingo 18h|rodoviaria|santa rita travessa do sol 4|por agora é so isso, obg
+COMUM # AGORA # salve, uma moto|rodoviaria guiche|hospital
+SO_HORA # MARCADA:amanha 6:00 # amanha 5h30|rua do comercio 180 centro|rodoviaria|6h ta bom, o onibus atrasou o horario
+DIA_NO_NOME # MARCADA:amanha 11:15 # preciso de uma moto|meu nome é Otavio e é amanha 11:15|centro praça|vila nova
+COMUM # AGORA # manda um mototaxi pfv|centro em frente a loterica|hospital
+PERGUNTA_AGORA # MARCADA:amanha 10:15 # quero um moto amanha 10:15|santa rita 55 rua beija flor|hospital|qual o nome do motoqueiro, ja sabe?
+COMUM # AGORA # moto ae|hospital recepçao|rodoviaria
+HORA_FALADA # AGORA # quero moto|rua vinte e um casa quinze vila nova|centro
+COMUM # AGORA # faz favor de mandar um motoqueiro|boa vista 203 rua principal|santa rita
+COMUM # AGORA # moto|hospital|boa vista rua cinza 9|leva troco pra 50
+DIA_NO_NOME # AGORA # queria corrida|Dona Sabada|hospital|santa rita
+SO_HORA # MARCADA:amanha 17:00 # sabado 14h|boa vista rua anil 19|centro|vai ser amanha mesmo as 17
+COMUM # AGORA # oi quero um moto|rua das mangueiras 34 boa vista|centro
+DIA_NO_NOME # MARCADA:sabado 14:00 # boa tarde tem moto taxi?|me chamo Cleiton. sabado 14h|centro|rodoviaria
+DIA_NO_NOME # DUVIDA # oi|Sirlei, mais tarde viu|vila nova|hospital
+PERGUNTA_AGORA # MARCADA:amanha 11:00 # quero marcar amanha as 11|boa vista mercearia da esquina|hospital|tem como ja me passar o valor
+HORA_FALADA # MARCADA:hoje 20:00 # moto pra vinte horas|vila nova|centro
+PERGUNTA_AGORA # MARCADA:segunda 17:10 # pra segunda 17:10|boa vista creche|santa rita|já deu certo então?
+SO_HORA # MARCADA:amanha 16:30 # amanha 16h|hospital|centro rua ceara 14|16:30 obg
+PERGUNTA_AGORA # MARCADA:hoje 20:00 # hj as 20h tem moto?|centro praça da matriz|vila nova|pode pagar agora no pix ou so na hora
+PERGUNTA_AGORA # AGORA # amanha 6h|rodoviaria|vila nova rua oito 51|nao é amanha, é agora mesmo, ja to aqui esperando
+HORA_FALADA # MARCADA:sabado 20:45 # preciso sabado|santa rita|centro vinte e quarenta e cinco
+HORA_FALADA # DUVIDA # preciso de moto|centro|hospital|umas sete e pouco
+SO_HORA # MARCADA:amanha 19:30 # amanha 19h|vila nova rua sol 60|santa rita|19 e 30
+DIA_NO_NOME # AGORA # opa tem gente ai|Agostinho, mas pode chamar de Gu|santa rita|rodoviaria
+SO_HORA # MARCADA:segunda 14:20 # segunda 14h|vila nova|centro|14:20 viu
+DIA_NO_NOME # MARCADA:sabado 8:20 # bao? preciso de moto|Geraldo Magela... so pra sabado 8:20|rodoviaria|boa vista
+SO_HORA # MARCADA:sabado 18:30 # domingo 18h|centro|vila nova|sabado 18:30
+PERGUNTA_AGORA # MARCADA:amanha 18:10 # amanha 18:10 na saida do trampo|centro loja de tintas|santa rita rua ouro 45|eu pago agora ou amanha?
+PERGUNTA_AGORA # MARCADA:hoje 19:45 # hoje 19:45 moto pra minha irma|boa vista rua nova 90|centro|ela pergunta se ja pode descer agora ou espera
+COMUM # AGORA # manda o motoboy|vila nova rua k 15|rodoviaria|só pra pegar uma encomenda no guiche
+COMUM # AGORA # mototaxi por favor|rodoviaria lanchonete|centro hotel

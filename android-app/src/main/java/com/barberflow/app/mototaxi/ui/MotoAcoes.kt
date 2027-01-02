@@ -14,6 +14,7 @@ import com.barberflow.app.mototaxi.data.toDriver
 import com.barberflow.app.mototaxi.data.toRide
 import com.barberflow.app.ui.FeedbackNotice
 import com.barberflow.app.ui.finishDespiteRotation
+import com.mototaxiemdia.core.AgreedWhen
 import com.mototaxiemdia.core.BaseSnapshot
 import com.mototaxiemdia.core.QueueResult
 import com.mototaxiemdia.core.QueueRules
@@ -179,8 +180,8 @@ internal class MotoAcoes(
         onDone(db.rides().group(request.groupKey).map { it.toRide() })
     }
 
-    fun editRide(rideId: String, pickup: String, dropoff: String, priceCents: Long?) = run(rideId) {
-        settle(finishDespiteRotation { store.editRide(rideId, pickup, dropoff, priceCents) })
+    fun editRide(rideId: String, pickup: String, dropoff: String, priceCents: Long?, agreed: AgreedWhen? = null) = run(rideId) {
+        settle(finishDespiteRotation { store.editRide(rideId, pickup, dropoff, priceCents, agreed) })
     }
 
     fun write(key: String, onDone: () -> Unit = {}, block: suspend (RideStore) -> Boolean) = run(key) {

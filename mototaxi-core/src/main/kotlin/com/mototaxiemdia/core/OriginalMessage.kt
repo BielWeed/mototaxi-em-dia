@@ -28,14 +28,18 @@ private fun withoutPersonalData(message: String): String =
 
 private fun saysMore(message: String, known: Set<String>): Boolean = splitWords(message).any { it !in GLUE && it !in known }
 
-/** O texto da observação da corrida; vazio quando a pessoa não disse nada além dos endereços. */
-fun originalMessageNote(draft: RideDraft): String {
+/** O texto da observação da corrida; vazio quando a pessoa não disse nada além dos endereços. Começa pelo dia em aberto, se houver. */
+fun originalMessageNote(draft: RideDraft): String =
+    listOf(openWhen(draft)?.let { pendingWhenNote(withoutPersonalData(it)) }.orEmpty(), whatWasSaid(draft)).filter { it.isNotEmpty() }.joinToString(". ")
+
+private fun whatWasSaid(draft: RideDraft): String {
     if (draft.said.isBlank()) return ""
     val addresses = splitWords(listOf(draft.pickup, draft.dropoff, draft.parcelWhat, draft.parcelReceiver).joinToString(" ")).toSet()
     val inDoubt = messagesInDoubt(draft)
     val more = draft.said.lines().filterIndexed { i, message ->
         val swapped = draft.released.lineSequence().filter { (it.substringBefore('|').toIntOrNull() ?: 0) > i }.flatMap { splitWords(it.substringAfter('|')) }
-        i in inDoubt || saysMore(message, addresses + swapped)
+        // Quem vai junto não se resolve trocando o endereço: a frase continua.
+        i in inDoubt || saysMore(message, if (mentionsCompany(message)) addresses else addresses + swapped)
     }
     if (more.isEmpty()) return ""
     val note = LABEL + more.joinToString(" / ", transform = ::withoutPersonalData)

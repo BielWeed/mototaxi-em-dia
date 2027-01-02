@@ -21,15 +21,18 @@ internal fun handleAskName(state: TalkState, text: String, ctx: TalkContext): Ta
     handleGlobalCommand(state, text, ctx)?.let { return it }
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
 
-    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
-    handleOtherWish(state, text, u, ctx)?.let { return it }
+    // "Ana, é pra amanhã": o nome é lido sem o dia, e o dia vai para o pedido.
+    val named = splitNameAndWhen(text, ctx)
+    val u = RideUnderstanding.read(named.read, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day)
+    handleOtherWish(state, named.read, u, ctx)?.let { return it }
     if (u.intent != null || hasOrderDetails(u)) return notUnderstood(state, ctx)
 
-    val name = extractPersonName(text) ?: return notUnderstood(state, ctx)
+    val name = extractPersonName(named.name) ?: return notUnderstood(state, ctx)
+    val at = if (named.hasWhen) validateScheduled(WhenReader.read(text, ctx.now, ctx.settings.zoneId, ctx.day)?.at, ctx).validAt else null
     val savedEffect = TalkEffect.SaveName(name)
     val updatedCtx = ctx.copy(passenger = ctx.passenger.copy(name = name))
     val nextTurn = advanceOrder(
-        state = state.copy(misses = 0),
+        state = state.copy(draft = state.draft.copy(scheduledAt = at ?: state.draft.scheduledAt), misses = 0),
         ctx = updatedCtx,
         nameJustSaved = name,
         checkPickupArea = state.draft.pickup.isNotBlank(),
@@ -49,7 +52,7 @@ internal fun handleOtherWish(state: TalkState, text: String, u: Understanding, c
     if (u.intent == Understanding.Intent.ERASE) return openEraseConfirm(state, ctx)
     // "Casa 12, chamar o dono no portão" e "rua X, está perto da padaria" são endereço.
     // "Quanto fica pra 2 pessoas?": o número sozinho não faz de uma pergunta um endereço.
-    val priceQuestion = u.intent == Understanding.Intent.PRICE && wordsOf(text).none { it in ADDRESS_WORDS }
+    val priceQuestion = u.intent == Understanding.Intent.PRICE && !hasAddressWord(text)
     if (address && !priceQuestion) return null
     return when (u.intent) {
         Understanding.Intent.ATTENDANT -> callAttendant(state, ctx)
@@ -81,6 +84,8 @@ private val ADDRESS_WORDS = setOf(
     "rua", "av", "avenida", "travessa", "alameda", "praca", "beco", "viela", "estrada", "rodovia", "casa", "apartamento", "apto", "ap",
     "bloco", "lote", "quadra", "portao", "esquina", "frente", "fundos", "predio", "fazenda", "sitio", "chacara",
 )
+
+internal fun hasAddressWord(text: String): Boolean = wordsOf(text).any { it in ADDRESS_WORDS }
 
 private fun looksLikeAddress(text: String): Boolean =
     wordsOf(text).any { it in ADDRESS_WORDS || it.any(Char::isDigit) }
@@ -116,10 +121,11 @@ internal fun handleAskPickup(state: TalkState, text: String, ctx: TalkContext): 
 
     handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
 
-    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
     handleOtherWish(state, text, u, ctx)?.let { return it }
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val extraAt = validateScheduled(u.scheduledAt, ctx).validAt
+    if (extraAt != null) newHourOnly(state, text, extraAt, ctx)?.let { return it }
     val extraBikes = u.bikes ?: RideUnderstanding.bikes(text)
     if (extraBikes != null && extraBikes > MAX_BIKES) return tooManyBikesReply()
 
@@ -239,10 +245,11 @@ private fun handleAreaAnswer(state: TalkState, text: String, ctx: TalkContext, i
     val placeNames = active.map { it.name }
     handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
 
-    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
     handleOtherWish(state, text, u, ctx)?.let { return it }
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val extraAt = validateScheduled(u.scheduledAt, ctx).validAt
+    if (extraAt != null) newHourOnly(state, text, extraAt, ctx)?.let { return it }
     val extraBikes = u.bikes ?: RideUnderstanding.bikes(text)
     if (extraBikes != null && extraBikes > MAX_BIKES) return tooManyBikesReply()
 
@@ -487,10 +494,11 @@ internal fun handleAskDropoff(state: TalkState, text: String, ctx: TalkContext, 
     handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
 
     if (NOT_ON_LIST.matches(splitWords(text).joinToString(" "))) return notUnderstood(state, ctx)
-    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
     handleOtherWish(state, text, u, ctx)?.let { return it }
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val extraAt = validateScheduled(u.scheduledAt, ctx).validAt
+    if (extraAt != null) newHourOnly(state, text, extraAt, ctx)?.let { return it }
     val extraBikes = u.bikes ?: RideUnderstanding.bikes(text)
     if (extraBikes != null && extraBikes > MAX_BIKES) return tooManyBikesReply()
 
@@ -569,7 +577,7 @@ internal fun handleParcelWhat(state: TalkState, text: String, ctx: TalkContext):
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
 
     if (isForbiddenParcel(text)) return forbiddenParcelReply(ctx)
-    handleOtherWish(state, text, RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId), ctx)?.let { return it }
+    handleOtherWish(state, text, RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day), ctx)?.let { return it }
     val candidate = stripLeadingGreeting(text)
     if (!isValidOpenText(candidate)) return notUnderstood(state, ctx)
 
@@ -583,7 +591,7 @@ internal fun handleParcelReceiver(state: TalkState, text: String, ctx: TalkConte
     handleGlobalCommand(state, text, ctx)?.let { return it }
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
 
-    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day)
     // "Chamar a secretária Rosa" é quem recebe; "quero falar com a secretária" não é.
     if (u.intent != Understanding.Intent.ATTENDANT || wordsOf(text).any { it in WISH_WORDS }) {
         handleOtherWish(state, text, u, ctx)?.let { return it }
@@ -618,7 +626,7 @@ internal fun handleAskWhen(state: TalkState, text: String, ctx: TalkContext): Ta
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
 
     val plain = normalizePlain(stripLeadingGreeting(text))
-    if (plain in NOW_WORDS) {
+    if (plain in NOW_WORDS && !(asksNow(text) && state.draft.scheduledAt != null)) {
         return if (Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
             advanceOrder(state.copy(draft = state.draft.copy(scheduledAt = null), misses = 0), ctx)
         } else {
@@ -635,8 +643,8 @@ internal fun handleAskWhen(state: TalkState, text: String, ctx: TalkContext): Ta
     }
 
     val active = activePlaces(ctx.places)
-    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
-    val whenRead = WhenReader.read(text, ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
+    val whenRead = WhenReader.read(text, ctx.now, ctx.settings.zoneId, ctx.day)
     val at = whenRead?.at ?: u.scheduledAt
     val unclear = whenRead?.unclear == true || (at == null && u.whenUnclear)
 
@@ -681,6 +689,12 @@ internal fun handleAskWhen(state: TalkState, text: String, ctx: TalkContext): Ta
         checkPickupArea = newDraft.dropoff.isBlank() || newDraft.dropoffPlaceId.isBlank(),
         checkDropoffArea = true,
     )
+}
+
+/** Com a data marcada, "às 18h" sozinho na pergunta do endereço troca a hora, e a pergunta volta. */
+private fun newHourOnly(state: TalkState, text: String, at: Long, ctx: TalkContext): TalkTurn? {
+    if (state.draft.scheduledAt == null || !saysOnlyWhen(text, ctx)) return null
+    return repeatQuestion(state.copy(draft = state.draft.copy(scheduledAt = at)), ctx, "📅 *${formatScheduled(at, ctx.now, ctx.settings.zoneId)}.*")
 }
 
 internal data class ScheduledCheck(val validAt: Long? = null, val rejectedReason: String? = null)
@@ -731,7 +745,7 @@ internal fun applyExtras(
 
 /** Hora, troco e número de motos ditos no meio de outra resposta. */
 internal fun withSaidExtras(draft: RideDraft, text: String, ctx: TalkContext): RideDraft {
-    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day)
     val bikes = (u.bikes ?: RideUnderstanding.bikes(text))?.takeIf { it <= MAX_BIKES }
     return applyExtras(draft, u.changeForCents ?: extractChangeFallback(text), bikes, null, u.roundTrip, validateScheduled(u.scheduledAt, ctx).validAt)
 }

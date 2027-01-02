@@ -1,5 +1,6 @@
 package com.mototaxiemdia.core
 
+import java.time.LocalDate
 import java.util.Locale
 
 private const val MAX_MONEY_CENTS = 10_000_00L
@@ -320,7 +321,7 @@ private val CLEAN_LEADING_COMMAND = Regex(
 object RideUnderstanding {
 
     /** Lê o que uma frase solta disse. Na dúvida, deixa o campo vazio ou `whenUnclear = true`. */
-    fun read(text: String, places: List<Place>, now: Long, zoneId: String): Understanding {
+    fun read(text: String, places: List<Place>, now: Long, zoneId: String, day: LocalDate? = null): Understanding {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || isClearYes(trimmed)) return Understanding()
 
@@ -364,7 +365,7 @@ object RideUnderstanding {
         val change = extractChange(norm)
         val roundTripRanges = extractRoundTrip(norm)
         val bikesCount = bikes(core)
-        val whenParse = WhenReader.parse(core, now, zoneId)
+        val whenParse = WhenReader.parse(core, now, zoneId, day)
 
         val consumed = buildList {
             change?.second?.let(::add)

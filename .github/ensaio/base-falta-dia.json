@@ -1,0 +1,268 @@
+{
+ "application": "Mototáxi em Dia",
+ "databaseVersion": 1,
+ "exportedAt": "2026-12-31T18:51:00Z",
+ "tables": {
+  "clients": [
+   {
+    "id": "ana",
+    "name": "Ana Souza",
+    "phone": "+5534900000010",
+    "source": null,
+    "nameConfirmed": 1,
+    "savedAddress": "Rodoviária",
+    "savedReference": null,
+    "savedNeighborhoodId": "rodoviaria",
+    "lgpdNoticeShownAt": null,
+    "createdAt": 1798621200000,
+    "lastOrderAt": 1798742700000,
+    "anonymizedAt": null
+   },
+   {
+    "id": "bruno",
+    "name": "Bruno Lima",
+    "phone": "+5534900000011",
+    "source": null,
+    "nameConfirmed": 1,
+    "savedAddress": "Rua das Flores, 45, Santa Rita",
+    "savedReference": null,
+    "savedNeighborhoodId": "santa-rita",
+    "lgpdNoticeShownAt": null,
+    "createdAt": 1798621200000,
+    "lastOrderAt": 1798732500000,
+    "anonymizedAt": null
+   },
+   {
+    "id": "clara",
+    "name": "Clara Alves",
+    "phone": "+5534900000012",
+    "source": null,
+    "nameConfirmed": 1,
+    "savedAddress": "Avenida Brasil, 900, Boa Vista",
+    "savedReference": null,
+    "savedNeighborhoodId": "boa-vista",
+    "lgpdNoticeShownAt": null,
+    "createdAt": 1798621200000,
+    "lastOrderAt": 1798743000000,
+    "anonymizedAt": null
+   },
+   {
+    "id": "davi",
+    "name": "Davi Rocha",
+    "phone": "+5534900000013",
+    "source": null,
+    "nameConfirmed": 1,
+    "savedAddress": "Rua Minas, 33, Centro",
+    "savedReference": null,
+    "savedNeighborhoodId": "centro",
+    "lgpdNoticeShownAt": null,
+    "createdAt": 1798621200000,
+    "lastOrderAt": 1798742880000,
+    "anonymizedAt": null
+   }
+  ],
+  "erased_clients": [],
+  "drivers": [
+   {
+    "id": "7cbeb978-61de-43bf-a6a4-bd11f2acfba2",
+    "name": "João",
+    "phone": "(34) 90000-0901",
+    "state": "AT_BASE",
+    "place": 2,
+    "since": 1798733760000,
+    "archived": 0
+   },
+   {
+    "id": "66df504f-491a-4975-ad3d-503affc564d2",
+    "name": "Carlos",
+    "phone": "(34) 90000-0902",
+    "state": "AT_BASE",
+    "place": 3,
+    "since": 1798734300000,
+    "archived": 0
+   },
+   {
+    "id": "dcad87ba-c7dc-42a9-b7bf-504f627105f1",
+    "name": "Pedro",
+    "phone": "(34) 90000-0903",
+    "state": "AT_BASE",
+    "place": 4,
+    "since": 1798734840000,
+    "archived": 0
+   },
+   {
+    "id": "90ee160a-12fb-42a7-8c91-b53e7416efab",
+    "name": "Marcos",
+    "phone": "(34) 90000-0904",
+    "state": "AWAY",
+    "place": null,
+    "since": 1798742700000,
+    "archived": 0
+   },
+   {
+    "id": "5cdeffef-17f4-4d37-bd85-56863b165a67",
+    "name": "Rafael",
+    "phone": "(34) 90000-0905",
+    "state": "AT_BASE",
+    "place": 1,
+    "since": 1798621800000,
+    "archived": 0
+   },
+   {
+    "id": "be31bda8-c487-477d-9b0f-433007bdbb86",
+    "name": "Tiago",
+    "phone": "(34) 90000-0906",
+    "state": "AWAY",
+    "place": null,
+    "since": 0,
+    "archived": 0
+   }
+  ],
+  "places": [
+   {
+    "id": "centro",
+    "name": "Centro",
+    "priceCents": 800,
+    "archived": 0
+   },
+   {
+    "id": "santa-rita",
+    "name": "Santa Rita",
+    "priceCents": 1000,
+    "archived": 0
+   },
+   {
+    "id": "boa-vista",
+    "name": "Boa Vista",
+    "priceCents": 1000,
+    "archived": 0
+   },
+   {
+    "id": "rodoviaria",
+    "name": "Rodoviária",
+    "priceCents": 1000,
+    "archived": 0
+   },
+   {
+    "id": "hospital",
+    "name": "Hospital",
+    "priceCents": 1000,
+    "archived": 0
+   },
+   {
+    "id": "distrito",
+    "name": "Distrito Industrial",
+    "priceCents": 1500,
+    "archived": 0
+   }
+  ],
+  "base_settings": [
+   {
+    "singleton": 1,
+    "name": "Mototáxi Central",
+    "city": "Monte Carmelo, MG",
+    "acceptsParcels": 1,
+    "acceptsCash": 1,
+    "acceptsPix": 1,
+    "priceRule": "HIGHEST",
+    "nightExtraCents": 300,
+    "nightStartMinute": 1320,
+    "nightEndMinute": 360,
+    "dailyFeeCents": 1500,
+    "scheduledAlertMinutes": 15,
+    "nextRideNumber": 17,
+    "normalPriceCents": 800
+   }
+  ],
+  "base_hours": [
+   {
+    "dayOfWeek": 1,
+    "open": 1,
+    "openMinute": 0,
+    "closeMinute": 1440
+   },
+   {
+    "dayOfWeek": 2,
+    "open": 1,
+    "openMinute": 0,
+    "closeMinute": 1440
+   },
+   {
+    "dayOfWeek": 3,
+    "open": 1,
+    "openMinute": 0,
+    "closeMinute": 1440
+   },
+   {
+    "dayOfWeek": 4,
+    "open": 1,
+    "openMinute": 0,
+    "closeMinute": 1440
+   },
+   {
+    "dayOfWeek": 5,
+    "open": 1,
+    "openMinute": 0,
+    "closeMinute": 1440
+   },
+   {
+    "dayOfWeek": 6,
+    "open": 1,
+    "openMinute": 0,
+    "closeMinute": 1440
+   },
+   {
+    "dayOfWeek": 7,
+    "open": 1,
+    "openMinute": 0,
+    "closeMinute": 1440
+   }
+  ],
+  "rides": [
+   {
+    "id": "a0befe05-a854-4bb0-b086-49121910948b",
+    "number": 12,
+    "kind": "PASSENGER",
+    "status": "QUOTE",
+    "groupKey": "corrida12",
+    "bikeIndex": 0,
+    "passengerId": null,
+    "conversationId": null,
+    "passengerName": "Seu Antônio",
+    "passengerPhone": "",
+    "pickup": "Fazenda Boa Esperança",
+    "dropoff": "Centro",
+    "priceCents": null,
+    "note": "FALTA COMBINAR O DIA E A HORA: \"madrugada\". Mensagem do passageiro: Centro, de madrugada",
+    "changeForCents": null,
+    "parcelWhat": "",
+    "parcelReceiver": "",
+    "parcelPayer": null,
+    "scheduledAt": null,
+    "createdAt": 1798743000000,
+    "driverId": null,
+    "heldDriverId": null,
+    "askedAt": null,
+    "calledAt": null,
+    "driverPlaceBefore": null,
+    "outOfTurn": 0,
+    "passengerNoticePending": 0,
+    "toldDriverName": null,
+    "correctionPending": 0,
+    "cancelAskedAt": null,
+    "finishedAt": null
+   }
+  ],
+  "fee_payments": [],
+  "messaging_bindings": [],
+  "bot_settings": [
+   {
+    "singleton": 1,
+    "paused": 1,
+    "timezone": "America/Sao_Paulo"
+   }
+  ],
+  "conversation_preferences": []
+ },
+ "ownerMarks": []
+}

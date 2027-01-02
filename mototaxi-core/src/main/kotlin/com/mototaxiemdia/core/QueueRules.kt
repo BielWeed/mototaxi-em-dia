@@ -355,10 +355,25 @@ object QueueRules {
         else -> RideStatus.WAITING
     }
 
-    fun setPrice(s: BaseSnapshot, rideId: String, priceCents: Long, now: Long, settings: BaseSettings): QueueResult {
+    /** [agreed] só é lido, e é obrigatório, quando falta combinar o dia e a hora (ver [needsWhen]). */
+    fun setPrice(
+        s: BaseSnapshot,
+        rideId: String,
+        priceCents: Long,
+        now: Long,
+        settings: BaseSettings,
+        agreed: AgreedWhen? = null,
+    ): QueueResult {
         if (priceCents <= 0L) return QueueResult.Refused("Informe um valor maior que zero.")
-        val ride = s.rides.firstOrNull { it.id == rideId } ?: return QueueResult.Refused("Corrida não encontrada.")
-        if (ride.isFinal()) return QueueResult.Refused("Essa corrida já foi encerrada.")
+        val found = s.rides.firstOrNull { it.id == rideId } ?: return QueueResult.Refused("Corrida não encontrada.")
+        if (found.isFinal()) return QueueResult.Refused("Essa corrida já foi encerrada.")
+        val ride = if (found.needsWhen) {
+            agreed ?: return QueueResult.Refused("Antes do valor, combine o dia e a hora.")
+            if (agreed.at != null && agreed.at <= now) return QueueResult.Refused("Essa hora já passou. Confira o dia e a hora.")
+            found.agreed(agreed)
+        } else {
+            found
+        }
         val nextStatus = if (ride.status == RideStatus.QUOTE) statusFor(priceCents, ride.scheduledAt, now, settings) else ride.status
         if (ride.status == nextStatus && ride.priceCents == priceCents) return QueueResult.AlreadyDone
 

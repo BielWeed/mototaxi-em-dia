@@ -9,6 +9,7 @@ import com.barberflow.app.data.ClientEntity
 import com.barberflow.app.data.MessagingBindingEntity
 import com.barberflow.app.data.OutboxEntity
 import com.barberflow.app.messaging.seedBase
+import com.mototaxiemdia.core.AgreedWhen
 import com.mototaxiemdia.core.CreateResult
 import com.mototaxiemdia.core.DriverState
 import com.mototaxiemdia.core.QueueResult
@@ -101,6 +102,22 @@ class RideStoreTest {
         assertEquals(QueueResult.AlreadyDone, store.editRide(quote.id, "Rua Velha, 1", "Fazenda", null))
         assertEquals("Rua Velha, 1", db.rides().ride(quote.id)!!.pickup)
         assertTrue(store.editRide("nao-existe", "a", "b", 100L) is QueueResult.Refused)
+    }
+
+    @Test
+    fun `com o dia em aberto o valor so grava junto com a data, e o desfazer devolve a pergunta`() = runBlocking<Unit> {
+        val note = "FALTA COMBINAR O DIA E A HORA: \"amanhã\""
+        store.create(RideRequest(draft, null, "k-dia", name = "Ana", note = note))
+        val row = db.rides().group("k-dia").first()
+        assertTrue(store.editRide(row.id, "Rua Nova, 10", "Fazenda", 1_500L) is QueueResult.Refused)
+        assertEquals(row, db.rides().ride(row.id))
+
+        val at = clock + 24 * 60 * 60_000L
+        val saved = store.editRide(row.id, row.pickup, row.dropoff, 1_500L, AgreedWhen(at)) as QueueResult.Ok
+        val done = db.rides().ride(row.id)!!
+        assertEquals(listOf(RideStatus.SCHEDULED.name, at, 1_500L), listOf(done.status, done.scheduledAt, done.priceCents))
+        assertTrue(store.undo(saved.undo!!) is QueueResult.Ok)
+        assertEquals(row, db.rides().ride(row.id))
     }
 
     @Test

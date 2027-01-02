@@ -1,0 +1,150 @@
+quero uma moto|centro|hospital|um minuto|1|1|1
+quero uma moto|centro|hospital|só um minuto|1|1|1
+quero uma moto|centro|hospital|1 minuto|1|1|1
+quero uma moto|centro|hospital|um minutinho|1|1|1
+quero uma moto|centro|hospital|só um minutinho|1|1|1
+quero uma moto|centro|hospital|espera um minuto|1|1|1
+quero uma moto|centro|hospital|pera um minuto|1|1|1
+quero uma moto|centro|hospital|um minuto por favor|1|1|1
+quero uma moto|centro|hospital|um min|1|1|1
+quero uma moto|centro|hospital|2 minutos|1|1|1
+quero uma moto|centro|hospital|5 minutos|1|1|1
+quero uma moto|centro|hospital|5 min|1|1|1
+quero uma moto|centro|hospital|já desço em 5 minutos|1|1|1
+quero uma moto|centro|hospital|to pronta em 5 minutos|1|1|1
+quero uma moto|centro|hospital|10 min|1|1|1
+quero uma moto|centro|hospital|um momento|1|1|1
+quero uma moto|centro|hospital|só um momento|1|1|1
+quero uma moto|centro|hospital|pera ai|1|1|1
+quero uma moto|centro|hospital|calma|1|1|1
+quero uma moto|centro|hospital|hoje|1|1|1
+quero uma moto|centro|hospital|hoje mesmo|1|1|1
+quero uma moto|centro|hospital|hoje ainda|1|1|1
+quero uma moto|centro|hospital|pra hoje|1|1|1
+quero uma moto|centro|hospital|é hoje|1|1|1
+quero uma moto|centro|hospital|já|1|1|1
+quero uma moto|centro|hospital|agora|1|1|1
+quero uma moto|centro|hospital|agora mesmo|1|1|1
+quero uma moto|centro|hospital|cedo|1|1|1
+quero uma moto|centro|hospital|ta cedo|1|1|1
+quero uma moto|centro|hospital|ta tarde|1|1|1
+quero uma moto|centro|hospital|meia hora|1|1|1
+quero uma moto|centro|hospital|por hora é só|1|1|1
+quero uma moto|centro|hospital|no ponto|1|1|1
+quero uma moto|centro|hospital|ponto|1|1|1
+quero uma moto|centro|hospital|na hora|1|1|1
+quero uma moto|centro|hospital|é na hora|1|1|1
+quero uma moto|centro|hospital|qualquer hora|1|1|1
+quero uma moto|centro|hospital|a qualquer hora|1|1|1
+quero uma moto|centro|hospital|assim que puder|1|1|1
+quero uma moto|centro|hospital|o quanto antes|1|1|1
+quero uma moto|centro|hospital|rápido|1|1|1
+quero uma moto|centro|hospital|urgente|1|1|1
+quero uma moto|centro|hospital|boa noite|1|1|1
+quero uma moto|centro|hospital|boa tarde moça|1|1|1
+quero uma moto|centro|hospital|tenha um bom dia|1|1|1
+quero uma moto|centro|hospital|bom domingo|1|1|1
+quero uma moto|centro|hospital|boa semana|1|1|1
+quero uma moto|centro|hospital|até mais tarde|1|1|1
+quero uma moto|centro|hospital|até amanhã|1|1|1
+quero uma moto|centro|hospital|até logo mais|1|1|1
+quero uma moto|centro|um minuto|hospital|1|1
+quero uma moto|centro|só um minuto|hospital|1|1
+quero uma moto|centro|1 minuto|hospital|1|1
+quero uma moto|centro|um minutinho|hospital|1|1
+quero uma moto|centro|só um minutinho|hospital|1|1
+quero uma moto|centro|espera um minuto|hospital|1|1
+quero uma moto|centro|pera um minuto|hospital|1|1
+quero uma moto|centro|um minuto por favor|hospital|1|1
+quero uma moto|centro|um min|hospital|1|1
+quero uma moto|centro|2 minutos|hospital|1|1
+quero uma moto|centro|5 minutos|hospital|1|1
+quero uma moto|centro|5 min|hospital|1|1
+quero uma moto|centro|já desço em 5 minutos|hospital|1|1
+quero uma moto|centro|to pronta em 5 minutos|hospital|1|1
+quero uma moto|centro|10 min|hospital|1|1
+quero uma moto|centro|um momento|hospital|1|1
+quero uma moto|centro|só um momento|hospital|1|1
+quero uma moto|centro|pera ai|hospital|1|1
+quero uma moto|centro|calma|hospital|1|1
+quero uma moto|centro|hoje|hospital|1|1
+quero uma moto|centro|hoje mesmo|hospital|1|1
+quero uma moto|centro|hoje ainda|hospital|1|1
+quero uma moto|centro|pra hoje|hospital|1|1
+quero uma moto|centro|é hoje|hospital|1|1
+quero uma moto|centro|já|hospital|1|1
+quero uma moto|centro|agora|hospital|1|1
+quero uma moto|centro|agora mesmo|hospital|1|1
+quero uma moto|centro|cedo|hospital|1|1
+quero uma moto|centro|ta cedo|hospital|1|1
+quero uma moto|centro|ta tarde|hospital|1|1
+quero uma moto|centro|meia hora|hospital|1|1
+quero uma moto|centro|por hora é só|hospital|1|1
+quero uma moto|centro|no ponto|hospital|1|1
+quero uma moto|centro|ponto|hospital|1|1
+quero uma moto|centro|na hora|hospital|1|1
+quero uma moto|centro|é na hora|hospital|1|1
+quero uma moto|centro|qualquer hora|hospital|1|1
+quero uma moto|centro|a qualquer hora|hospital|1|1
+quero uma moto|centro|assim que puder|hospital|1|1
+quero uma moto|centro|o quanto antes|hospital|1|1
+quero uma moto|centro|rápido|hospital|1|1
+quero uma moto|centro|urgente|hospital|1|1
+quero uma moto|centro|boa noite|hospital|1|1
+quero uma moto|centro|boa tarde moça|hospital|1|1
+quero uma moto|centro|tenha um bom dia|hospital|1|1
+quero uma moto|centro|bom domingo|hospital|1|1
+quero uma moto|centro|boa semana|hospital|1|1
+quero uma moto|centro|até mais tarde|hospital|1|1
+quero uma moto|centro|até amanhã|hospital|1|1
+quero uma moto|centro|até logo mais|hospital|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|um minuto|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|só um minuto|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|1 minuto|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|um minutinho|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|só um minutinho|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|espera um minuto|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|pera um minuto|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|um minuto por favor|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|um min|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|2 minutos|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|5 minutos|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|5 min|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|já desço em 5 minutos|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|to pronta em 5 minutos|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|10 min|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|um momento|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|só um momento|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|pera ai|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|calma|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|hoje|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|hoje mesmo|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|hoje ainda|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|pra hoje|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|é hoje|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|já|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|agora|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|agora mesmo|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|cedo|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|ta cedo|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|ta tarde|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|meia hora|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|por hora é só|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|no ponto|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|ponto|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|na hora|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|é na hora|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|qualquer hora|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|a qualquer hora|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|assim que puder|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|o quanto antes|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|rápido|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|urgente|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|boa noite|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|boa tarde moça|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|tenha um bom dia|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|bom domingo|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|boa semana|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|até mais tarde|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|até amanhã|1|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|até logo mais|1|1|1

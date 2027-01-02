@@ -1,0 +1,1065 @@
+quero uma moto amanhã|centro|hospital|1|1
+preciso de uma moto pra amanhã|centro|hospital|1|1
+quero uma moto do centro pro hospital amanhã|1|1
+quero uma moto|é pra amanhã|centro|hospital|1|1
+quero uma moto|amanhã|centro|hospital|1|1
+quero uma moto|centro|amanhã|hospital|1|1
+quero uma moto|centro|hospital amanhã|1|1
+quero uma moto|centro amanhã|hospital|1|1
+quero uma moto|centro|hospital|amanhã|1|1
+quero uma moto|centro|hospital|manda a moto amanhã|1|1
+quero uma moto|centro|rua b 7|amanhã|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, amanhã|1|1
+quero mandar uma encomenda amanhã|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, amanhã|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, amanhã|1|1
+quero uma moto amanhã cedo|centro|hospital|1|1
+preciso de uma moto pra amanhã cedo|centro|hospital|1|1
+quero uma moto do centro pro hospital amanhã cedo|1|1
+quero uma moto|é pra amanhã cedo|centro|hospital|1|1
+quero uma moto|amanhã cedo|centro|hospital|1|1
+quero uma moto|centro|amanhã cedo|hospital|1|1
+quero uma moto|centro|hospital amanhã cedo|1|1
+quero uma moto|centro amanhã cedo|hospital|1|1
+quero uma moto|centro|hospital|amanhã cedo|1|1
+quero uma moto|centro|hospital|manda a moto amanhã cedo|1|1
+quero uma moto|centro|rua b 7|amanhã cedo|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, amanhã cedo|1|1
+quero mandar uma encomenda amanhã cedo|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, amanhã cedo|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, amanhã cedo|1|1
+quero uma moto amanhã às 8h|centro|hospital|1|1
+preciso de uma moto pra amanhã às 8h|centro|hospital|1|1
+quero uma moto do centro pro hospital amanhã às 8h|1|1
+quero uma moto|é pra amanhã às 8h|centro|hospital|1|1
+quero uma moto|amanhã às 8h|centro|hospital|1|1
+quero uma moto|centro|amanhã às 8h|hospital|1|1
+quero uma moto|centro|hospital amanhã às 8h|1|1
+quero uma moto|centro amanhã às 8h|hospital|1|1
+quero uma moto|centro|hospital|amanhã às 8h|1|1
+quero uma moto|centro|hospital|manda a moto amanhã às 8h|1|1
+quero uma moto|centro|rua b 7|amanhã às 8h|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, amanhã às 8h|1|1
+quero mandar uma encomenda amanhã às 8h|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, amanhã às 8h|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, amanhã às 8h|1|1
+quero uma moto amanhã 8 da manhã|centro|hospital|1|1
+preciso de uma moto pra amanhã 8 da manhã|centro|hospital|1|1
+quero uma moto do centro pro hospital amanhã 8 da manhã|1|1
+quero uma moto|é pra amanhã 8 da manhã|centro|hospital|1|1
+quero uma moto|amanhã 8 da manhã|centro|hospital|1|1
+quero uma moto|centro|amanhã 8 da manhã|hospital|1|1
+quero uma moto|centro|hospital amanhã 8 da manhã|1|1
+quero uma moto|centro amanhã 8 da manhã|hospital|1|1
+quero uma moto|centro|hospital|amanhã 8 da manhã|1|1
+quero uma moto|centro|hospital|manda a moto amanhã 8 da manhã|1|1
+quero uma moto|centro|rua b 7|amanhã 8 da manhã|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, amanhã 8 da manhã|1|1
+quero mandar uma encomenda amanhã 8 da manhã|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, amanhã 8 da manhã|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, amanhã 8 da manhã|1|1
+quero uma moto hoje|centro|hospital|1|1
+preciso de uma moto pra hoje|centro|hospital|1|1
+quero uma moto do centro pro hospital hoje|1|1
+quero uma moto|é pra hoje|centro|hospital|1|1
+quero uma moto|hoje|centro|hospital|1|1
+quero uma moto|centro|hoje|hospital|1|1
+quero uma moto|centro|hospital hoje|1|1
+quero uma moto|centro hoje|hospital|1|1
+quero uma moto|centro|hospital|hoje|1|1
+quero uma moto|centro|hospital|manda a moto hoje|1|1
+quero uma moto|centro|rua b 7|hoje|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, hoje|1|1
+quero mandar uma encomenda hoje|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, hoje|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, hoje|1|1
+quero uma moto hoje à noite|centro|hospital|1|1
+preciso de uma moto pra hoje à noite|centro|hospital|1|1
+quero uma moto do centro pro hospital hoje à noite|1|1
+quero uma moto|é pra hoje à noite|centro|hospital|1|1
+quero uma moto|hoje à noite|centro|hospital|1|1
+quero uma moto|centro|hoje à noite|hospital|1|1
+quero uma moto|centro|hospital hoje à noite|1|1
+quero uma moto|centro hoje à noite|hospital|1|1
+quero uma moto|centro|hospital|hoje à noite|1|1
+quero uma moto|centro|hospital|manda a moto hoje à noite|1|1
+quero uma moto|centro|rua b 7|hoje à noite|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, hoje à noite|1|1
+quero mandar uma encomenda hoje à noite|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, hoje à noite|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, hoje à noite|1|1
+quero uma moto hoje de tarde|centro|hospital|1|1
+preciso de uma moto pra hoje de tarde|centro|hospital|1|1
+quero uma moto do centro pro hospital hoje de tarde|1|1
+quero uma moto|é pra hoje de tarde|centro|hospital|1|1
+quero uma moto|hoje de tarde|centro|hospital|1|1
+quero uma moto|centro|hoje de tarde|hospital|1|1
+quero uma moto|centro|hospital hoje de tarde|1|1
+quero uma moto|centro hoje de tarde|hospital|1|1
+quero uma moto|centro|hospital|hoje de tarde|1|1
+quero uma moto|centro|hospital|manda a moto hoje de tarde|1|1
+quero uma moto|centro|rua b 7|hoje de tarde|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, hoje de tarde|1|1
+quero mandar uma encomenda hoje de tarde|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, hoje de tarde|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, hoje de tarde|1|1
+quero uma moto às 18h|centro|hospital|1|1
+preciso de uma moto pra às 18h|centro|hospital|1|1
+quero uma moto do centro pro hospital às 18h|1|1
+quero uma moto|é pra às 18h|centro|hospital|1|1
+quero uma moto|às 18h|centro|hospital|1|1
+quero uma moto|centro|às 18h|hospital|1|1
+quero uma moto|centro|hospital às 18h|1|1
+quero uma moto|centro às 18h|hospital|1|1
+quero uma moto|centro|hospital|às 18h|1|1
+quero uma moto|centro|hospital|manda a moto às 18h|1|1
+quero uma moto|centro|rua b 7|às 18h|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, às 18h|1|1
+quero mandar uma encomenda às 18h|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, às 18h|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, às 18h|1|1
+quero uma moto 18h|centro|hospital|1|1
+preciso de uma moto pra 18h|centro|hospital|1|1
+quero uma moto do centro pro hospital 18h|1|1
+quero uma moto|é pra 18h|centro|hospital|1|1
+quero uma moto|18h|centro|hospital|1|1
+quero uma moto|centro|18h|hospital|1|1
+quero uma moto|centro|hospital 18h|1|1
+quero uma moto|centro 18h|hospital|1|1
+quero uma moto|centro|hospital|18h|1|1
+quero uma moto|centro|hospital|manda a moto 18h|1|1
+quero uma moto|centro|rua b 7|18h|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, 18h|1|1
+quero mandar uma encomenda 18h|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, 18h|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, 18h|1|1
+quero uma moto 18:30|centro|hospital|1|1
+preciso de uma moto pra 18:30|centro|hospital|1|1
+quero uma moto do centro pro hospital 18:30|1|1
+quero uma moto|é pra 18:30|centro|hospital|1|1
+quero uma moto|18:30|centro|hospital|1|1
+quero uma moto|centro|18:30|hospital|1|1
+quero uma moto|centro|hospital 18:30|1|1
+quero uma moto|centro 18:30|hospital|1|1
+quero uma moto|centro|hospital|18:30|1|1
+quero uma moto|centro|hospital|manda a moto 18:30|1|1
+quero uma moto|centro|rua b 7|18:30|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, 18:30|1|1
+quero mandar uma encomenda 18:30|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, 18:30|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, 18:30|1|1
+quero uma moto 7 da noite|centro|hospital|1|1
+preciso de uma moto pra 7 da noite|centro|hospital|1|1
+quero uma moto do centro pro hospital 7 da noite|1|1
+quero uma moto|é pra 7 da noite|centro|hospital|1|1
+quero uma moto|7 da noite|centro|hospital|1|1
+quero uma moto|centro|7 da noite|hospital|1|1
+quero uma moto|centro|hospital 7 da noite|1|1
+quero uma moto|centro 7 da noite|hospital|1|1
+quero uma moto|centro|hospital|7 da noite|1|1
+quero uma moto|centro|hospital|manda a moto 7 da noite|1|1
+quero uma moto|centro|rua b 7|7 da noite|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, 7 da noite|1|1
+quero mandar uma encomenda 7 da noite|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, 7 da noite|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, 7 da noite|1|1
+quero uma moto às 5|centro|hospital|1|1
+preciso de uma moto pra às 5|centro|hospital|1|1
+quero uma moto do centro pro hospital às 5|1|1
+quero uma moto|é pra às 5|centro|hospital|1|1
+quero uma moto|às 5|centro|hospital|1|1
+quero uma moto|centro|às 5|hospital|1|1
+quero uma moto|centro|hospital às 5|1|1
+quero uma moto|centro às 5|hospital|1|1
+quero uma moto|centro|hospital|às 5|1|1
+quero uma moto|centro|hospital|manda a moto às 5|1|1
+quero uma moto|centro|rua b 7|às 5|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, às 5|1|1
+quero mandar uma encomenda às 5|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, às 5|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, às 5|1|1
+quero uma moto às cinco|centro|hospital|1|1
+preciso de uma moto pra às cinco|centro|hospital|1|1
+quero uma moto do centro pro hospital às cinco|1|1
+quero uma moto|é pra às cinco|centro|hospital|1|1
+quero uma moto|às cinco|centro|hospital|1|1
+quero uma moto|centro|às cinco|hospital|1|1
+quero uma moto|centro|hospital às cinco|1|1
+quero uma moto|centro às cinco|hospital|1|1
+quero uma moto|centro|hospital|às cinco|1|1
+quero uma moto|centro|hospital|manda a moto às cinco|1|1
+quero uma moto|centro|rua b 7|às cinco|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, às cinco|1|1
+quero mandar uma encomenda às cinco|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, às cinco|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, às cinco|1|1
+quero uma moto 5 e meia|centro|hospital|1|1
+preciso de uma moto pra 5 e meia|centro|hospital|1|1
+quero uma moto do centro pro hospital 5 e meia|1|1
+quero uma moto|é pra 5 e meia|centro|hospital|1|1
+quero uma moto|5 e meia|centro|hospital|1|1
+quero uma moto|centro|5 e meia|hospital|1|1
+quero uma moto|centro|hospital 5 e meia|1|1
+quero uma moto|centro 5 e meia|hospital|1|1
+quero uma moto|centro|hospital|5 e meia|1|1
+quero uma moto|centro|hospital|manda a moto 5 e meia|1|1
+quero uma moto|centro|rua b 7|5 e meia|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, 5 e meia|1|1
+quero mandar uma encomenda 5 e meia|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, 5 e meia|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, 5 e meia|1|1
+quero uma moto cinco e meia da tarde|centro|hospital|1|1
+preciso de uma moto pra cinco e meia da tarde|centro|hospital|1|1
+quero uma moto do centro pro hospital cinco e meia da tarde|1|1
+quero uma moto|é pra cinco e meia da tarde|centro|hospital|1|1
+quero uma moto|cinco e meia da tarde|centro|hospital|1|1
+quero uma moto|centro|cinco e meia da tarde|hospital|1|1
+quero uma moto|centro|hospital cinco e meia da tarde|1|1
+quero uma moto|centro cinco e meia da tarde|hospital|1|1
+quero uma moto|centro|hospital|cinco e meia da tarde|1|1
+quero uma moto|centro|hospital|manda a moto cinco e meia da tarde|1|1
+quero uma moto|centro|rua b 7|cinco e meia da tarde|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, cinco e meia da tarde|1|1
+quero mandar uma encomenda cinco e meia da tarde|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, cinco e meia da tarde|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, cinco e meia da tarde|1|1
+quero uma moto mais tarde|centro|hospital|1|1
+preciso de uma moto pra mais tarde|centro|hospital|1|1
+quero uma moto do centro pro hospital mais tarde|1|1
+quero uma moto|é pra mais tarde|centro|hospital|1|1
+quero uma moto|mais tarde|centro|hospital|1|1
+quero uma moto|centro|mais tarde|hospital|1|1
+quero uma moto|centro|hospital mais tarde|1|1
+quero uma moto|centro mais tarde|hospital|1|1
+quero uma moto|centro|hospital|mais tarde|1|1
+quero uma moto|centro|hospital|manda a moto mais tarde|1|1
+quero uma moto|centro|rua b 7|mais tarde|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, mais tarde|1|1
+quero mandar uma encomenda mais tarde|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, mais tarde|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, mais tarde|1|1
+quero uma moto logo mais|centro|hospital|1|1
+preciso de uma moto pra logo mais|centro|hospital|1|1
+quero uma moto do centro pro hospital logo mais|1|1
+quero uma moto|é pra logo mais|centro|hospital|1|1
+quero uma moto|logo mais|centro|hospital|1|1
+quero uma moto|centro|logo mais|hospital|1|1
+quero uma moto|centro|hospital logo mais|1|1
+quero uma moto|centro logo mais|hospital|1|1
+quero uma moto|centro|hospital|logo mais|1|1
+quero uma moto|centro|hospital|manda a moto logo mais|1|1
+quero uma moto|centro|rua b 7|logo mais|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, logo mais|1|1
+quero mandar uma encomenda logo mais|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, logo mais|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, logo mais|1|1
+quero uma moto daqui a pouco|centro|hospital|1|1
+preciso de uma moto pra daqui a pouco|centro|hospital|1|1
+quero uma moto do centro pro hospital daqui a pouco|1|1
+quero uma moto|é pra daqui a pouco|centro|hospital|1|1
+quero uma moto|daqui a pouco|centro|hospital|1|1
+quero uma moto|centro|daqui a pouco|hospital|1|1
+quero uma moto|centro|hospital daqui a pouco|1|1
+quero uma moto|centro daqui a pouco|hospital|1|1
+quero uma moto|centro|hospital|daqui a pouco|1|1
+quero uma moto|centro|hospital|manda a moto daqui a pouco|1|1
+quero uma moto|centro|rua b 7|daqui a pouco|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, daqui a pouco|1|1
+quero mandar uma encomenda daqui a pouco|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, daqui a pouco|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, daqui a pouco|1|1
+quero uma moto daqui 10 minutos|centro|hospital|1|1
+preciso de uma moto pra daqui 10 minutos|centro|hospital|1|1
+quero uma moto do centro pro hospital daqui 10 minutos|1|1
+quero uma moto|é pra daqui 10 minutos|centro|hospital|1|1
+quero uma moto|daqui 10 minutos|centro|hospital|1|1
+quero uma moto|centro|daqui 10 minutos|hospital|1|1
+quero uma moto|centro|hospital daqui 10 minutos|1|1
+quero uma moto|centro daqui 10 minutos|hospital|1|1
+quero uma moto|centro|hospital|daqui 10 minutos|1|1
+quero uma moto|centro|hospital|manda a moto daqui 10 minutos|1|1
+quero uma moto|centro|rua b 7|daqui 10 minutos|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, daqui 10 minutos|1|1
+quero mandar uma encomenda daqui 10 minutos|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, daqui 10 minutos|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, daqui 10 minutos|1|1
+quero uma moto daqui meia hora|centro|hospital|1|1
+preciso de uma moto pra daqui meia hora|centro|hospital|1|1
+quero uma moto do centro pro hospital daqui meia hora|1|1
+quero uma moto|é pra daqui meia hora|centro|hospital|1|1
+quero uma moto|daqui meia hora|centro|hospital|1|1
+quero uma moto|centro|daqui meia hora|hospital|1|1
+quero uma moto|centro|hospital daqui meia hora|1|1
+quero uma moto|centro daqui meia hora|hospital|1|1
+quero uma moto|centro|hospital|daqui meia hora|1|1
+quero uma moto|centro|hospital|manda a moto daqui meia hora|1|1
+quero uma moto|centro|rua b 7|daqui meia hora|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, daqui meia hora|1|1
+quero mandar uma encomenda daqui meia hora|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, daqui meia hora|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, daqui meia hora|1|1
+quero uma moto daqui a 1 hora|centro|hospital|1|1
+preciso de uma moto pra daqui a 1 hora|centro|hospital|1|1
+quero uma moto do centro pro hospital daqui a 1 hora|1|1
+quero uma moto|é pra daqui a 1 hora|centro|hospital|1|1
+quero uma moto|daqui a 1 hora|centro|hospital|1|1
+quero uma moto|centro|daqui a 1 hora|hospital|1|1
+quero uma moto|centro|hospital daqui a 1 hora|1|1
+quero uma moto|centro daqui a 1 hora|hospital|1|1
+quero uma moto|centro|hospital|daqui a 1 hora|1|1
+quero uma moto|centro|hospital|manda a moto daqui a 1 hora|1|1
+quero uma moto|centro|rua b 7|daqui a 1 hora|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, daqui a 1 hora|1|1
+quero mandar uma encomenda daqui a 1 hora|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, daqui a 1 hora|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, daqui a 1 hora|1|1
+quero uma moto em 20 minutos|centro|hospital|1|1
+preciso de uma moto pra em 20 minutos|centro|hospital|1|1
+quero uma moto do centro pro hospital em 20 minutos|1|1
+quero uma moto|é pra em 20 minutos|centro|hospital|1|1
+quero uma moto|em 20 minutos|centro|hospital|1|1
+quero uma moto|centro|em 20 minutos|hospital|1|1
+quero uma moto|centro|hospital em 20 minutos|1|1
+quero uma moto|centro em 20 minutos|hospital|1|1
+quero uma moto|centro|hospital|em 20 minutos|1|1
+quero uma moto|centro|hospital|manda a moto em 20 minutos|1|1
+quero uma moto|centro|rua b 7|em 20 minutos|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, em 20 minutos|1|1
+quero mandar uma encomenda em 20 minutos|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, em 20 minutos|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, em 20 minutos|1|1
+quero uma moto depois do almoço|centro|hospital|1|1
+preciso de uma moto pra depois do almoço|centro|hospital|1|1
+quero uma moto do centro pro hospital depois do almoço|1|1
+quero uma moto|é pra depois do almoço|centro|hospital|1|1
+quero uma moto|depois do almoço|centro|hospital|1|1
+quero uma moto|centro|depois do almoço|hospital|1|1
+quero uma moto|centro|hospital depois do almoço|1|1
+quero uma moto|centro depois do almoço|hospital|1|1
+quero uma moto|centro|hospital|depois do almoço|1|1
+quero uma moto|centro|hospital|manda a moto depois do almoço|1|1
+quero uma moto|centro|rua b 7|depois do almoço|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, depois do almoço|1|1
+quero mandar uma encomenda depois do almoço|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, depois do almoço|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, depois do almoço|1|1
+quero uma moto depois do serviço|centro|hospital|1|1
+preciso de uma moto pra depois do serviço|centro|hospital|1|1
+quero uma moto do centro pro hospital depois do serviço|1|1
+quero uma moto|é pra depois do serviço|centro|hospital|1|1
+quero uma moto|depois do serviço|centro|hospital|1|1
+quero uma moto|centro|depois do serviço|hospital|1|1
+quero uma moto|centro|hospital depois do serviço|1|1
+quero uma moto|centro depois do serviço|hospital|1|1
+quero uma moto|centro|hospital|depois do serviço|1|1
+quero uma moto|centro|hospital|manda a moto depois do serviço|1|1
+quero uma moto|centro|rua b 7|depois do serviço|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, depois do serviço|1|1
+quero mandar uma encomenda depois do serviço|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, depois do serviço|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, depois do serviço|1|1
+quero uma moto depois das 6|centro|hospital|1|1
+preciso de uma moto pra depois das 6|centro|hospital|1|1
+quero uma moto do centro pro hospital depois das 6|1|1
+quero uma moto|é pra depois das 6|centro|hospital|1|1
+quero uma moto|depois das 6|centro|hospital|1|1
+quero uma moto|centro|depois das 6|hospital|1|1
+quero uma moto|centro|hospital depois das 6|1|1
+quero uma moto|centro depois das 6|hospital|1|1
+quero uma moto|centro|hospital|depois das 6|1|1
+quero uma moto|centro|hospital|manda a moto depois das 6|1|1
+quero uma moto|centro|rua b 7|depois das 6|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, depois das 6|1|1
+quero mandar uma encomenda depois das 6|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, depois das 6|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, depois das 6|1|1
+quero uma moto antes do almoço|centro|hospital|1|1
+preciso de uma moto pra antes do almoço|centro|hospital|1|1
+quero uma moto do centro pro hospital antes do almoço|1|1
+quero uma moto|é pra antes do almoço|centro|hospital|1|1
+quero uma moto|antes do almoço|centro|hospital|1|1
+quero uma moto|centro|antes do almoço|hospital|1|1
+quero uma moto|centro|hospital antes do almoço|1|1
+quero uma moto|centro antes do almoço|hospital|1|1
+quero uma moto|centro|hospital|antes do almoço|1|1
+quero uma moto|centro|hospital|manda a moto antes do almoço|1|1
+quero uma moto|centro|rua b 7|antes do almoço|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, antes do almoço|1|1
+quero mandar uma encomenda antes do almoço|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, antes do almoço|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, antes do almoço|1|1
+quero uma moto de noite|centro|hospital|1|1
+preciso de uma moto pra de noite|centro|hospital|1|1
+quero uma moto do centro pro hospital de noite|1|1
+quero uma moto|é pra de noite|centro|hospital|1|1
+quero uma moto|de noite|centro|hospital|1|1
+quero uma moto|centro|de noite|hospital|1|1
+quero uma moto|centro|hospital de noite|1|1
+quero uma moto|centro de noite|hospital|1|1
+quero uma moto|centro|hospital|de noite|1|1
+quero uma moto|centro|hospital|manda a moto de noite|1|1
+quero uma moto|centro|rua b 7|de noite|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, de noite|1|1
+quero mandar uma encomenda de noite|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, de noite|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, de noite|1|1
+quero uma moto à noite|centro|hospital|1|1
+preciso de uma moto pra à noite|centro|hospital|1|1
+quero uma moto do centro pro hospital à noite|1|1
+quero uma moto|é pra à noite|centro|hospital|1|1
+quero uma moto|à noite|centro|hospital|1|1
+quero uma moto|centro|à noite|hospital|1|1
+quero uma moto|centro|hospital à noite|1|1
+quero uma moto|centro à noite|hospital|1|1
+quero uma moto|centro|hospital|à noite|1|1
+quero uma moto|centro|hospital|manda a moto à noite|1|1
+quero uma moto|centro|rua b 7|à noite|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, à noite|1|1
+quero mandar uma encomenda à noite|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, à noite|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, à noite|1|1
+quero uma moto à noitinha|centro|hospital|1|1
+preciso de uma moto pra à noitinha|centro|hospital|1|1
+quero uma moto do centro pro hospital à noitinha|1|1
+quero uma moto|é pra à noitinha|centro|hospital|1|1
+quero uma moto|à noitinha|centro|hospital|1|1
+quero uma moto|centro|à noitinha|hospital|1|1
+quero uma moto|centro|hospital à noitinha|1|1
+quero uma moto|centro à noitinha|hospital|1|1
+quero uma moto|centro|hospital|à noitinha|1|1
+quero uma moto|centro|hospital|manda a moto à noitinha|1|1
+quero uma moto|centro|rua b 7|à noitinha|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, à noitinha|1|1
+quero mandar uma encomenda à noitinha|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, à noitinha|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, à noitinha|1|1
+quero uma moto de tardinha|centro|hospital|1|1
+preciso de uma moto pra de tardinha|centro|hospital|1|1
+quero uma moto do centro pro hospital de tardinha|1|1
+quero uma moto|é pra de tardinha|centro|hospital|1|1
+quero uma moto|de tardinha|centro|hospital|1|1
+quero uma moto|centro|de tardinha|hospital|1|1
+quero uma moto|centro|hospital de tardinha|1|1
+quero uma moto|centro de tardinha|hospital|1|1
+quero uma moto|centro|hospital|de tardinha|1|1
+quero uma moto|centro|hospital|manda a moto de tardinha|1|1
+quero uma moto|centro|rua b 7|de tardinha|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, de tardinha|1|1
+quero mandar uma encomenda de tardinha|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, de tardinha|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, de tardinha|1|1
+quero uma moto de manhã|centro|hospital|1|1
+preciso de uma moto pra de manhã|centro|hospital|1|1
+quero uma moto do centro pro hospital de manhã|1|1
+quero uma moto|é pra de manhã|centro|hospital|1|1
+quero uma moto|de manhã|centro|hospital|1|1
+quero uma moto|centro|de manhã|hospital|1|1
+quero uma moto|centro|hospital de manhã|1|1
+quero uma moto|centro de manhã|hospital|1|1
+quero uma moto|centro|hospital|de manhã|1|1
+quero uma moto|centro|hospital|manda a moto de manhã|1|1
+quero uma moto|centro|rua b 7|de manhã|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, de manhã|1|1
+quero mandar uma encomenda de manhã|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, de manhã|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, de manhã|1|1
+quero uma moto de madrugada|centro|hospital|1|1
+preciso de uma moto pra de madrugada|centro|hospital|1|1
+quero uma moto do centro pro hospital de madrugada|1|1
+quero uma moto|é pra de madrugada|centro|hospital|1|1
+quero uma moto|de madrugada|centro|hospital|1|1
+quero uma moto|centro|de madrugada|hospital|1|1
+quero uma moto|centro|hospital de madrugada|1|1
+quero uma moto|centro de madrugada|hospital|1|1
+quero uma moto|centro|hospital|de madrugada|1|1
+quero uma moto|centro|hospital|manda a moto de madrugada|1|1
+quero uma moto|centro|rua b 7|de madrugada|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, de madrugada|1|1
+quero mandar uma encomenda de madrugada|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, de madrugada|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, de madrugada|1|1
+quero uma moto na hora do almoço|centro|hospital|1|1
+preciso de uma moto pra na hora do almoço|centro|hospital|1|1
+quero uma moto do centro pro hospital na hora do almoço|1|1
+quero uma moto|é pra na hora do almoço|centro|hospital|1|1
+quero uma moto|na hora do almoço|centro|hospital|1|1
+quero uma moto|centro|na hora do almoço|hospital|1|1
+quero uma moto|centro|hospital na hora do almoço|1|1
+quero uma moto|centro na hora do almoço|hospital|1|1
+quero uma moto|centro|hospital|na hora do almoço|1|1
+quero uma moto|centro|hospital|manda a moto na hora do almoço|1|1
+quero uma moto|centro|rua b 7|na hora do almoço|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, na hora do almoço|1|1
+quero mandar uma encomenda na hora do almoço|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, na hora do almoço|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, na hora do almoço|1|1
+quero uma moto no sábado|centro|hospital|1|1
+preciso de uma moto pra no sábado|centro|hospital|1|1
+quero uma moto do centro pro hospital no sábado|1|1
+quero uma moto|é pra no sábado|centro|hospital|1|1
+quero uma moto|no sábado|centro|hospital|1|1
+quero uma moto|centro|no sábado|hospital|1|1
+quero uma moto|centro|hospital no sábado|1|1
+quero uma moto|centro no sábado|hospital|1|1
+quero uma moto|centro|hospital|no sábado|1|1
+quero uma moto|centro|hospital|manda a moto no sábado|1|1
+quero uma moto|centro|rua b 7|no sábado|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, no sábado|1|1
+quero mandar uma encomenda no sábado|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, no sábado|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, no sábado|1|1
+quero uma moto sábado|centro|hospital|1|1
+preciso de uma moto pra sábado|centro|hospital|1|1
+quero uma moto do centro pro hospital sábado|1|1
+quero uma moto|é pra sábado|centro|hospital|1|1
+quero uma moto|sábado|centro|hospital|1|1
+quero uma moto|centro|sábado|hospital|1|1
+quero uma moto|centro|hospital sábado|1|1
+quero uma moto|centro sábado|hospital|1|1
+quero uma moto|centro|hospital|sábado|1|1
+quero uma moto|centro|hospital|manda a moto sábado|1|1
+quero uma moto|centro|rua b 7|sábado|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, sábado|1|1
+quero mandar uma encomenda sábado|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, sábado|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, sábado|1|1
+quero uma moto sábado às 9h|centro|hospital|1|1
+preciso de uma moto pra sábado às 9h|centro|hospital|1|1
+quero uma moto do centro pro hospital sábado às 9h|1|1
+quero uma moto|é pra sábado às 9h|centro|hospital|1|1
+quero uma moto|sábado às 9h|centro|hospital|1|1
+quero uma moto|centro|sábado às 9h|hospital|1|1
+quero uma moto|centro|hospital sábado às 9h|1|1
+quero uma moto|centro sábado às 9h|hospital|1|1
+quero uma moto|centro|hospital|sábado às 9h|1|1
+quero uma moto|centro|hospital|manda a moto sábado às 9h|1|1
+quero uma moto|centro|rua b 7|sábado às 9h|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, sábado às 9h|1|1
+quero mandar uma encomenda sábado às 9h|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, sábado às 9h|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, sábado às 9h|1|1
+quero uma moto domingo|centro|hospital|1|1
+preciso de uma moto pra domingo|centro|hospital|1|1
+quero uma moto do centro pro hospital domingo|1|1
+quero uma moto|é pra domingo|centro|hospital|1|1
+quero uma moto|domingo|centro|hospital|1|1
+quero uma moto|centro|domingo|hospital|1|1
+quero uma moto|centro|hospital domingo|1|1
+quero uma moto|centro domingo|hospital|1|1
+quero uma moto|centro|hospital|domingo|1|1
+quero uma moto|centro|hospital|manda a moto domingo|1|1
+quero uma moto|centro|rua b 7|domingo|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, domingo|1|1
+quero mandar uma encomenda domingo|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, domingo|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, domingo|1|1
+quero uma moto segunda|centro|hospital|1|1
+preciso de uma moto pra segunda|centro|hospital|1|1
+quero uma moto do centro pro hospital segunda|1|1
+quero uma moto|é pra segunda|centro|hospital|1|1
+quero uma moto|segunda|centro|hospital|1|1
+quero uma moto|centro|segunda|hospital|1|1
+quero uma moto|centro|hospital segunda|1|1
+quero uma moto|centro segunda|hospital|1|1
+quero uma moto|centro|hospital|segunda|1|1
+quero uma moto|centro|hospital|manda a moto segunda|1|1
+quero uma moto|centro|rua b 7|segunda|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, segunda|1|1
+quero mandar uma encomenda segunda|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, segunda|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, segunda|1|1
+quero uma moto segunda feira|centro|hospital|1|1
+preciso de uma moto pra segunda feira|centro|hospital|1|1
+quero uma moto do centro pro hospital segunda feira|1|1
+quero uma moto|é pra segunda feira|centro|hospital|1|1
+quero uma moto|segunda feira|centro|hospital|1|1
+quero uma moto|centro|segunda feira|hospital|1|1
+quero uma moto|centro|hospital segunda feira|1|1
+quero uma moto|centro segunda feira|hospital|1|1
+quero uma moto|centro|hospital|segunda feira|1|1
+quero uma moto|centro|hospital|manda a moto segunda feira|1|1
+quero uma moto|centro|rua b 7|segunda feira|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, segunda feira|1|1
+quero mandar uma encomenda segunda feira|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, segunda feira|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, segunda feira|1|1
+quero uma moto segunda-feira cedo|centro|hospital|1|1
+preciso de uma moto pra segunda-feira cedo|centro|hospital|1|1
+quero uma moto do centro pro hospital segunda-feira cedo|1|1
+quero uma moto|é pra segunda-feira cedo|centro|hospital|1|1
+quero uma moto|segunda-feira cedo|centro|hospital|1|1
+quero uma moto|centro|segunda-feira cedo|hospital|1|1
+quero uma moto|centro|hospital segunda-feira cedo|1|1
+quero uma moto|centro segunda-feira cedo|hospital|1|1
+quero uma moto|centro|hospital|segunda-feira cedo|1|1
+quero uma moto|centro|hospital|manda a moto segunda-feira cedo|1|1
+quero uma moto|centro|rua b 7|segunda-feira cedo|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, segunda-feira cedo|1|1
+quero mandar uma encomenda segunda-feira cedo|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, segunda-feira cedo|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, segunda-feira cedo|1|1
+quero uma moto terça que vem|centro|hospital|1|1
+preciso de uma moto pra terça que vem|centro|hospital|1|1
+quero uma moto do centro pro hospital terça que vem|1|1
+quero uma moto|é pra terça que vem|centro|hospital|1|1
+quero uma moto|terça que vem|centro|hospital|1|1
+quero uma moto|centro|terça que vem|hospital|1|1
+quero uma moto|centro|hospital terça que vem|1|1
+quero uma moto|centro terça que vem|hospital|1|1
+quero uma moto|centro|hospital|terça que vem|1|1
+quero uma moto|centro|hospital|manda a moto terça que vem|1|1
+quero uma moto|centro|rua b 7|terça que vem|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, terça que vem|1|1
+quero mandar uma encomenda terça que vem|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, terça que vem|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, terça que vem|1|1
+quero uma moto sexta à noite|centro|hospital|1|1
+preciso de uma moto pra sexta à noite|centro|hospital|1|1
+quero uma moto do centro pro hospital sexta à noite|1|1
+quero uma moto|é pra sexta à noite|centro|hospital|1|1
+quero uma moto|sexta à noite|centro|hospital|1|1
+quero uma moto|centro|sexta à noite|hospital|1|1
+quero uma moto|centro|hospital sexta à noite|1|1
+quero uma moto|centro sexta à noite|hospital|1|1
+quero uma moto|centro|hospital|sexta à noite|1|1
+quero uma moto|centro|hospital|manda a moto sexta à noite|1|1
+quero uma moto|centro|rua b 7|sexta à noite|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, sexta à noite|1|1
+quero mandar uma encomenda sexta à noite|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, sexta à noite|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, sexta à noite|1|1
+quero uma moto semana que vem|centro|hospital|1|1
+preciso de uma moto pra semana que vem|centro|hospital|1|1
+quero uma moto do centro pro hospital semana que vem|1|1
+quero uma moto|é pra semana que vem|centro|hospital|1|1
+quero uma moto|semana que vem|centro|hospital|1|1
+quero uma moto|centro|semana que vem|hospital|1|1
+quero uma moto|centro|hospital semana que vem|1|1
+quero uma moto|centro semana que vem|hospital|1|1
+quero uma moto|centro|hospital|semana que vem|1|1
+quero uma moto|centro|hospital|manda a moto semana que vem|1|1
+quero uma moto|centro|rua b 7|semana que vem|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, semana que vem|1|1
+quero mandar uma encomenda semana que vem|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, semana que vem|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, semana que vem|1|1
+quero uma moto dia 15|centro|hospital|1|1
+preciso de uma moto pra dia 15|centro|hospital|1|1
+quero uma moto do centro pro hospital dia 15|1|1
+quero uma moto|é pra dia 15|centro|hospital|1|1
+quero uma moto|dia 15|centro|hospital|1|1
+quero uma moto|centro|dia 15|hospital|1|1
+quero uma moto|centro|hospital dia 15|1|1
+quero uma moto|centro dia 15|hospital|1|1
+quero uma moto|centro|hospital|dia 15|1|1
+quero uma moto|centro|hospital|manda a moto dia 15|1|1
+quero uma moto|centro|rua b 7|dia 15|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, dia 15|1|1
+quero mandar uma encomenda dia 15|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, dia 15|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, dia 15|1|1
+quero uma moto dia 5 às 7|centro|hospital|1|1
+preciso de uma moto pra dia 5 às 7|centro|hospital|1|1
+quero uma moto do centro pro hospital dia 5 às 7|1|1
+quero uma moto|é pra dia 5 às 7|centro|hospital|1|1
+quero uma moto|dia 5 às 7|centro|hospital|1|1
+quero uma moto|centro|dia 5 às 7|hospital|1|1
+quero uma moto|centro|hospital dia 5 às 7|1|1
+quero uma moto|centro dia 5 às 7|hospital|1|1
+quero uma moto|centro|hospital|dia 5 às 7|1|1
+quero uma moto|centro|hospital|manda a moto dia 5 às 7|1|1
+quero uma moto|centro|rua b 7|dia 5 às 7|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, dia 5 às 7|1|1
+quero mandar uma encomenda dia 5 às 7|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, dia 5 às 7|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, dia 5 às 7|1|1
+quero uma moto 05/01|centro|hospital|1|1
+preciso de uma moto pra 05/01|centro|hospital|1|1
+quero uma moto do centro pro hospital 05/01|1|1
+quero uma moto|é pra 05/01|centro|hospital|1|1
+quero uma moto|05/01|centro|hospital|1|1
+quero uma moto|centro|05/01|hospital|1|1
+quero uma moto|centro|hospital 05/01|1|1
+quero uma moto|centro 05/01|hospital|1|1
+quero uma moto|centro|hospital|05/01|1|1
+quero uma moto|centro|hospital|manda a moto 05/01|1|1
+quero uma moto|centro|rua b 7|05/01|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, 05/01|1|1
+quero mandar uma encomenda 05/01|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, 05/01|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, 05/01|1|1
+quero uma moto 5/1 às 8h|centro|hospital|1|1
+preciso de uma moto pra 5/1 às 8h|centro|hospital|1|1
+quero uma moto do centro pro hospital 5/1 às 8h|1|1
+quero uma moto|é pra 5/1 às 8h|centro|hospital|1|1
+quero uma moto|5/1 às 8h|centro|hospital|1|1
+quero uma moto|centro|5/1 às 8h|hospital|1|1
+quero uma moto|centro|hospital 5/1 às 8h|1|1
+quero uma moto|centro 5/1 às 8h|hospital|1|1
+quero uma moto|centro|hospital|5/1 às 8h|1|1
+quero uma moto|centro|hospital|manda a moto 5/1 às 8h|1|1
+quero uma moto|centro|rua b 7|5/1 às 8h|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, 5/1 às 8h|1|1
+quero mandar uma encomenda 5/1 às 8h|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, 5/1 às 8h|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, 5/1 às 8h|1|1
+quero uma moto no fim de semana|centro|hospital|1|1
+preciso de uma moto pra no fim de semana|centro|hospital|1|1
+quero uma moto do centro pro hospital no fim de semana|1|1
+quero uma moto|é pra no fim de semana|centro|hospital|1|1
+quero uma moto|no fim de semana|centro|hospital|1|1
+quero uma moto|centro|no fim de semana|hospital|1|1
+quero uma moto|centro|hospital no fim de semana|1|1
+quero uma moto|centro no fim de semana|hospital|1|1
+quero uma moto|centro|hospital|no fim de semana|1|1
+quero uma moto|centro|hospital|manda a moto no fim de semana|1|1
+quero uma moto|centro|rua b 7|no fim de semana|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, no fim de semana|1|1
+quero mandar uma encomenda no fim de semana|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, no fim de semana|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, no fim de semana|1|1
+quero uma moto no feriado|centro|hospital|1|1
+preciso de uma moto pra no feriado|centro|hospital|1|1
+quero uma moto do centro pro hospital no feriado|1|1
+quero uma moto|é pra no feriado|centro|hospital|1|1
+quero uma moto|no feriado|centro|hospital|1|1
+quero uma moto|centro|no feriado|hospital|1|1
+quero uma moto|centro|hospital no feriado|1|1
+quero uma moto|centro no feriado|hospital|1|1
+quero uma moto|centro|hospital|no feriado|1|1
+quero uma moto|centro|hospital|manda a moto no feriado|1|1
+quero uma moto|centro|rua b 7|no feriado|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, no feriado|1|1
+quero mandar uma encomenda no feriado|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, no feriado|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, no feriado|1|1
+quero uma moto no natal|centro|hospital|1|1
+preciso de uma moto pra no natal|centro|hospital|1|1
+quero uma moto do centro pro hospital no natal|1|1
+quero uma moto|é pra no natal|centro|hospital|1|1
+quero uma moto|no natal|centro|hospital|1|1
+quero uma moto|centro|no natal|hospital|1|1
+quero uma moto|centro|hospital no natal|1|1
+quero uma moto|centro no natal|hospital|1|1
+quero uma moto|centro|hospital|no natal|1|1
+quero uma moto|centro|hospital|manda a moto no natal|1|1
+quero uma moto|centro|rua b 7|no natal|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, no natal|1|1
+quero mandar uma encomenda no natal|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, no natal|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, no natal|1|1
+quero uma moto no ano novo|centro|hospital|1|1
+preciso de uma moto pra no ano novo|centro|hospital|1|1
+quero uma moto do centro pro hospital no ano novo|1|1
+quero uma moto|é pra no ano novo|centro|hospital|1|1
+quero uma moto|no ano novo|centro|hospital|1|1
+quero uma moto|centro|no ano novo|hospital|1|1
+quero uma moto|centro|hospital no ano novo|1|1
+quero uma moto|centro no ano novo|hospital|1|1
+quero uma moto|centro|hospital|no ano novo|1|1
+quero uma moto|centro|hospital|manda a moto no ano novo|1|1
+quero uma moto|centro|rua b 7|no ano novo|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, no ano novo|1|1
+quero mandar uma encomenda no ano novo|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, no ano novo|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, no ano novo|1|1
+quero uma moto mês que vem|centro|hospital|1|1
+preciso de uma moto pra mês que vem|centro|hospital|1|1
+quero uma moto do centro pro hospital mês que vem|1|1
+quero uma moto|é pra mês que vem|centro|hospital|1|1
+quero uma moto|mês que vem|centro|hospital|1|1
+quero uma moto|centro|mês que vem|hospital|1|1
+quero uma moto|centro|hospital mês que vem|1|1
+quero uma moto|centro mês que vem|hospital|1|1
+quero uma moto|centro|hospital|mês que vem|1|1
+quero uma moto|centro|hospital|manda a moto mês que vem|1|1
+quero uma moto|centro|rua b 7|mês que vem|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, mês que vem|1|1
+quero mandar uma encomenda mês que vem|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, mês que vem|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, mês que vem|1|1
+quero uma moto quando eu sair do serviço|centro|hospital|1|1
+preciso de uma moto pra quando eu sair do serviço|centro|hospital|1|1
+quero uma moto do centro pro hospital quando eu sair do serviço|1|1
+quero uma moto|é pra quando eu sair do serviço|centro|hospital|1|1
+quero uma moto|quando eu sair do serviço|centro|hospital|1|1
+quero uma moto|centro|quando eu sair do serviço|hospital|1|1
+quero uma moto|centro|hospital quando eu sair do serviço|1|1
+quero uma moto|centro quando eu sair do serviço|hospital|1|1
+quero uma moto|centro|hospital|quando eu sair do serviço|1|1
+quero uma moto|centro|hospital|manda a moto quando eu sair do serviço|1|1
+quero uma moto|centro|rua b 7|quando eu sair do serviço|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, quando eu sair do serviço|1|1
+quero mandar uma encomenda quando eu sair do serviço|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, quando eu sair do serviço|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, quando eu sair do serviço|1|1
+quero uma moto assim que eu sair|centro|hospital|1|1
+preciso de uma moto pra assim que eu sair|centro|hospital|1|1
+quero uma moto do centro pro hospital assim que eu sair|1|1
+quero uma moto|é pra assim que eu sair|centro|hospital|1|1
+quero uma moto|assim que eu sair|centro|hospital|1|1
+quero uma moto|centro|assim que eu sair|hospital|1|1
+quero uma moto|centro|hospital assim que eu sair|1|1
+quero uma moto|centro assim que eu sair|hospital|1|1
+quero uma moto|centro|hospital|assim que eu sair|1|1
+quero uma moto|centro|hospital|manda a moto assim que eu sair|1|1
+quero uma moto|centro|rua b 7|assim que eu sair|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, assim que eu sair|1|1
+quero mandar uma encomenda assim que eu sair|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, assim que eu sair|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, assim que eu sair|1|1
+quero uma moto quando der 6 horas|centro|hospital|1|1
+preciso de uma moto pra quando der 6 horas|centro|hospital|1|1
+quero uma moto do centro pro hospital quando der 6 horas|1|1
+quero uma moto|é pra quando der 6 horas|centro|hospital|1|1
+quero uma moto|quando der 6 horas|centro|hospital|1|1
+quero uma moto|centro|quando der 6 horas|hospital|1|1
+quero uma moto|centro|hospital quando der 6 horas|1|1
+quero uma moto|centro quando der 6 horas|hospital|1|1
+quero uma moto|centro|hospital|quando der 6 horas|1|1
+quero uma moto|centro|hospital|manda a moto quando der 6 horas|1|1
+quero uma moto|centro|rua b 7|quando der 6 horas|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, quando der 6 horas|1|1
+quero mandar uma encomenda quando der 6 horas|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, quando der 6 horas|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, quando der 6 horas|1|1
+quero uma moto lá pelas 7|centro|hospital|1|1
+preciso de uma moto pra lá pelas 7|centro|hospital|1|1
+quero uma moto do centro pro hospital lá pelas 7|1|1
+quero uma moto|é pra lá pelas 7|centro|hospital|1|1
+quero uma moto|lá pelas 7|centro|hospital|1|1
+quero uma moto|centro|lá pelas 7|hospital|1|1
+quero uma moto|centro|hospital lá pelas 7|1|1
+quero uma moto|centro lá pelas 7|hospital|1|1
+quero uma moto|centro|hospital|lá pelas 7|1|1
+quero uma moto|centro|hospital|manda a moto lá pelas 7|1|1
+quero uma moto|centro|rua b 7|lá pelas 7|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, lá pelas 7|1|1
+quero mandar uma encomenda lá pelas 7|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, lá pelas 7|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, lá pelas 7|1|1
+quero uma moto por volta das 7|centro|hospital|1|1
+preciso de uma moto pra por volta das 7|centro|hospital|1|1
+quero uma moto do centro pro hospital por volta das 7|1|1
+quero uma moto|é pra por volta das 7|centro|hospital|1|1
+quero uma moto|por volta das 7|centro|hospital|1|1
+quero uma moto|centro|por volta das 7|hospital|1|1
+quero uma moto|centro|hospital por volta das 7|1|1
+quero uma moto|centro por volta das 7|hospital|1|1
+quero uma moto|centro|hospital|por volta das 7|1|1
+quero uma moto|centro|hospital|manda a moto por volta das 7|1|1
+quero uma moto|centro|rua b 7|por volta das 7|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, por volta das 7|1|1
+quero mandar uma encomenda por volta das 7|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, por volta das 7|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, por volta das 7|1|1
+quero uma moto umas 7 horas|centro|hospital|1|1
+preciso de uma moto pra umas 7 horas|centro|hospital|1|1
+quero uma moto do centro pro hospital umas 7 horas|1|1
+quero uma moto|é pra umas 7 horas|centro|hospital|1|1
+quero uma moto|umas 7 horas|centro|hospital|1|1
+quero uma moto|centro|umas 7 horas|hospital|1|1
+quero uma moto|centro|hospital umas 7 horas|1|1
+quero uma moto|centro umas 7 horas|hospital|1|1
+quero uma moto|centro|hospital|umas 7 horas|1|1
+quero uma moto|centro|hospital|manda a moto umas 7 horas|1|1
+quero uma moto|centro|rua b 7|umas 7 horas|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, umas 7 horas|1|1
+quero mandar uma encomenda umas 7 horas|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, umas 7 horas|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, umas 7 horas|1|1
+quero uma moto meio dia|centro|hospital|1|1
+preciso de uma moto pra meio dia|centro|hospital|1|1
+quero uma moto do centro pro hospital meio dia|1|1
+quero uma moto|é pra meio dia|centro|hospital|1|1
+quero uma moto|meio dia|centro|hospital|1|1
+quero uma moto|centro|meio dia|hospital|1|1
+quero uma moto|centro|hospital meio dia|1|1
+quero uma moto|centro meio dia|hospital|1|1
+quero uma moto|centro|hospital|meio dia|1|1
+quero uma moto|centro|hospital|manda a moto meio dia|1|1
+quero uma moto|centro|rua b 7|meio dia|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meio dia|1|1
+quero mandar uma encomenda meio dia|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, meio dia|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, meio dia|1|1
+quero uma moto meio-dia e meia|centro|hospital|1|1
+preciso de uma moto pra meio-dia e meia|centro|hospital|1|1
+quero uma moto do centro pro hospital meio-dia e meia|1|1
+quero uma moto|é pra meio-dia e meia|centro|hospital|1|1
+quero uma moto|meio-dia e meia|centro|hospital|1|1
+quero uma moto|centro|meio-dia e meia|hospital|1|1
+quero uma moto|centro|hospital meio-dia e meia|1|1
+quero uma moto|centro meio-dia e meia|hospital|1|1
+quero uma moto|centro|hospital|meio-dia e meia|1|1
+quero uma moto|centro|hospital|manda a moto meio-dia e meia|1|1
+quero uma moto|centro|rua b 7|meio-dia e meia|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meio-dia e meia|1|1
+quero mandar uma encomenda meio-dia e meia|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, meio-dia e meia|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, meio-dia e meia|1|1
+quero uma moto às 12h|centro|hospital|1|1
+preciso de uma moto pra às 12h|centro|hospital|1|1
+quero uma moto do centro pro hospital às 12h|1|1
+quero uma moto|é pra às 12h|centro|hospital|1|1
+quero uma moto|às 12h|centro|hospital|1|1
+quero uma moto|centro|às 12h|hospital|1|1
+quero uma moto|centro|hospital às 12h|1|1
+quero uma moto|centro às 12h|hospital|1|1
+quero uma moto|centro|hospital|às 12h|1|1
+quero uma moto|centro|hospital|manda a moto às 12h|1|1
+quero uma moto|centro|rua b 7|às 12h|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, às 12h|1|1
+quero mandar uma encomenda às 12h|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, às 12h|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, às 12h|1|1
+quero uma moto outro dia|centro|hospital|1|1
+preciso de uma moto pra outro dia|centro|hospital|1|1
+quero uma moto do centro pro hospital outro dia|1|1
+quero uma moto|é pra outro dia|centro|hospital|1|1
+quero uma moto|outro dia|centro|hospital|1|1
+quero uma moto|centro|outro dia|hospital|1|1
+quero uma moto|centro|hospital outro dia|1|1
+quero uma moto|centro outro dia|hospital|1|1
+quero uma moto|centro|hospital|outro dia|1|1
+quero uma moto|centro|hospital|manda a moto outro dia|1|1
+quero uma moto|centro|rua b 7|outro dia|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, outro dia|1|1
+quero mandar uma encomenda outro dia|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, outro dia|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, outro dia|1|1
+quero uma moto amanha 7hs|centro|hospital|1|1
+preciso de uma moto pra amanha 7hs|centro|hospital|1|1
+quero uma moto do centro pro hospital amanha 7hs|1|1
+quero uma moto|é pra amanha 7hs|centro|hospital|1|1
+quero uma moto|amanha 7hs|centro|hospital|1|1
+quero uma moto|centro|amanha 7hs|hospital|1|1
+quero uma moto|centro|hospital amanha 7hs|1|1
+quero uma moto|centro amanha 7hs|hospital|1|1
+quero uma moto|centro|hospital|amanha 7hs|1|1
+quero uma moto|centro|hospital|manda a moto amanha 7hs|1|1
+quero uma moto|centro|rua b 7|amanha 7hs|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, amanha 7hs|1|1
+quero mandar uma encomenda amanha 7hs|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, amanha 7hs|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, amanha 7hs|1|1
+quero uma moto amnh cedo|centro|hospital|1|1
+preciso de uma moto pra amnh cedo|centro|hospital|1|1
+quero uma moto do centro pro hospital amnh cedo|1|1
+quero uma moto|é pra amnh cedo|centro|hospital|1|1
+quero uma moto|amnh cedo|centro|hospital|1|1
+quero uma moto|centro|amnh cedo|hospital|1|1
+quero uma moto|centro|hospital amnh cedo|1|1
+quero uma moto|centro amnh cedo|hospital|1|1
+quero uma moto|centro|hospital|amnh cedo|1|1
+quero uma moto|centro|hospital|manda a moto amnh cedo|1|1
+quero uma moto|centro|rua b 7|amnh cedo|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, amnh cedo|1|1
+quero mandar uma encomenda amnh cedo|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, amnh cedo|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, amnh cedo|1|1
+quero uma moto hj 20h|centro|hospital|1|1
+preciso de uma moto pra hj 20h|centro|hospital|1|1
+quero uma moto do centro pro hospital hj 20h|1|1
+quero uma moto|é pra hj 20h|centro|hospital|1|1
+quero uma moto|hj 20h|centro|hospital|1|1
+quero uma moto|centro|hj 20h|hospital|1|1
+quero uma moto|centro|hospital hj 20h|1|1
+quero uma moto|centro hj 20h|hospital|1|1
+quero uma moto|centro|hospital|hj 20h|1|1
+quero uma moto|centro|hospital|manda a moto hj 20h|1|1
+quero uma moto|centro|rua b 7|hj 20h|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, hj 20h|1|1
+quero mandar uma encomenda hj 20h|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, hj 20h|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, hj 20h|1|1
+quero uma moto as 8 hr|centro|hospital|1|1
+preciso de uma moto pra as 8 hr|centro|hospital|1|1
+quero uma moto do centro pro hospital as 8 hr|1|1
+quero uma moto|é pra as 8 hr|centro|hospital|1|1
+quero uma moto|as 8 hr|centro|hospital|1|1
+quero uma moto|centro|as 8 hr|hospital|1|1
+quero uma moto|centro|hospital as 8 hr|1|1
+quero uma moto|centro as 8 hr|hospital|1|1
+quero uma moto|centro|hospital|as 8 hr|1|1
+quero uma moto|centro|hospital|manda a moto as 8 hr|1|1
+quero uma moto|centro|rua b 7|as 8 hr|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as 8 hr|1|1
+quero mandar uma encomenda as 8 hr|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, as 8 hr|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, as 8 hr|1|1
+quero uma moto pra 9 horas|centro|hospital|1|1
+preciso de uma moto pra pra 9 horas|centro|hospital|1|1
+quero uma moto do centro pro hospital pra 9 horas|1|1
+quero uma moto|é pra pra 9 horas|centro|hospital|1|1
+quero uma moto|pra 9 horas|centro|hospital|1|1
+quero uma moto|centro|pra 9 horas|hospital|1|1
+quero uma moto|centro|hospital pra 9 horas|1|1
+quero uma moto|centro pra 9 horas|hospital|1|1
+quero uma moto|centro|hospital|pra 9 horas|1|1
+quero uma moto|centro|hospital|manda a moto pra 9 horas|1|1
+quero uma moto|centro|rua b 7|pra 9 horas|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, pra 9 horas|1|1
+quero mandar uma encomenda pra 9 horas|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, pra 9 horas|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, pra 9 horas|1|1
+quero uma moto de manhãzinha|centro|hospital|1|1
+preciso de uma moto pra de manhãzinha|centro|hospital|1|1
+quero uma moto do centro pro hospital de manhãzinha|1|1
+quero uma moto|é pra de manhãzinha|centro|hospital|1|1
+quero uma moto|de manhãzinha|centro|hospital|1|1
+quero uma moto|centro|de manhãzinha|hospital|1|1
+quero uma moto|centro|hospital de manhãzinha|1|1
+quero uma moto|centro de manhãzinha|hospital|1|1
+quero uma moto|centro|hospital|de manhãzinha|1|1
+quero uma moto|centro|hospital|manda a moto de manhãzinha|1|1
+quero uma moto|centro|rua b 7|de manhãzinha|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, de manhãzinha|1|1
+quero mandar uma encomenda de manhãzinha|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, de manhãzinha|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, de manhãzinha|1|1
+quero uma moto depois de amanhã|centro|hospital|1|1
+preciso de uma moto pra depois de amanhã|centro|hospital|1|1
+quero uma moto do centro pro hospital depois de amanhã|1|1
+quero uma moto|é pra depois de amanhã|centro|hospital|1|1
+quero uma moto|depois de amanhã|centro|hospital|1|1
+quero uma moto|centro|depois de amanhã|hospital|1|1
+quero uma moto|centro|hospital depois de amanhã|1|1
+quero uma moto|centro depois de amanhã|hospital|1|1
+quero uma moto|centro|hospital|depois de amanhã|1|1
+quero uma moto|centro|hospital|manda a moto depois de amanhã|1|1
+quero uma moto|centro|rua b 7|depois de amanhã|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, depois de amanhã|1|1
+quero mandar uma encomenda depois de amanhã|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, depois de amanhã|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, depois de amanhã|1|1
+quero uma moto daqui 2 dias|centro|hospital|1|1
+preciso de uma moto pra daqui 2 dias|centro|hospital|1|1
+quero uma moto do centro pro hospital daqui 2 dias|1|1
+quero uma moto|é pra daqui 2 dias|centro|hospital|1|1
+quero uma moto|daqui 2 dias|centro|hospital|1|1
+quero uma moto|centro|daqui 2 dias|hospital|1|1
+quero uma moto|centro|hospital daqui 2 dias|1|1
+quero uma moto|centro daqui 2 dias|hospital|1|1
+quero uma moto|centro|hospital|daqui 2 dias|1|1
+quero uma moto|centro|hospital|manda a moto daqui 2 dias|1|1
+quero uma moto|centro|rua b 7|daqui 2 dias|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, daqui 2 dias|1|1
+quero mandar uma encomenda daqui 2 dias|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, daqui 2 dias|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, daqui 2 dias|1|1
+quero uma moto na sexta|centro|hospital|1|1
+preciso de uma moto pra na sexta|centro|hospital|1|1
+quero uma moto do centro pro hospital na sexta|1|1
+quero uma moto|é pra na sexta|centro|hospital|1|1
+quero uma moto|na sexta|centro|hospital|1|1
+quero uma moto|centro|na sexta|hospital|1|1
+quero uma moto|centro|hospital na sexta|1|1
+quero uma moto|centro na sexta|hospital|1|1
+quero uma moto|centro|hospital|na sexta|1|1
+quero uma moto|centro|hospital|manda a moto na sexta|1|1
+quero uma moto|centro|rua b 7|na sexta|batuque|1|1
+quero uma moto|centro|rua b 7|batuque|sim, na sexta|1|1
+quero mandar uma encomenda na sexta|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento, na sexta|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria, na sexta|1|1

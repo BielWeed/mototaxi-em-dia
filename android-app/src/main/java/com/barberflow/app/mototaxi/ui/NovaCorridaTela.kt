@@ -457,7 +457,7 @@ private fun ChipLugar(nome: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun OpcaoBotao(
+internal fun OpcaoBotao(
     texto: String,
     selecionado: Boolean,
     onClick: () -> Unit,

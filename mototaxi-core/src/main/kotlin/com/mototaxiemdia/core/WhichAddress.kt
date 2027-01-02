@@ -132,7 +132,7 @@ private class Spoken(private val text: String) {
 internal fun whichDoubt(state: TalkState, text: String, ctx: TalkContext, askDetail: Boolean): WhichDoubt? {
     val draft = state.draft
     if (draft.pickup.isBlank() || text.length > LONGEST_TEXT) return null
-    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day)
     if (u.intent != null && u.intent != Understanding.Intent.RIDE && u.intent != Understanding.Intent.PARCEL) return null
     if (draft.kind == RideKind.PASSENGER && !GETS_IT_HERSELF.containsMatchIn(splitWords(text).joinToString(" "))) {
         val what = if (u.intent == Understanding.Intent.PARCEL) u.parcelWhat else orderedParcel(text)
@@ -208,14 +208,14 @@ private fun placeDoubt(state: TalkState, text: String, ctx: TalkContext, askDeta
     if (first in NOT_A_PLACE && !hasPlaceAfter(said, ctx)) return null
     if (said.length > LONGEST_SAID || isInside(said, draft.pickup)) return null
     // "Tô na casa 2, 2 motos", "tô no mercado às 18h": motos, hora e troco não são parte do lugar.
-    val place = RideUnderstanding.read(said, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val place = RideUnderstanding.read(said, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day)
     val hasExtras = place.bikes != null || RideUnderstanding.bikes(said) != null || place.scheduledAt != null || place.whenUnclear || place.changeForCents != null || place.roundTrip
     if (hasExtras || "troco" in splitWords(said)) return null
     return WhichDoubt(WhichKind.PICKUP, listedName(said, ctx) ?: said, rest)
 }
 
 private fun saysDropoff(text: String, ctx: TalkContext): Boolean =
-    text.isNotBlank() && RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId).dropoff?.text?.let { !HOW_MANY.containsMatchIn(it) } == true
+    text.isNotBlank() && RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day).dropoff?.text?.let { !HOW_MANY.containsMatchIn(it) } == true
 
 /** "Para 2 pessoas" não é lugar. */
 private val HOW_MANY = Regex("^(?:\\d+|duas|dois|tres) (?:pessoas?|passageiros?|lugares|motos?)\\b", RegexOption.IGNORE_CASE)
@@ -373,7 +373,7 @@ internal fun askWhich(state: TalkState, doubt: WhichDoubt, text: String, ctx: Ta
 
 /** Hora, motos, troco e volta ditos em [text], sem mexer nos endereços. */
 internal fun withExtrasOf(draft: RideDraft, text: String, ctx: TalkContext): Pair<RideDraft, Understanding> {
-    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day)
     val bikes = (u.bikes ?: RideUnderstanding.bikes(text))?.takeIf { it in 1..MAX_BIKES }
     val at = validateScheduled(u.scheduledAt, ctx).validAt
     return applyExtras(draft, u.changeForCents ?: extractChangeFallback(text), bikes, null, u.roundTrip || looksLikeRoundTrip(text), at) to u
@@ -419,7 +419,7 @@ internal fun handleWhich(state: TalkState, text: String, ctx: TalkContext): Talk
     val action = looseChoice(state, doubt, text) ?: saidDropoff(state, doubt, text, ctx) ?: listedChoice(state, doubt, text) ?: run {
         handleGlobalCommand(state, text, ctx)?.let { return it }
         handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
-        val intent = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId).intent
+        val intent = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day).intent
         if (intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)
         if (intent == Understanding.Intent.CANCEL) return handleCancelCommand(state, ctx)
         sameAddress(state, doubt, text) ?: return notUnderstood(state, ctx)
@@ -515,7 +515,7 @@ private fun saidDropoff(state: TalkState, doubt: WhichDoubt, text: String, ctx: 
     val plain = splitWords(text).joinToString(" ")
     if (doubt.kind != WhichKind.PICKUP || ASKS_TO_FETCH.containsMatchIn(plain) || NOT_THERE.containsMatchIn(plain)) return null
     if (whichOptions(state).none { it.action == WhichAction.GO_THERE }) return null
-    val to = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId).dropoff ?: return null
+    val to = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day).dropoff ?: return null
     return WhichAction.GO_THERE.takeIf { splitWords(doubt.said).containsAll(splitWords(to.text)) }
 }
 

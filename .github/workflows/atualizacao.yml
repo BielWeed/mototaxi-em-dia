@@ -70,6 +70,7 @@ jobs:
           sleep 20
           cd "$RUNNER_TEMP/e"
           "$RUNNER_TEMP/py/bin/python" -u atualiza.py | tee fotos/resultado.txt
+          "$RUNNER_TEMP/py/bin/python" -u quando.py | tee fotos/tela-do-dia.txt
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

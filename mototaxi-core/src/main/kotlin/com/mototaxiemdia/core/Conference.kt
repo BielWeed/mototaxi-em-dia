@@ -7,7 +7,7 @@ package com.mototaxiemdia.core
  */
 
 /** Passos em que o pedido está sendo montado: só neles o que a pessoa escreve é guardado. */
-private val DRAFT_STEPS = setOf(
+internal val DRAFT_STEPS = setOf(
     TalkStep.ASK_NAME, TalkStep.ASK_PICKUP, TalkStep.ASK_PICKUP_AREA, TalkStep.ASK_DROPOFF, TalkStep.ASK_DROPOFF_AREA, TalkStep.PARCEL_WHAT,
     TalkStep.PARCEL_RECEIVER, TalkStep.PARCEL_PAYER, TalkStep.ASK_WHEN, TalkStep.REVIEW, TalkStep.EDIT_MENU, TalkStep.ROUND_TRIP, TalkStep.ASK_WHICH,
     TalkStep.CONFIRM_AREA,
@@ -320,11 +320,11 @@ private fun heardNow(before: TalkState, text: String, turn: TalkTurn, ctx: TalkC
     val twoAtOnce = turn.reply == ONLY_PICKUP || turn.reply == ONLY_DROPOFF
     // E a que fala de um lugar da lista também: "pera, escrevi errado, tô no centro" não pode ser esquecida.
     if (!turn.understood && before.step != TalkStep.REVIEW && !twoAtOnce && active.none { isInside(it.name, said) }) return ""
-    val intent = RideUnderstanding.read(said, active, ctx.now, ctx.settings.zoneId).intent
+    val intent = RideUnderstanding.read(said, active, ctx.now, ctx.settings.zoneId, ctx.day).intent
     // Só perguntou o preço. Se a mesma frase também mudou um endereço, o que ela diz conta.
     val sameAddresses = before.draft.pickup == turn.state.draft.pickup && before.draft.dropoff == turn.state.draft.dropoff
-    // Com o resumo na tela, "Centro, quanto fica?" pode ser outro destino: também conta.
-    if ((intent == Understanding.Intent.PRICE && sameAddresses && before.step != TalkStep.REVIEW) || intent == Understanding.Intent.WHERE_IS_IT) return ""
+    // Com o pedido começado, "tô na Boa Vista, quanto fica?" pode ser outro endereço: também conta (a pergunta pura já saiu antes).
+    if ((intent == Understanding.Intent.PRICE && sameAddresses && !inOrder(before)) || intent == Understanding.Intent.WHERE_IS_IT) return ""
     // "Com certeza", "é sim" à pergunta de sim ou não: responde à pergunta, e não diz lugar.
     if ((before.step == TalkStep.ASK_PICKUP_AREA || before.step == TalkStep.ASK_DROPOFF_AREA) && isYesOrNo(said)) return ""
     // "Tô na porta": já é o endereço dado.
@@ -334,6 +334,7 @@ private fun heardNow(before: TalkState, text: String, turn: TalkTurn, ctx: TalkC
 
 /** O que se respondeu sobre o bairro fica guardado sempre, mesmo sem falar de lugar: é o que explica à atendente um bairro estranho. */
 private fun heard(before: TalkState, message: String, turn: TalkTurn, ctx: TalkContext): String {
+    sidePrice(before, message, ctx).note?.let { return it }
     // Na confirmação do bairro só some a mensagem que é inteira um sim: nela não há recado para guardar.
     if (before.step == TalkStep.CONFIRM_AREA && confirmedNow(before.draft, turn.state.draft) && saysYesToArea(before.draft, message, ctx)) return ""
     val text = if (before.step == TalkStep.CONFIRM_AREA && !gaveUpNow(before.draft, turn.state.draft)) withoutNo(message) else message
@@ -372,7 +373,21 @@ private fun asTyped(said: String, typed: String): String =
 
 /** Passa por aqui toda resposta do robô: guarda o que a pessoa disse do lugar e tira o valor do resumo que não confere. */
 internal fun conferred(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn =
-    askToConfirmArea(before, conferredDraft(before, input, typed, answered, ctx), ctx)
+    // Por último: a dúvida de quantas motos são e a do dia e da hora só tiram o valor do resumo pronto, e não muda pergunta nenhuma.
+    notedCompany(before, input, askToConfirmArea(before, withWhenChecked(before, input, typed, conferredDraft(before, input, typed, answered, ctx), ctx), ctx).let {
+        if (it.state.step == TalkStep.REVIEW && (hasOpenCompany(it.state.draft) || openWhen(it.state.draft) != null)) withoutPrice(it, ctx) else it
+    }).let { withWhenShown(before, input, it, ctx) }
+
+/** "Minha mãe vai comigo" e "uma moto só", com o resumo na tela, foram entendidos: o robô diz que anotou, e a tela é a mesma. */
+private fun notedCompany(before: TalkState, input: TalkInput, turn: TalkTurn): TalkTurn {
+    if (turn.understood || turn.state.step != TalkStep.REVIEW || input.kind != InputKind.TEXT) return turn
+    val noted = when {
+        hasOpenCompany(before.draft) && !hasOpenCompany(turn.state.draft) -> "📝 *Anotei: uma moto só.*"
+        notesCompany(before, input.text) && hasOpenCompany(turn.state.draft) -> "📝 *Anotei: vai mais alguém.*"
+        else -> return turn
+    }
+    return turn.copy(state = turn.state.copy(misses = 0), reply = turn.reply?.replaceFirst(NOT_UNDERSTOOD, noted), understood = true)
+}
 
 private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn {
     if (answered.state.step !in DRAFT_STEPS || isPriceOnly(answered.state.draft)) return answered
@@ -381,30 +396,36 @@ private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, a
     val turn = if (input.kind == InputKind.TEXT) lockAddresses(previous, input.text, answered, ctx) else answered
     // A frase que a trava segurou vai sempre junto: é ela que explica à atendente o que a pessoa quis dizer.
     val said = if (turn !== answered) collapseSpaces(input.text) else if (input.kind == InputKind.TEXT) heard(previous, input.text, turn, ctx) else ""
-    val remembered = remember(previous, turn, asTyped(said, typed))
+    // "Minha sogra vem junto" que ninguém guardaria: vai na observação, e não conta como dúvida de endereço.
+    val company = said.isEmpty() && input.kind == InputKind.TEXT && answered.state.draft.kind == RideKind.PASSENGER && notesCompany(previous, input.text)
+    val remembered = remember(previous, turn, asTyped(if (company) collapseSpaces(input.text) else said, typed)).let { if (input.kind == InputKind.TEXT) withCompany(previous, input.text, it) else it }
     val sameAddresses = previous.draft.pickup == remembered.pickup && previous.draft.dropoff == remembered.dropoff
     val smallRemark = said.isNotEmpty() && previous.step == TalkStep.REVIEW && sameAddresses && turn === answered && isSmallRemark(said, ctx)
     val marks = heldMarks(answered.state.draft, turn.state.draft, remembered.said.lines().lastIndex) +
-        listOfNotNull((SMALL_REMARK + remembered.said.lines().lastIndex).takeIf { smallRemark })
+        listOfNotNull((SMALL_REMARK + remembered.said.lines().lastIndex).takeIf { smallRemark || company })
     val state = turn.state.copy(draft = remembered.copy(released = (listOf(remembered.released) + marks).filter { it.isNotEmpty() }.joinToString("\n")))
     val changed = listOfNotNull(
         newAddress("📍 *Busca", previous, previous.draft.pickup, state.draft.pickup),
         newAddress("🏁 *Destino", previous, previous.draft.dropoff, state.draft.dropoff),
     ).joinToString("\n").ifEmpty { null }
-    val price = state.shownPriceCents
-    if (state.step != TalkStep.REVIEW || price == null || conferencePasses(state.draft, ctx)) {
-        return turn.copy(state = state, reply = warned(changed, turn.reply))
+    // Disse quantas motos são: o valor que esperava por isso volta, se nada mais o segura.
+    val told = state.step == TalkStep.REVIEW && hasOpenCompany(previous.draft) && !hasOpenCompany(state.draft) && state.shownPriceCents == null
+    val shown = if (told) withPrice(turn.copy(state = state), enterReview(state, ctx).state.shownPriceCents, ctx) else turn.copy(state = state)
+    if (shown.state.step != TalkStep.REVIEW || shown.state.shownPriceCents == null || conferencePasses(shown.state.draft, ctx)) {
+        return shown.copy(reply = warned(changed, shown.reply))
     }
 
-    val unpriced = withoutPrice(turn.copy(state = state), ctx)
+    val unpriced = withoutPrice(shown, ctx)
     return unpriced.copy(reply = warned(changed, unpriced.reply))
 }
 
 /** Do "Valor" para baixo é o que muda sem preço; o começo (aviso, endereços) fica como estava. */
-internal fun withoutPrice(turn: TalkTurn, ctx: TalkContext): TalkTurn {
-    val without = reviewPrompt(turn.state.draft, null, ctx)
-    val reply = turn.reply?.let { it.substringBefore(PRICE_LINE) + without.substring(without.indexOf(PRICE_LINE)) }
-    return turn.copy(state = turn.state.copy(shownPriceCents = null), reply = reply)
+internal fun withoutPrice(turn: TalkTurn, ctx: TalkContext): TalkTurn = withPrice(turn, null, ctx)
+
+internal fun withPrice(turn: TalkTurn, price: Long?, ctx: TalkContext): TalkTurn {
+    val summary = reviewPrompt(turn.state.draft, price, ctx)
+    val reply = turn.reply?.let { it.substringBefore(PRICE_LINE) + summary.substring(summary.indexOf(PRICE_LINE)) }
+    return turn.copy(state = turn.state.copy(shownPriceCents = price), reply = reply)
 }
 
 /** Endereço já respondido que passou a ser outro (completar com o bairro não é trocar). */

@@ -367,6 +367,17 @@ class AreaConfirmTest {
     }
 
     @Test
+    fun `quem nega de qualquer jeito deixa a negacao na observacao`() {
+        listOf("esse não", "moça, não", "certo não", "é não", "tá certo não", "é esse não", "isso não", "bairro errado").forEach {
+            val turn = say("quero uma moto", "centro", "mercado bom dia", "batuque", it)
+            assertEquals("$it: ${turn.reply}", null, turnPrice(turn))
+            if (turn.state.step == TalkStep.REVIEW) assertTrue("$it: ${originalMessageNote(turn.state.draft)}", it in originalMessageNote(turn.state.draft))
+        }
+        // O "não" claro continua perguntando o bairro outra vez.
+        listOf("não", "não, moça", "2", "errado").forEach { assertEquals(it, TalkStep.ASK_DROPOFF_AREA, say("quero uma moto", "centro", "mercado bom dia", "batuque", it).state.step) }
+    }
+
+    @Test
     fun `o estado guardado continua a mesma pergunta`() {
         val asked = say("quero uma moto", "centro", "mercado bom dia", "batuque")
         assertEquals(asked.state, TalkStateCodec.fromMap(TalkStateCodec.toMap(asked.state)))

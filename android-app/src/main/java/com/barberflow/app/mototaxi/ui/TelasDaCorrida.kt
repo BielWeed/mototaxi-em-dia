@@ -108,6 +108,7 @@ private fun Corrida(id: String, moto: Moto, pilha: Pilha) {
         onAvisarDeNovo = { acoes.tellPassenger(id) },
         onTrocar = { pilha.abrir("troca:$id") },
         onSalvar = { pickup, dropoff, cents -> acoes.editRide(id, pickup, dropoff, cents) },
+        onCombinar = { cents, quando -> acoes.editRide(id, ride.pickup, ride.dropoff, cents, quando) },
         onCancelar = {
             acoes.cancel(id)
             pilha.voltar()

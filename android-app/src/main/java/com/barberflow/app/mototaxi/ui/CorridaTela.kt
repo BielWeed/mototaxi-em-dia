@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -34,10 +35,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.barberflow.app.ui.AoLadoOuEmbaixo
 import com.barberflow.app.ui.shell.ScreenColumn
 import com.barberflow.app.ui.shell.SubHeader
+import com.mototaxiemdia.core.AgreedWhen
 import com.mototaxiemdia.core.Driver
 import com.mototaxiemdia.core.Ride
 import com.mototaxiemdia.core.RideKind
 import com.mototaxiemdia.core.RideStatus
+import com.mototaxiemdia.core.needsWhen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,10 +62,17 @@ fun CorridaTela(
     onReabrir: (() -> Unit)? = null,
     /** null = a corrida é de um passageiro cadastrado (apaga-se por lá), está aberta ou já não tem dados. */
     onApagarDados: (() -> Unit)? = null,
+    /** O valor e o dia combinados, juntos: só quando o passageiro falou de dia ou hora e o robô não fechou a data. */
+    onCombinar: (priceCents: Long, quando: AgreedWhen) -> Unit = { _, _ -> },
+    relogio: () -> Long = System::currentTimeMillis,
     modifier: Modifier = Modifier,
 ) {
     var valorCombinado by rememberSaveable(ride.id) { mutableStateOf("") }
     var erroCombinado by rememberSaveable(ride.id) { mutableStateOf<String?>(null) }
+    var quando by rememberSaveable(ride.id) { mutableStateOf<Quando?>(null) }
+    var diaTexto by rememberSaveable(ride.id) { mutableStateOf("") }
+    var horaTexto by rememberSaveable(ride.id) { mutableStateOf("") }
+    var erroQuando by rememberSaveable(ride.id) { mutableStateOf<String?>(null) }
     var abrirEditar by rememberSaveable(ride.id) { mutableStateOf(false) }
     var pickupEdit by rememberSaveable(ride.id) { mutableStateOf(ride.pickup) }
     var dropoffEdit by rememberSaveable(ride.id) { mutableStateOf(ride.dropoff) }
@@ -122,6 +132,21 @@ fun CorridaTela(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        if (ride.needsWhen) {
+                            EscolherQuando(
+                                quando = quando,
+                                dia = diaTexto,
+                                hora = horaTexto,
+                                resumo = quando?.let { lerQuando(it, diaTexto, horaTexto, relogio(), zoneId) }?.at?.let { diaDaSemanaEHora(it, zoneId) },
+                                erro = erroQuando,
+                                onMudar = { novoQuando, novoDia, novaHora ->
+                                    quando = novoQuando
+                                    diaTexto = novoDia
+                                    horaTexto = novaHora
+                                    erroQuando = null
+                                },
+                            )
+                        }
                         Text(
                             text = "Qual valor foi combinado?",
                             color = MotoCores.Texto,
@@ -149,8 +174,22 @@ fun CorridaTela(
                             texto = "Salvar valor",
                             onClick = {
                                 val cents = lerCentavos(valorCombinado)
+                                val agora = relogio()
+                                val combinado = quando?.let { lerQuando(it, diaTexto, horaTexto, agora, zoneId) }
+                                val hora = combinado?.at
+                                if (ride.needsWhen) {
+                                    erroQuando = when {
+                                        quando == null -> "Escolha para quando é a corrida"
+                                        combinado == null && quando == Quando.OUTRO_DIA -> "Digite o dia e a hora assim: 05/01 e 17:30"
+                                        combinado == null -> "Digite a hora assim: 17:30"
+                                        hora != null && hora <= agora -> "Essa hora já passou. Confira o dia e a hora"
+                                        else -> null
+                                    }
+                                }
                                 if (cents == null || cents <= 0L) {
                                     erroCombinado = "Digite um valor válido. Ex.: 10 ou 12,50"
+                                } else if (ride.needsWhen) {
+                                    if (erroQuando == null && combinado != null) onCombinar(cents, combinado)
                                 } else {
                                     onSalvar(ride.pickup, ride.dropoff, cents)
                                 }
@@ -438,6 +477,10 @@ fun CorridaTela(
                                         erroValor = "Valor inválido. Ex.: 10 ou 12,50"
                                         ok = false
                                     }
+                                    if (cents != null && ride.needsWhen) {
+                                        erroValor = "Deixe vazio aqui. O valor vai junto com o dia e a hora"
+                                        ok = false
+                                    }
                                     if (ok) {
                                         abrirEditar = false
                                         onSalvar(de, para, cents)
@@ -450,6 +493,64 @@ fun CorridaTela(
                 }
             }
         }
+    }
+}
+
+internal enum class Quando(val texto: String) { AGORA("É para agora"), HOJE("Hoje"), AMANHA("Amanhã"), OUTRO_DIA("Outro dia") }
+
+/** Nulo = falta escrever a hora (ou o dia). */
+internal fun lerQuando(quando: Quando, dia: String, hora: String, agora: Long, zoneId: String): AgreedWhen? = when (quando) {
+    Quando.AGORA -> AgreedWhen(null)
+    Quando.HOJE -> parseHorarioNoDia(hora, amanha = false, agora = agora, zoneId = zoneId)?.let(::AgreedWhen)
+    Quando.AMANHA -> parseHorarioNoDia(hora, amanha = true, agora = agora, zoneId = zoneId)?.let(::AgreedWhen)
+    Quando.OUTRO_DIA -> parseDiaEHora(dia, hora, agora, zoneId)?.let(::AgreedWhen)
+}
+
+@Composable
+private fun EscolherQuando(
+    quando: Quando?,
+    dia: String,
+    hora: String,
+    resumo: String?,
+    erro: String?,
+    onMudar: (quando: Quando?, dia: String, hora: String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "Para quando é a corrida?",
+            color = MotoCores.Texto,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(Quando.AGORA to Quando.HOJE, Quando.AMANHA to Quando.OUTRO_DIA).forEach { (um, outro) ->
+                BotoesResponsivos(
+                    primeiro = { mod -> OpcaoBotao(um.texto, quando == um, { onMudar(um, dia, hora) }, mod) },
+                    segundo = { mod -> OpcaoBotao(outro.texto, quando == outro, { onMudar(outro, dia, hora) }, mod) },
+                )
+            }
+        }
+        if (quando == Quando.OUTRO_DIA) {
+            Campo(
+                rotulo = "Dia",
+                valor = dia,
+                onMudar = { onMudar(quando, it, hora) },
+                ajuda = "Ex.: 05/01",
+                teclado = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+        if (quando != null && quando != Quando.AGORA) {
+            Campo(
+                rotulo = "Hora",
+                valor = hora,
+                onMudar = { onMudar(quando, dia, it) },
+                ajuda = "Ex.: 17:30",
+                teclado = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+        resumo?.let { Text(text = "Fica marcada para $it", color = MotoCores.Texto, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold) }
+        erro?.let { Text(text = it, color = MotoCores.Erro, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -478,7 +579,7 @@ private fun textoEstadoCorrida(ride: Ride, motoqueiro: Driver?, zoneId: String):
         ride.heldDriverId != null && motoqueiro != null -> "Reservada para ${motoqueiro.name}"
         else -> "Precisando de moto"
     }
-    RideStatus.QUOTE -> "Falta combinar o valor"
+    RideStatus.QUOTE -> if (ride.needsWhen) "Falta combinar o dia, a hora e o valor" else "Falta combinar o valor"
     RideStatus.SCHEDULED -> {
         ride.scheduledAt?.let { "Marcada para ${dataEHora(it, zoneId)}" } ?: "Com hora marcada"
     }

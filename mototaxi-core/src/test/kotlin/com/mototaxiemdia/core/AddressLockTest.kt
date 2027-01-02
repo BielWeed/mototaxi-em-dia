@@ -63,7 +63,9 @@ class AddressLockTest {
         assertTrue(originalMessageNote(asked.state.draft), doubt in originalMessageNote(asked.state.draft))
         assertEquals(null, say(*route, doubt, "boa vista", "troco pra 50").state.shownPriceCents)
         assertEquals(null, say(*route, "não to mais na boa vista, to no centro vou pro salao da lia", "boa vista").state.shownPriceCents)
-        val cleared = say(*route, doubt, "boa vista", "me busca na rua d 5, boa vista")
+        // Com a pergunta de preço junto nada troca: o mercado que ela citou nunca entrou no pedido, e o valor fica com a atendente até o fim.
+        assertEquals(null, say(*route, doubt, "boa vista", "me busca na rua d 5, boa vista").state.shownPriceCents)
+        val cleared = say(*route, "vou pro mercado bom dia to na boa vista", "boa vista", "me busca na rua d 5, boa vista")
         assertEquals(cleared.reply, "Rua D, 5, Boa Vista", cleared.state.draft.pickup)
         assertEquals(cleared.reply, 1500L, cleared.state.shownPriceCents)
     }

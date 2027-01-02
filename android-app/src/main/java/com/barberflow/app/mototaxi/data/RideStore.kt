@@ -3,6 +3,7 @@ package com.barberflow.app.mototaxi.data
 import androidx.room.withTransaction
 import com.barberflow.app.data.AppDatabase
 import com.barberflow.app.data.DataMaintenanceLock
+import com.mototaxiemdia.core.AgreedWhen
 import com.mototaxiemdia.core.BaseSettings
 import com.mototaxiemdia.core.BaseSnapshot
 import com.mototaxiemdia.core.CreateResult
@@ -139,9 +140,9 @@ class RideStore(
 
     /**
      * Endereço e valor numa gravação só: ou os dois mudam, ou nenhum. O valor passa pela regra da fila, porque corrida
-     * "a combinar" só entra na fila quando ganha preço.
+     * "a combinar" só entra na fila quando ganha preço, e com o dia em aberto só junto com [agreed].
      */
-    suspend fun editRide(rideId: String, pickup: String, dropoff: String, priceCents: Long?): QueueResult =
+    suspend fun editRide(rideId: String, pickup: String, dropoff: String, priceCents: Long?, agreed: AgreedWhen? = null): QueueResult =
         DataMaintenanceLock.withProcessingIfIdle {
             db.withTransaction {
                 val row = rides.ride(rideId)
@@ -150,7 +151,7 @@ class RideStore(
                 rides.save(listOf(ride.copy(pickup = pickup.trim(), dropoff = dropoff.trim()).toEntity(row.bikeIndex)))
                 if (priceCents == null) return@withTransaction QueueResult.AlreadyDone
                 val settings = settingsNow()
-                val priced = actInTransaction(emptyList()) { QueueRules.setPrice(it, rideId, priceCents, now(), settings) }
+                val priced = actInTransaction(emptyList()) { QueueRules.setPrice(it, rideId, priceCents, now(), settings, agreed) }
                 if (priced is QueueResult.Refused) rides.save(listOf(row))
                 priced
             }

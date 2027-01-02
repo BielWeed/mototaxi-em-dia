@@ -1,6 +1,7 @@
 package com.mototaxiemdia.core
 
 private const val MAX_MISSES = 3
+internal const val NOT_UNDERSTOOD = "🤔 *Não entendi.*"
 private val CONFIRM_STEPS = setOf(TalkStep.REVIEW, TalkStep.CONFIRM_AREA, TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM)
 
 /**
@@ -12,7 +13,7 @@ class RideTalk {
     fun handle(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn {
         val before = state.copy(draft = state.draft.withAddresses(::guardStreetPara), which = state.which?.withTexts(::guardStreetPara))
         val said = input.copy(text = guardStreetPara(input.text, activePlaces(ctx.places)))
-        val guarded = ctx.guardStreetPara()
+        val guarded = ctx.guardStreetPara().copy(day = markedDay(before, ctx))
         // Toda resposta passa pela conferência antes de sair: nenhum resumo mostra valor sem ela.
         return conferred(before, said, input.text, handleGuarded(before, said, guarded), guarded).showStreetPara()
     }
@@ -45,6 +46,11 @@ class RideTalk {
         // "Para voltar ao atendimento automático, mande 0": é a volta, e não uma opção que não existe.
         if (current.step == TalkStep.START && parseMenuNumber(text) == 0) return openIdleScreen(ctx)
 
+        val side = sidePrice(current, text, ctx)
+        return side.answer ?: handleStep(current, side.text, ctx)
+    }
+
+    private fun handleStep(current: TalkState, text: String, ctx: TalkContext): TalkTurn {
         return when (current.step) {
             TalkStep.START -> handleStart(current, text, ctx)
             TalkStep.MENU -> handleMenu(current, text, ctx)
@@ -181,7 +187,7 @@ class RideTalk {
         }
 
         val active = activePlaces(ctx.places)
-        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
         if (hasOrderDetails(u) || u.intent == Understanding.Intent.PRICE || u.intent == Understanding.Intent.WHERE_IS_IT) {
             return handleFreeMessage(state, text, ctx, fromStart = false)
         }
@@ -228,7 +234,7 @@ class RideTalk {
         }
 
         val active = activePlaces(ctx.places)
-        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
         if (u.scheduledAt != null || u.whenUnclear || u.intent == Understanding.Intent.PRICE) {
             return handleFreeMessage(state, text, ctx, fromStart = false)
         }
@@ -256,7 +262,7 @@ class RideTalk {
         val active = activePlaces(ctx.places)
         val placeNames = active.map { it.name }
         val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
-        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
 
         if (u.intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)
         if (u.intent == Understanding.Intent.ERASE) return openEraseConfirm(state, ctx)
@@ -526,7 +532,7 @@ internal fun notUnderstood(state: TalkState, ctx: TalkContext, customReply: Stri
         val reply = "🤔 *Não entendi. Do que você precisa?*\n${mainMenuPrompt(ctx, withGreeting = false, withHint = false)}"
         return TalkTurn(state = next, reply = reply, understood = false)
     }
-    val (prompt, effects) = screenPromptFor(next, ctx, prefix = "🤔 *Não entendi.*")
+    val (prompt, effects) = screenPromptFor(next, ctx, prefix = NOT_UNDERSTOOD)
     return TalkTurn(state = next, reply = prompt, effects = effects, understood = false)
 }
 

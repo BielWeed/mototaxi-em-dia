@@ -21,6 +21,7 @@ import com.mototaxiemdia.core.Ride
 import com.mototaxiemdia.core.RideKind
 import com.mototaxiemdia.core.RideStatus
 import com.mototaxiemdia.core.TalkTexts
+import com.mototaxiemdia.core.needsWhen
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -129,7 +130,7 @@ internal class RideAlerts(
             val what = if (ride.kind == RideKind.PARCEL) "encomenda" else if (rides.size > 1) "${rides.size} motos" else "corrida"
             val at = ride.scheduledAt?.let { WHEN.format(Instant.ofEpochMilli(it).atZone(zone)) }
             val title = when (kind) {
-                RideNoticeKind.NEW -> if (ride.status == RideStatus.QUOTE) "Combine o valor com $who" else "Nova $what de $who".replace("Nova ${rides.size} motos", "${rides.size} motos")
+                RideNoticeKind.NEW -> if (ride.needsWhen) "Combine o dia e o valor com $who" else if (ride.status == RideStatus.QUOTE) "Combine o valor com $who" else "Nova $what de $who".replace("Nova ${rides.size} motos", "${rides.size} motos")
                 RideNoticeKind.CANCELLED -> if (ride.status == RideStatus.CANCELLED) "$who cancelou" else "$who desistiu, e o motoqueiro já foi chamado"
                 RideNoticeKind.DUE -> "$who, às ${HOUR.format(Instant.ofEpochMilli(ride.scheduledAt ?: ride.createdAt).atZone(zone))}"
             }
