@@ -125,19 +125,22 @@ class ClientesNomesDosContatosTest : ClientesTelaHarness() {
     fun `ENSAIO gira entre a gravacao e a anotacao`() {
         darPermissao()
         val agenda = agendaComCarlosRenomeado()
+        val portao = CompletableDeferred<Unit>()
+        agenda.portao = portao
         semearCarlosDosContatos()
         abrirTela()
+        esperar("a leitura começou") { agenda.leituras.get() == 1 }
+        // Daqui em diante a thread principal não anda: a gravação termina no fundo e a anotação fica esperando por ela.
+        portao.complete(Unit)
         var n = 0
-        while (origemDoCarlos().nomeNoWhatsApp != "Carlos Mendes Filho" && n++ < 2000) {
-            if (agenda.leituras.get() == 0) settle()
-            Thread.sleep(2)
-        }
+        while (origemDoCarlos().nomeNoWhatsApp != "Carlos Mendes Filho" && n++ < 2000) Thread.sleep(5)
         val marcada = fluxoDaTela().nomesAprendidosNestaVolta
         recriar()
         Thread.sleep(300)
         settle()
-        val antes = origemDoCarlos()
-        println("ENSAIO marcada=$marcada leituras=${agenda.leituras.get()} nome=${antes.nomeNoWhatsApp} apelido=${antes.apelido}")
+        esperar("a volta foi marcada") { fluxoDaTela().nomesAprendidosNestaVolta }
+        val o = origemDoCarlos()
+        println("ENSAIO marcada=$marcada leituras=${agenda.leituras.get()} nome=${o.nomeNoWhatsApp} apelido=${o.apelido} ficha=${runBlocking { db.dao().client("c-carlos") }!!.name}")
         assertFalse(marcada)
     }
 
