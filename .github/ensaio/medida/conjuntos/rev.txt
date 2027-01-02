@@ -1,0 +1,307 @@
+quero uma moto|centro|hospital|outra sexta às 9h|1
+quero uma moto|centro|hospital|quero outra sexta às 9h|1
+quero uma moto|centro|hospital|marca outra segunda às 8h|1
+quero uma moto|centro|hospital|outra segunda às 8h|1
+quero uma moto|centro|hospital|outra semana, segunda às 8h|1
+quero uma moto|centro|hospital|outra dúvida, pode ser às 9h?|1
+quero uma moto|centro|hospital|mais uma pergunta, dá pra ser às 9h?|1
+quero uma moto|centro|hospital|mais uma informação, é pra amanhã às 9h|1
+quero uma moto|centro|hospital|mais uma mala, às 9h|1
+quero uma moto|centro|hospital|outra colega vai no meu lugar às 9h|1
+quero uma moto|centro|hospital|outra irmã minha que vai, às 9h|1
+quero uma moto|centro|hospital|outra clínica, a da rua b 20, às 9h|1
+quero uma moto|centro|hospital|outra farmácia, rua b 20, santa rita, às 9h|1
+quero uma moto|centro|hospital|outra escola, a da rua b 20, santa rita, às 9h|1
+quero uma moto|centro|hospital|quero outra rota, às 9h|1
+quero uma moto|centro|hospital|outra opção, às 9h|1
+quero uma moto|centro|hospital|mais uma moto às 8h|1
+quero uma moto|centro|hospital|mais uma moto no mesmo horário, às 8h|1
+quero uma moto|centro|hospital|preciso de mais uma, somos 2, às 8h|1
+quero uma moto|centro|hospital|quero mais uma moto pra amanhã às 8h, são 2 motos|1
+quero uma moto|centro|hospital|ok, e mais uma às 18h|1
+quero uma moto|centro|hospital|sim, e quero outra às 18h|1
+quero uma moto|centro|hospital|sim, depois quero outra às 18h|1
+quero uma moto|centro|hospital|pode confirmar e marca outra às 18h|1
+quero uma moto|centro|hospital|quero outra às 18h e cancela essa|1
+quero uma moto|centro|hospital|quero outra às 18h, essa não precisa mais|1
+quero uma moto|centro|hospital|quero outra às 18h no lugar dessa|1
+quero uma moto|centro|hospital|quero outra às 18h, troco pra 50|1
+quero uma moto|centro|hospital|quero outra às 18h, fala com a atendente|1
+quero uma moto|centro|hospital|quero outra agora|1
+quero uma moto|centro|hospital|quero outra mais tarde|1
+quero uma moto|centro|hospital|me manda outra moto mais tarde|1
+quero uma moto|centro|hospital|quero outra viagem às 18h pra rodoviária|1
+quero uma moto|centro|hospital|mais uma horinha, às 9h|1
+quero uma moto|centro|hospital|depois quero outra amanhã cedo|1
+quero uma moto|centro|hospital|agora quero outra às 18h|1
+quero uma moto|centro|hospital|queria outra, às 18h|1
+quero uma moto|centro|hospital|uma às 8h e outra às 18h|1
+quero uma moto|centro|hospital|e a volta às 18h|1
+quero uma moto|centro|hospital|quero uma outra hora, às 18h|1
+quero uma moto|centro|hospital|outra pessoa vai, às 18h|1
+quero uma moto|centro|hospital|quero outro às 18h|1
+quero uma moto|centro|hospital|essa não, quero outra às 18h|1
+quero uma moto|centro|hospital|vou querer outra às 18h|1
+quero uma moto|centro|hospital|cancela essa e marca outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|outra sexta às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra sexta às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|marca outra segunda às 8h|1
+quero uma moto amanhã às 8h|centro|hospital|outra segunda às 8h|1
+quero uma moto amanhã às 8h|centro|hospital|outra semana, segunda às 8h|1
+quero uma moto amanhã às 8h|centro|hospital|outra dúvida, pode ser às 9h?|1
+quero uma moto amanhã às 8h|centro|hospital|mais uma pergunta, dá pra ser às 9h?|1
+quero uma moto amanhã às 8h|centro|hospital|mais uma informação, é pra amanhã às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|mais uma mala, às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|outra colega vai no meu lugar às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|outra irmã minha que vai, às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|outra clínica, a da rua b 20, às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|outra farmácia, rua b 20, santa rita, às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|outra escola, a da rua b 20, santa rita, às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra rota, às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|outra opção, às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|mais uma moto às 8h|1
+quero uma moto amanhã às 8h|centro|hospital|mais uma moto no mesmo horário, às 8h|1
+quero uma moto amanhã às 8h|centro|hospital|preciso de mais uma, somos 2, às 8h|1
+quero uma moto amanhã às 8h|centro|hospital|quero mais uma moto pra amanhã às 8h, são 2 motos|1
+quero uma moto amanhã às 8h|centro|hospital|ok, e mais uma às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|sim, e quero outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|sim, depois quero outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|pode confirmar e marca outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h e cancela essa|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h, essa não precisa mais|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h no lugar dessa|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h, troco pra 50|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h, fala com a atendente|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra agora|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra mais tarde|1
+quero uma moto amanhã às 8h|centro|hospital|me manda outra moto mais tarde|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra viagem às 18h pra rodoviária|1
+quero uma moto amanhã às 8h|centro|hospital|mais uma horinha, às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|depois quero outra amanhã cedo|1
+quero uma moto amanhã às 8h|centro|hospital|agora quero outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|queria outra, às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|uma às 8h e outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|e a volta às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero uma outra hora, às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|outra pessoa vai, às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outro às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|essa não, quero outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|vou querer outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|cancela essa e marca outra às 18h|1
+quero uma moto|centro|hospital|quero outra às 18h|ok|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|ok|1
+quero uma moto|centro|hospital|quero outra às 18h|sim|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|sim|1
+quero uma moto|centro|hospital|quero outra às 18h|às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|às 18h|1
+quero uma moto|centro|hospital|quero outra às 18h|18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|18h|1
+quero uma moto|centro|hospital|quero outra às 18h|muda a hora|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|muda a hora|1
+quero uma moto|centro|hospital|quero outra às 18h|2|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|2|1
+quero uma moto|centro|hospital|quero outra às 18h|3|às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|3|às 18h|1
+quero uma moto|centro|hospital|quero outra às 18h|4|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|4|1
+quero uma moto|centro|hospital|quero outra às 18h|quero outra às 18h|1|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|quero outra às 18h|1|1
+quero uma moto|centro|hospital|quero outra às 18h|não|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|não|1
+quero uma moto|centro|hospital|quero outra às 18h|não, é pra mudar a hora|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|não, é pra mudar a hora|1
+quero uma moto|centro|hospital|quero outra às 18h|é só mudar pra 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|é só mudar pra 18h|1
+quero uma moto|centro|hospital|quero outra às 18h|isso|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|isso|1
+quero uma moto|centro|hospital|quero outra às 18h|é outra mesmo|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|é outra mesmo|1
+quero uma moto amanhã às 8h|centro|hospital|1|quero outra às 18h|centro|hospital|1
+quero uma moto amanhã às 8h|centro|hospital|~uquero outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|2|quero outra às 18h|1
+quero uma moto amanhã às 8h ida e volta|centro|hospital|quero outra às 18h|1|1
+quero uma moto dia 20|centro|hospital|quero outra às 18h|1
+quero uma moto amanhã às 8h pra mim e minha mãe|centro|hospital|quero outra às 18h|1
+quero uma moto amanhã às 8h|centro|outra rua, a b 20, santa rita, às 9h|1|1
+quero uma moto amanhã às 8h|centro|outra farmácia, rua b 20, santa rita, às 9h|1|1
+quero uma moto amanhã às 8h|centro|outra padaria, a da rua b 20, santa rita, hoje|1|1
+quero uma moto|centro|hospital|deu 12 e 50?|1
+quero uma moto amanhã às 8h|centro|hospital|deu 12 e 50?|1
+quero uma moto|centro|hospital|1|deu 12 e 50?
+quero uma moto|centro|hospital|ontem paguei 7 e 50|1
+quero uma moto amanhã às 8h|centro|hospital|ontem paguei 7 e 50|1
+quero uma moto|centro|hospital|1|ontem paguei 7 e 50
+quero uma moto|centro|hospital|não era 10 e 50?|1
+quero uma moto amanhã às 8h|centro|hospital|não era 10 e 50?|1
+quero uma moto|centro|hospital|1|não era 10 e 50?
+quero uma moto|centro|hospital|fica 12 e 50 né|1
+quero uma moto amanhã às 8h|centro|hospital|fica 12 e 50 né|1
+quero uma moto|centro|hospital|1|fica 12 e 50 né
+quero uma moto|centro|hospital|cobra 8 e 50|1
+quero uma moto amanhã às 8h|centro|hospital|cobra 8 e 50|1
+quero uma moto|centro|hospital|1|cobra 8 e 50
+quero uma moto|centro|hospital|tá 10 e 50?|1
+quero uma moto amanhã às 8h|centro|hospital|tá 10 e 50?|1
+quero uma moto|centro|hospital|1|tá 10 e 50?
+quero uma moto|centro|hospital|da outra vez foi 7 e 50|1
+quero uma moto amanhã às 8h|centro|hospital|da outra vez foi 7 e 50|1
+quero uma moto|centro|hospital|1|da outra vez foi 7 e 50
+quero uma moto|centro|hospital|só tenho 12 e 50|1
+quero uma moto amanhã às 8h|centro|hospital|só tenho 12 e 50|1
+quero uma moto|centro|hospital|1|só tenho 12 e 50
+quero uma moto|centro|hospital|vou pagar com 20 e 10|1
+quero uma moto amanhã às 8h|centro|hospital|vou pagar com 20 e 10|1
+quero uma moto|centro|hospital|1|vou pagar com 20 e 10
+quero uma moto|centro|hospital|12 e 50|1
+quero uma moto amanhã às 8h|centro|hospital|12 e 50|1
+quero uma moto|centro|hospital|1|12 e 50
+quero uma moto|centro|hospital|é 12 e 50|1
+quero uma moto amanhã às 8h|centro|hospital|é 12 e 50|1
+quero uma moto|centro|hospital|1|é 12 e 50
+quero uma moto|centro|hospital|paguei 12 e 50 reais ontem|1
+quero uma moto amanhã às 8h|centro|hospital|paguei 12 e 50 reais ontem|1
+quero uma moto|centro|hospital|1|paguei 12 e 50 reais ontem
+quero uma moto|centro|hospital|ontem foi r$ 12 e 50|1
+quero uma moto amanhã às 8h|centro|hospital|ontem foi r$ 12 e 50|1
+quero uma moto|centro|hospital|1|ontem foi r$ 12 e 50
+quero uma moto|centro|hospital|são 10 e 15 minutos até lá?|1
+quero uma moto amanhã às 8h|centro|hospital|são 10 e 15 minutos até lá?|1
+quero uma moto|centro|hospital|1|são 10 e 15 minutos até lá?
+quero uma moto|centro|hospital|pode ser 15 e 30|1
+quero uma moto amanhã às 8h|centro|hospital|pode ser 15 e 30|1
+quero uma moto|centro|hospital|1|pode ser 15 e 30
+quero uma moto|centro|hospital|pode ser 8 e 30|1
+quero uma moto amanhã às 8h|centro|hospital|pode ser 8 e 30|1
+quero uma moto|centro|hospital|1|pode ser 8 e 30
+quero uma moto|centro|rua das flores 10 e 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua das flores 10 e 20, santa rita|1|1
+quero uma moto|centro|rua b 12 e 15, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 12 e 15, santa rita|1|1
+quero uma moto|centro|rua b número 10 e 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b número 10 e 20, santa rita|1|1
+quero uma moto|centro|rua b nº 10 e 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b nº 10 e 20, santa rita|1|1
+quero uma moto|centro|rua b n 10 e 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b n 10 e 20, santa rita|1|1
+quero uma moto|centro|rua b, 15 e 30, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b, 15 e 30, santa rita|1|1
+quero uma moto|centro|rua b 20, blocos 10 e 15, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 20, blocos 10 e 15, santa rita|1|1
+quero uma moto|centro|rua b 20, sala 10 e 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 20, sala 10 e 20, santa rita|1|1
+quero uma moto|centro|rua b 20, salas 10 e 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 20, salas 10 e 20, santa rita|1|1
+quero uma moto|centro|rua b 20, apto 12 e 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 20, apto 12 e 20, santa rita|1|1
+quero uma moto|centro|rua b 20, box 10 e 15, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 20, box 10 e 15, santa rita|1|1
+quero uma moto|centro|rua b 20, portão 10 e 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 20, portão 10 e 20, santa rita|1|1
+quero uma moto|centro|rua b 20, torre 1 e 10, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 20, torre 1 e 10, santa rita|1|1
+quero uma moto|centro|rua b 20, bloco 2 e 10, santa rita|1|1
+quero uma moto amanhã às 8h|centro|rua b 20, bloco 2 e 10, santa rita|1|1
+quero uma moto|centro|quadra 5 lote 10 e 15, santa rita|1|1
+quero uma moto amanhã às 8h|centro|quadra 5 lote 10 e 15, santa rita|1|1
+quero uma moto|centro|quadras 5 e 10, santa rita|1|1
+quero uma moto amanhã às 8h|centro|quadras 5 e 10, santa rita|1|1
+quero uma moto|centro|esquina da 5 e 10, santa rita|1|1
+quero uma moto amanhã às 8h|centro|esquina da 5 e 10, santa rita|1|1
+quero uma moto|centro|entre a rua 5 e 10, santa rita|1|1
+quero uma moto amanhã às 8h|centro|entre a rua 5 e 10, santa rita|1|1
+quero uma moto|centro|entre as ruas 5 e 10, santa rita|1|1
+quero uma moto amanhã às 8h|centro|entre as ruas 5 e 10, santa rita|1|1
+quero uma moto|centro|bar das três, santa rita|1|1
+quero uma moto amanhã às 8h|centro|bar das três, santa rita|1|1
+quero uma moto|centro|igreja das dez, santa rita|1|1
+quero uma moto amanhã às 8h|centro|igreja das dez, santa rita|1|1
+quero uma moto|centro|loja das doze, santa rita|1|1
+quero uma moto amanhã às 8h|centro|loja das doze, santa rita|1|1
+quero uma moto|centro|hotel das duas torres, santa rita|1|1
+quero uma moto amanhã às 8h|centro|hotel das duas torres, santa rita|1|1
+quero uma moto|centro|restaurante das sete quedas, santa rita|1|1
+quero uma moto amanhã às 8h|centro|restaurante das sete quedas, santa rita|1|1
+quero uma moto|centro|padaria das três irmãs, santa rita|1|1
+quero uma moto amanhã às 8h|centro|padaria das três irmãs, santa rita|1|1
+quero uma moto|centro|escola das 7, santa rita|1|1
+quero uma moto amanhã às 8h|centro|escola das 7, santa rita|1|1
+quero uma moto|centro|posto das 24 horas, santa rita|1|1
+quero uma moto amanhã às 8h|centro|posto das 24 horas, santa rita|1|1
+quero uma moto|centro|farmácia vinte e quatro horas, santa rita|1|1
+quero uma moto amanhã às 8h|centro|farmácia vinte e quatro horas, santa rita|1|1
+quero uma moto|centro|farmácia 24h, santa rita|1|1
+quero uma moto amanhã às 8h|centro|farmácia 24h, santa rita|1|1
+quero uma moto|centro|mercado seis horas, santa rita|1|1
+quero uma moto amanhã às 8h|centro|mercado seis horas, santa rita|1|1
+quero uma moto|centro|bar vinte e um, santa rita|1|1
+quero uma moto amanhã às 8h|centro|bar vinte e um, santa rita|1|1
+quero uma moto|centro|bar 18 e 30, santa rita|1|1
+quero uma moto amanhã às 8h|centro|bar 18 e 30, santa rita|1|1
+quero uma moto|centro|loja 10 e 50, santa rita|1|1
+quero uma moto amanhã às 8h|centro|loja 10 e 50, santa rita|1|1
+quero uma moto|centro|mercadinho dezoito horas em ponto, santa rita|1|1
+quero uma moto amanhã às 8h|centro|mercadinho dezoito horas em ponto, santa rita|1|1
+quero uma moto|centro|mercado dezoito horas|1|1
+quero uma moto amanhã às 8h|centro|mercado dezoito horas|1|1
+quero uma moto|centro|hospital, 18 e 30|1|1
+quero uma moto amanhã às 8h|centro|hospital, 18 e 30|1|1
+quero uma moto|centro|hospital 18 e 30|1|1
+quero uma moto amanhã às 8h|centro|hospital 18 e 30|1|1
+quero uma moto|centro|hospital, 8 e 30|1|1
+quero uma moto amanhã às 8h|centro|hospital, 8 e 30|1|1
+quero uma moto|centro|15 e 30 rua b, 2 pessoas, santa rita|1|1
+quero uma moto amanhã às 8h|centro|15 e 30 rua b, 2 pessoas, santa rita|1|1
+quero uma moto|centro|15 e 30 rua b, 2 motos, santa rita|1|1
+quero uma moto amanhã às 8h|centro|15 e 30 rua b, 2 motos, santa rita|1|1
+quero uma moto|centro|15 e 30 rua b troco pra 50, santa rita|1|1
+quero uma moto amanhã às 8h|centro|15 e 30 rua b troco pra 50, santa rita|1|1
+quero uma moto|centro|15 e 30 rua b e somos 2, santa rita|1|1
+quero uma moto amanhã às 8h|centro|15 e 30 rua b e somos 2, santa rita|1|1
+quero uma moto|centro|15 e 30 rua b esquina com rua 7, santa rita|1|1
+quero uma moto amanhã às 8h|centro|15 e 30 rua b esquina com rua 7, santa rita|1|1
+quero uma moto|centro|15 e 30 rua b apto 3, santa rita|1|1
+quero uma moto amanhã às 8h|centro|15 e 30 rua b apto 3, santa rita|1|1
+quero uma moto|centro|15 e 30 rua b casa 5, santa rita|1|1
+quero uma moto amanhã às 8h|centro|15 e 30 rua b casa 5, santa rita|1|1
+quero uma moto|centro|casas 15 e 30 rua b 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|casas 15 e 30 rua b 20, santa rita|1|1
+quero uma moto|centro|3 e 10 rua b 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|3 e 10 rua b 20, santa rita|1|1
+quero uma moto|centro|vinte e cinco rua b 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|vinte e cinco rua b 20, santa rita|1|1
+quero uma moto|centro|vinte e cinco rua b, santa rita|1|1
+quero uma moto amanhã às 8h|centro|vinte e cinco rua b, santa rita|1|1
+quero uma moto|centro|18 e 30 rua 7 casa 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|18 e 30 rua 7 casa 20, santa rita|1|1
+quero uma moto|centro|18 e 30 rua 7 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|18 e 30 rua 7 20, santa rita|1|1
+quero uma moto|centro|18 e 30 praça sete 10, santa rita|1|1
+quero uma moto amanhã às 8h|centro|18 e 30 praça sete 10, santa rita|1|1
+quero uma moto|centro|18 e 30 rua josé antônio da silva 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|18 e 30 rua josé antônio da silva 20, santa rita|1|1
+quero uma moto|centro|18 e 30 r b 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|18 e 30 r b 20, santa rita|1|1
+quero uma moto|centro|18 e 30 na rua b 20, santa rita|1|1
+quero uma moto amanhã às 8h|centro|18 e 30 na rua b 20, santa rita|1|1
+quero uma moto|centro|18 e 30 hospital|1|1
+quero uma moto amanhã às 8h|centro|18 e 30 hospital|1|1
+quero uma moto|centro|18 e 30, hospital|1|1
+quero uma moto amanhã às 8h|centro|18 e 30, hospital|1|1
+quero uma moto|18 e 30 av brasil 20, centro|hospital|1
+quero uma moto|me busca no mercado dezoito horas, centro|hospital|1
+quero uma moto|padaria dezoito horas, centro|hospital|1
+me busca na padaria dezoito horas, centro|hospital|1
+quero uma moto|escola das 18h, centro|hospital|1
+quero uma moto|saio da escola das 18h, centro|hospital|1
+quero uma moto|academia das 18h às 19h, centro|hospital|1
+quero uma moto|rua b 10 e 20, centro|hospital|1
+moto 18 e 30 rua b 20 centro pro hospital|1
+quero uma moto 18 e 30 rua b 20 centro pro hospital|1
+me busca 18 e 30 rua b 20 centro|hospital|1
+moto 15 e 30 rua b centro|hospital|1
+quanto fica da rua b 10 e 20 pro hospital|1
+quanto fica da rua b 20 centro pro hospital 18 e 30|1
+quero mandar uma encomenda|centro|hospital|caixa 10 e 15|Bia|1|1
+quero mandar uma encomenda|centro|hospital|duas caixas de 10 e 15 kg|Bia|1|1
+quero mandar uma encomenda amanhã às 8h|centro|hospital|outra caixa, às 9h|Bia|1|1
+quero mandar uma encomenda amanhã às 8h|centro|hospital|mais uma sacola da feira das 7|Bia|1|1

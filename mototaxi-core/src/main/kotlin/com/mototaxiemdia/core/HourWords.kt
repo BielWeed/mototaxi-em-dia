@@ -58,8 +58,14 @@ private const val STREET = "(?:rua|r|avenida|av|travessa|tv|alameda|praca)\\b\\.
 /** "15 e 30 rua b", sem mais nada que diga que é hora, pode ser número de casa. */
 private val STREET_NEXT = Regex("^[\\s,]*$STREET")
 
+/** Daqui em diante já não é o nome da rua: "rua b, 2 pessoas" e "rua b troco pra 50" não têm número. */
+private const val NOT_STREET_NAME = "(?:n|numero|casa|troco|pra|para|pro|com|somos|sao|e|vai|vou|tem|as|na|no|paga|pago|pix)\\b"
+
 /** "18 e 30 av brasil 20": a rua já tem o número dela, e o de antes só pode ser a hora. "Rua 7" e "rua 15 de novembro" ainda não têm. */
-private val NUMBERED_STREET_NEXT = Regex("^[\\s,]*$STREET\\s+(?!(?:n|numero)\\b)[a-z][a-z ]*[\\s,]+(?:(?:n|numero)\\.?\\s*)?\\d{1,5}\\b(?!\\s*(?:de|e)\\s)")
+private val NUMBERED_STREET_NEXT = Regex(
+    "^[\\s,]*$STREET\\s+(?!$NOT_STREET_NAME)[a-z]+(?:\\s+(?!$NOT_STREET_NAME)[a-z]+){0,4}[\\s,]\\s*(?:(?:n|numero|casa)\\.?\\s*)?\\d{1,5}\\b" +
+        "(?!\\s*(?:[:/]|(?:de|e|da|h|hs|hrs|horas?|motos?|corridas?|pessoas?|passageir[oa]s?|reais|real|contos?|min|minutos?|anos|vezes|x)\\b))",
+)
 
 private val SPELLED = SPELLED_HOURS.keys.joinToString("|")
 private const val PART = "da\\s+(?:manha|tarde|noite|madrugada)\\b"
@@ -77,7 +83,15 @@ private val SHOP_AND_HOUR = Regex("\\b(?:$SHOP)\\s+((?:$SPELLED)(?:\\s+e\\s+(?:m
 
 /** "Av brasil 20, 18 e 30", "sou a Dalva, 17 e 15": ninguém disse que é hora, mas parece. */
 private val LOOSE_CLOCK = Regex("\\b([01]?\\d|2[0-3])\\s+e\\s+[0-5][05]\\b(?!\\s+de\\s)")
-private val NOT_CLOCK_BEFORE = Regex("\\b(?:entre|casas|numeros|lotes|quadras|ruas|troco|de|r\\$)\\s+$")
+private val NOT_CLOCK_BEFORE = Regex("\\b(?:entre|casas|numeros|lotes|quadras|ruas|salas?|andar|andares|box|boxes|galpao|sl|apartamentos?|aptos?|blocos?|lojas?|de|r\\$)\\s+$")
+
+/** "Paguei 7 e 50", "deu 12 e 50": é dinheiro. */
+private val MONEY_BEFORE = Regex("\\b(?:pag\\w+|deu|dava|cust\\w+|cobr\\w+|valor|preco|fica|ficou|ficava|troco|nota|uns|sai|saiu|foi)(?:\\s+(?:so|uns|a|foi|era|e|pra|para|de|em|r\\$|me|ja|tipo|quase|por|ontem)){0,3}\\s+$")
+private val MONEY_NEXT = Regex("^\\s*(?:no|em|de|na)\\s+(?:pix|dinheiro|troco|corrida)\\b")
+
+/** "Rua das flores 10 e 20": colado no nome da rua são dois números de casa, a não ser que termine como hora. */
+private val STREET_NUMBER_BEFORE = Regex("\\b$STREET\\s+[a-z]+(?:\\s+[a-z]+){0,4}\\s+$")
+private val USUAL_MINUTE = setOf("15", "30", "45")
 
 internal fun hourDigits(source: String): HourDigits {
     val doubts = mutableListOf<IntRange>()
@@ -107,6 +121,8 @@ internal fun hourDigits(source: String): HourDigits {
 /** Tem cara de hora, e não dá para saber: a corrida não pode sair para agora com valor como se nada tivesse sido dito. */
 private fun maybeHour(said: String, hour: String, minute: String, before: String, after: String): Boolean {
     if (minute.isEmpty() || NOT_HOUR_BEFORE.containsMatchIn(before) || NOT_CLOCK_BEFORE.containsMatchIn(before) || THING_NEXT.containsMatchIn(after)) return false
+    if (MONEY_BEFORE.containsMatchIn(before) || MONEY_NEXT.containsMatchIn(after)) return false
+    if (minute !in USUAL_MINUTE && hour[0].isDigit() && STREET_NUMBER_BEFORE.containsMatchIn(before)) return false
     if (hour[0].isDigit()) return LOOSE_CLOCK.matches(said) && !Regex("^\\s+de\\s").containsMatchIn(after)
     return SPELLED_HOURS.getOrDefault(hour, 24) >= 13 && LEADS_TO_HOUR.containsMatchIn(before) && STREET_NEXT.containsMatchIn(after)
 }

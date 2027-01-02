@@ -306,18 +306,23 @@ internal fun withWhenShown(before: TalkState, input: TalkInput, turn: TalkTurn, 
     return turn.copy(state = turn.state.copy(misses = 0), reply = shown.replaceFirst(NOT_UNDERSTOOD, noted), understood = true)
 }
 
-/** "Quero outra às 18h", "e mais uma moto sexta às 9h". "Outra hora", "outra pessoa" e "outra rua" falam desta mesma corrida. */
+/** "Quero outra às 18h", "e mais uma moto sexta às 9h". Sem dizer moto nem corrida, só vale se logo depois vem quando, de onde ou para quem: "outra farmácia" e "outra hora" falam desta. */
 private val ASKS_ANOTHER = Regex(
     "(?:(?:e|ah|oi|ai|eu|tambem|depois|dai|agora|ok|sim|isso) )*(?:(?:quero|queria|vou querer|preciso|precisava|vou precisar|manda|marca|marcar|agenda|agendar|pede|pedir|pode|tem como|me|de) )*" +
-        "(?:tambem )?(?:(?:uma )?outra|mais (?:uma|outra))(?: (?:moto|corrida|viagem|mototaxi))?" +
-        "(?! (?:hora|horario|vez|pessoa|passageir[ao]|amiga|menina|moca|crianca|rua|avenida|casa|entrada|coisa|data|cidade|parada|encomenda)\\b)(?: .*)?",
+        "(?:tambem )?(?:(?:uma )?outra|mais (?:uma|outra))(?: (?:moto|corrida|viagem|mototaxi)\\b.*" +
+        "| (?:tambem )?(?:as|pras|pra|pro|para|hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia|la pelas|umas|de|do|da|no|na|\\d+h?\\d*)\\b.*)",
 )
+
+/** "E cancela essa", "no lugar dessa": a frase também mexe nesta corrida, e quem decide é a leitura de sempre. */
+private val ABOUT_THIS_RIDE = Regex("\\b(?:cancel\\w*|desist\\w*|esquec\\w*|apag\\w*|troc\\w*|mud\\w*|em vez|ao inves|no lugar|nao)\\b")
 
 /** Com um pedido aberto, a segunda corrida não mexe na primeira: o robô diz como pedir a outra e como trocar a hora desta. */
 internal fun anotherRide(state: TalkState, text: String, ctx: TalkContext): TalkTurn? {
     if (ctx.timedOut || state.step !in DRAFT_STEPS || (state.step != TalkStep.REVIEW && state.draft.scheduledAt == null)) return null
-    if (!ASKS_ANOTHER.matches(splitWords(text).joinToString(" ")) || claimsIn(text, ctx)?.without(Said.NOW, Said.WEAK).isNullOrEmpty()) return null
-    val same = state.copy(misses = 0)
+    val plain = splitWords(text).joinToString(" ")
+    if (!ASKS_ANOTHER.matches(plain) || ABOUT_THIS_RIDE.containsMatchIn(plain) || claimsIn(text, ctx)?.without(Said.NOW, Said.WEAK).isNullOrEmpty()) return null
+    // O "ok" logo depois responde a este aviso, e não ao resumo: conta como em "não entendi". O número confirma.
+    val same = state.copy(misses = maxOf(state.misses, 1))
     val (reply, effects) = screenPromptFor(
         same, ctx,
         prefix = "☝️ *Uma corrida de cada vez.*\nTermine esta primeiro e depois peça a outra.\nSe era só para mudar a hora desta, mande só a hora nova, como *às 18h*.",

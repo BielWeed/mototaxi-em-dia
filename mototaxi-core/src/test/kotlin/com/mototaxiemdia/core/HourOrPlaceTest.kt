@@ -44,11 +44,13 @@ class HourOrPlaceTest {
     @Test
     fun `numero que pode ser hora ou casa fica na duvida e sem valor`() = listOf(
         "15 e 30 rua b, santa rita", "18 e 30 rua 7, santa rita", "8 e 30 av brasil 20, santa rita", "av brasil 20, santa rita, 18 e 30",
+        "15 e 30 rua b, 2 pessoas", "15 e 30 rua b troco pra 50",
     ).forEach { assertDoubt(it, goingTo(it)) }
 
     @Test
     fun `dois numeros que nao sao hora continuam sem duvida`() = listOf(
         "rua b casa 15 e 30, santa rita", "hospital, troco pra 50", "hospital, somos 2", "rua 18 de maio 30, santa rita", "rua vinte e oito de setembro 40, santa rita",
+        "rua das flores 10 e 20, santa rita", "rua b 20, sala 10 e 20, santa rita",
     ).forEach {
         val turn = goingTo(it)
         assertEquals("$it: ${turn.reply}", null to null, turn.at() to turn.open())
@@ -103,5 +105,23 @@ class HourOrPlaceTest {
         // "Outra hora" fala desta corrida, e não de uma segunda.
         listOf("quero outra hora, às 18h", "outro horário, às 18h").forEach { assertTrue(it, "Uma corrida de cada vez" !in say(*dated, it).reply.orEmpty()) }
         assertNotNull("a segunda, depois de confirmar a primeira", say(*dated, "1", "quero outra às 18h").at())
+    }
+
+    @Test
+    fun `dinheiro com e nao abre duvida de hora`() = listOf("ontem paguei 7 e 50", "deu 12 e 50?", "da outra vez foi 12 e 50").forEach {
+        val turn = say(*dated, it)
+        assertEquals("$it: ${turn.reply}", "31 8:00" to null, turn.at() to turn.open())
+    }
+
+    @Test
+    fun `outra que fala desta mesma corrida nao para no aviso`() = listOf(
+        "outra farmácia, rua b 20, às 9h", "quero outra às 18h e cancela essa", "outra pergunta, às 18h tem moto?", "outra mala vai às 18h", "outra semana às 9h",
+    ).forEach { assertTrue(it, "Uma corrida de cada vez" !in say(*dated, it).reply.orEmpty()) }
+
+    @Test
+    fun `ok depois do aviso mostra o resumo de novo e so o numero confirma`() {
+        val ok = say(*dated, "quero outra às 18h", "ok")
+        assertEquals(TalkStep.REVIEW to 0, ok.state.step to ok.effects.size)
+        assertEquals(1, say(*dated, "quero outra às 18h", "1").effects.filterIsInstance<TalkEffect.CreateRides>().size)
     }
 }
