@@ -171,19 +171,19 @@ internal fun markedDay(before: TalkState, ctx: TalkContext): LocalDate? {
 /** [read]: a resposta sem o dia e a hora; [name]: o que pode ser o nome; [hasWhen]: falou de dia ou hora. */
 internal class NameAndWhen(val read: String, val name: String, val hasWhen: Boolean)
 
-/** "Sebastião Domingo": sábado ou domingo no meio de um nome, sem vírgula nem "no", "pra" ou hora, é sobrenome. */
-private val WEEKEND_IN_NAME = Regex("(?:[a-z']+ )+(?:domingo|sabado)(?: [a-z']+)*|(?:domingo|sabado)(?: [a-z']+)+")
+/** "Sebastião Domingo": domingo no meio de um nome, sem vírgula nem "no", "pra" ou hora, é sobrenome. */
+private val SUNDAY_IN_NAME = Regex("(?:[a-z']+ )+domingo(?: [a-z']+)*|domingo(?: [a-z']+)+")
 private const val JOINS_WHEN = "e|eh|mas|so|quero|queria|preciso|pode|ser|seria|vai|vou|moto|uma|corrida|marcar|marca|agendar|ir|pra|para|pro|no|na|nesse|nessa|neste|nesta|esse|essa|as|pras|a|o|de|da|do|dia|umas|pelas"
 private val JOINS = JOINS_WHEN.split('|').toSet()
 private val WHEN_IN_NAME = Regex("[\\s,.;-]*(?:\\b(?:$JOINS_WHEN)\\b[\\s,]*)*$MARK+(?:[\\s,]*\\b(?:por favor|pfv|pf|ta|ok|viu|blz|obrigad[oa])\\b)*[\\s,.;!?-]*")
 
-private fun isNameWithWeekend(text: String): Boolean {
+private fun isNameWithSunday(text: String): Boolean {
     val plain = collapseSpaces(normalizedText(text).plain).trim('.', '!', ' ')
-    return WEEKEND_IN_NAME.matches(plain) && plain.split(' ').zipWithNext().none { (a, b) -> (b in WEEKDAYS && a in JOINS) || (a in WEEKDAYS && b in JOINS) }
+    return SUNDAY_IN_NAME.matches(plain) && plain.split(' ').zipWithNext().none { (a, b) -> (b in WEEKDAYS && a in JOINS) || (a in WEEKDAYS && b in JOINS) }
 }
 
 internal fun splitNameAndWhen(text: String, ctx: TalkContext): NameAndWhen {
-    if (isNameWithWeekend(text)) return NameAndWhen(Regex("(?i)\\b(?:domingo|s[aá]bado)\\b").replace(text, " ").trim(), text, hasWhen = false)
+    if (isNameWithSunday(text)) return NameAndWhen(Regex("(?i)\\bdomingo\\b").replace(text, " ").trim(), text, hasWhen = false)
     val ranges = claimsIn(text, ctx)?.all.orEmpty().filter { it.said != Said.WEAK }.map { it.range }
     if (ranges.isEmpty()) return NameAndWhen(text, text, hasWhen = false)
     val norm = normalizedText(text)
@@ -243,7 +243,7 @@ internal fun withWhenChecked(before: TalkState, input: TalkInput, typed: String,
     if (step !in DRAFT_STEPS && step !in PRICE_STEPS && step !in MENU_STEPS) return turn
     val old = carried(before, step, ctx)
     val draft = turn.state.draft
-    val reads = input.kind == InputKind.TEXT && !asksNow(input.text) && !(before.step == TalkStep.ASK_NAME && isNameWithWeekend(input.text)) && detectGlobalCommand(input.text) == null
+    val reads = input.kind == InputKind.TEXT && !asksNow(input.text) && !(before.step == TalkStep.ASK_NAME && isNameWithSunday(input.text)) && detectGlobalCommand(input.text) == null
     if (reads && saysNow(input.text, hasDate = draft.scheduledAt != null) && (old != null || draft.scheduledAt != null) && Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
         return settled(turn, draft.copy(scheduledAt = null).withOpenWhen(null), ctx)
     }

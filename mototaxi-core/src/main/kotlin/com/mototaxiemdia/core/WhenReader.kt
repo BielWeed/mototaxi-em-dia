@@ -101,6 +101,12 @@ private val VAGUE_SCHEDULE = Regex(
         "|\\bmais\\s+tarde\\b",
 )
 
+/** Hoje dito sem a palavra "hoje": o dia já marcado não vale. */
+private val TODAY_IN_OTHER_WORDS = Regex("\\b(?:essa|esta|nessa|nesta)\\s+(?:manha|tarde|noite|madrugada)\\b|\\blogo\\s+(?:mais|depois)\\b|\\bja\\s+ja\\b|\\bdaqui\\s+(?:a\\s+)?pouco\\b|\\bainda\\s+(?:agora|essa|esta)\\b")
+
+/** Pode ser o dia marcado, hoje ou outro. */
+private val WHICH_DAY = Regex("\\bmais\\s+tarde\\b|\\b(?:outr[oa]|nesse|neste|esse|mesmo)\\s+dia\\b|\\bdia\\s+(?:seguinte|\\d{1,2})\\b|\\bno\\s+(?:mesmo|outro)\\b")
+
 private val INFO_QUESTION = Regex("\\b(?:quanto|preco|valor|aberto|abertos|abre|abrem|fecha|fecham|funciona|funcionam|horario)\\b")
 
 private val WORD_NUMBERS = mapOf("um" to 1, "uma" to 1, "dois" to 2, "duas" to 2, "tres" to 3)
@@ -193,7 +199,8 @@ object WhenReader {
             return WhenParse(When(at = null, unclear = true), matchedRanges)
         }
 
-        val target = daySpec ?: day?.let { DaySpec(it, isToday = it == today, ambiguousSameDay = false, range = IntRange.EMPTY) }
+        if (daySpec == null && day != null && WHICH_DAY.containsMatchIn(masked)) return WhenParse(When(at = null, unclear = true), matchedRanges)
+        val target = daySpec ?: day?.takeUnless { TODAY_IN_OTHER_WORDS.containsMatchIn(masked) }?.let { DaySpec(it, isToday = it == today, ambiguousSameDay = false, range = IntRange.EMPTY) }
         val resolvedHour = resolveHour(timeSpec, dayPart, target)
             ?: return WhenParse(When(at = null, unclear = true), matchedRanges)
 

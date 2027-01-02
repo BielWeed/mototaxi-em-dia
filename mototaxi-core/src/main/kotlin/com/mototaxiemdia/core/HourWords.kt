@@ -32,7 +32,7 @@ private val HOURS_NEXT = Regex("^\\s*(?:h|hs|hr|hrs|horas?)\\b")
 private val HALF_NEXT = Regex("^\\s+e\\s+meia\\b")
 private val PART_OF_DAY_NEXT = Regex("^\\s+da\\s+(?:manha|tarde|noite|madrugada)\\b")
 private val LOOSE_PART_NEXT = Regex("^\\s+(?:de|pela|a)\\s+(?:manha|tarde|noite|madrugada)\\b")
-private val THING_NEXT = Regex("^\\s*(?:motos?|mototaxis?|motoqueiros?|corridas?|viagens?|encomendas?|pessoas?|passageiros?|meninas?|meninos?|criancas?|reais|real|contos?|anos|km|quadras?|casas?|vezes|dias?|semanas?|minutos?|min)\\b|^\\s*[/º°]")
+private val THING_NEXT = Regex("^\\s*(?:motos?|mototaxis?|motoqueiros?|corridas?|viagens?|encomendas?|pessoas?|passageiros?|meninas?|meninos?|criancas?|reais|real|contos?|anos|km|quadras?|casas?|vezes|dias?|semanas?|minutos?|min|(?:ta|e|eh|esta)\\s+(?:muito\\s+)?car[oa]|rua|avenida|av)\\b|^\\s*[/º°]")
 
 private fun minuteOf(said: String): Int = said.toIntOrNull() ?: said.split(Regex("\\s+e\\s+")).sumOf { SPELLED_MINUTES.getValue(it) }
 

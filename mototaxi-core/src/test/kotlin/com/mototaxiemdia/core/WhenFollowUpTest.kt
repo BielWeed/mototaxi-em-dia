@@ -64,6 +64,17 @@ class WhenFollowUpTest {
     }
 
     @Test
+    fun `hoje dito de outro jeito nao cai no dia marcado`() {
+        listOf("essa noite às 20h" to "30 20:00", "esta tarde às 16h" to "30 16:00", "logo mais às 20h" to "30 20:00", "já já às 15h" to "30 15:00").forEach { (said, at) ->
+            assertEquals(said, at, say(*dated, said).at())
+        }
+        listOf("mais tarde às 18h", "no outro dia às 18h", "nesse dia às 18h").forEach {
+            val turn = say(*dated, it)
+            assertTrue("$it: ${turn.reply}", turn.state.step == TalkStep.ASK_WHEN || turn.state.shownPriceCents == null)
+        }
+    }
+
+    @Test
     fun `hora em duvida com a data marcada tira o valor`() = listOf("às 9", "quinze pras nove", "meia noite", "preciso chegar às 15h", "às 9h não").forEach {
         val turn = say(*dated, it)
         // Ou o robô pergunta o dia e a hora, ou o resumo sai com a dúvida e sem valor.
@@ -72,7 +83,7 @@ class WhenFollowUpTest {
 
     @Test
     fun `o dia dito junto do nome nao se perde`() {
-        mapOf("Ana, é pra amanhã" to "Ana", "Ana, pra amanhã" to "Ana", "é pra amanhã, Ana Lima" to "Ana Lima", "me chamo João e é pra sábado" to "João", "Gilmar no sabado" to "Gilmar", "Ana sexta de manhã" to "Ana", "Rita, pode ser amanhã?" to "Rita").forEach { (said, name) ->
+        mapOf("Ana, é pra amanhã" to "Ana", "Ana, pra amanhã" to "Ana", "é pra amanhã, Ana Lima" to "Ana Lima", "me chamo João e é pra sábado" to "João", "Gilmar no sabado" to "Gilmar", "Ana sexta de manhã" to "Ana", "Ana sábado" to "Ana", "Rita, pode ser amanhã?" to "Rita").forEach { (said, name) ->
             val turn = talk("", "quero uma moto", said)
             assertEquals(said, name, turn.saved())
             assertTrue("$said: ${turn.state.draft}", openWhen(turn.state.draft) != null)
@@ -114,7 +125,7 @@ class WhenFollowUpTest {
 
     @Test
     fun `numero por extenso que nao e hora continua igual`() {
-        listOf("hospital, as duas motos", "hospital, troco pra vinte", "hospital, são vinte reais?", "rua vinte e oito de setembro", "rua sete, casa nove", "hospital, as duas", "Bar Sete da Noite").forEach {
+        listOf("hospital, as duas motos", "hospital, troco pra vinte", "hospital, são vinte reais?", "rua vinte e oito de setembro", "rua sete, casa nove", "15 e 50 tá caro", "15 e 30 rua b", "hospital, as duas", "Bar Sete da Noite").forEach {
             val turn = say("quero uma moto", "centro", it)
             assertEquals(it, null to null, turn.at() to openWhen(turn.state.draft))
         }
