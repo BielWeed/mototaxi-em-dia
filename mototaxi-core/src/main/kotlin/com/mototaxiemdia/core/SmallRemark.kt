@@ -45,7 +45,7 @@ private val NOT_A_PLACE_AFTER = setOf(
     "mim", "ele", "ela", "eu", "motoqueiro", "motoqueira", "agora", "ja", "hoje", "moto", "pagar", "ir", "andar", "esperar", "segurar", "carregar", "caber", "ver", "ajudar", "chegar", "ser", "ficar", "usar",
 )
 private val LINKS = setOf("na", "no", "nas", "nos", "em", "num", "numa", "pra", "pro", "para", "ate", "ao", "aos")
-internal fun linksAPlace(words: List<String>): Boolean = words.withIndex().any { (i, word) ->
+private fun linksAPlace(words: List<String>): Boolean = words.withIndex().any { (i, word) ->
     word in LINKS && words.drop(i + 1).firstOrNull { it !in setOf("a", "o", "as", "os", "minha", "meu", "sua", "seu") } !in NOT_A_PLACE_AFTER
 }
 

@@ -35,7 +35,8 @@ fun originalMessageNote(draft: RideDraft): String {
     val inDoubt = messagesInDoubt(draft)
     val more = draft.said.lines().filterIndexed { i, message ->
         val swapped = draft.released.lineSequence().filter { (it.substringBefore('|').toIntOrNull() ?: 0) > i }.flatMap { splitWords(it.substringAfter('|')) }
-        i in inDoubt || saysMore(message, addresses + swapped)
+        // Quem vai junto não se resolve trocando o endereço: a frase continua.
+        i in inDoubt || saysMore(message, if (mentionsCompany(message)) addresses else addresses + swapped)
     }
     if (more.isEmpty()) return ""
     val note = LABEL + more.joinToString(" / ", transform = ::withoutPersonalData)

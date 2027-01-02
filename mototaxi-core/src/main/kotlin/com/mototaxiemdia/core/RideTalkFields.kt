@@ -17,8 +17,6 @@ private val SIMPLE_TO_SPLIT = Regex("(?i)^(.+?)\\s+$NOT_AFTER_REFERENCE(?:para(?
 private val WISH_WORDS = setOf("quero", "queria", "preciso", "posso", "gostaria")
 private val NOW_WORDS = setOf("agora", "para agora", "pra agora", "ja", "imediato", "imediatamente")
 
-internal fun isNow(text: String): Boolean = normalizePlain(stripLeadingGreeting(text)) in NOW_WORDS
-
 internal fun handleAskName(state: TalkState, text: String, ctx: TalkContext): TalkTurn {
     handleGlobalCommand(state, text, ctx)?.let { return it }
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
@@ -624,12 +622,7 @@ internal fun handleAskWhen(state: TalkState, text: String, ctx: TalkContext): Ta
     val plain = normalizePlain(stripLeadingGreeting(text))
     if (plain in NOW_WORDS) {
         return if (Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
-            advanceOrder(
-                state.copy(draft = state.draft.copy(scheduledAt = null), misses = 0), ctx,
-                // O dia dito no lugar do bairro interrompeu a pergunta dele: ela volta.
-                checkPickupArea = waitsWhen(state.draft) && (state.draft.dropoff.isBlank() || state.draft.dropoffPlaceId.isBlank()),
-                checkDropoffArea = waitsWhen(state.draft),
-            )
+            advanceOrder(state.copy(draft = state.draft.copy(scheduledAt = null), misses = 0), ctx)
         } else {
             val nextOpen = Hours.nextOpening(ctx.hours, ctx.settings.zoneId, ctx.now)
             val openInfo = nextOpen?.let {

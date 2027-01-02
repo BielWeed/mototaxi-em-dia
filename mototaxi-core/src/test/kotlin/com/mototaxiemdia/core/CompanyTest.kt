@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -25,20 +26,36 @@ class CompanyTest {
     fun `com o resumo na tela a frase vai na observacao e o valor de uma moto sai`() = phrases.forEach {
         val turn = say(*order, it)
         assertEquals("$it: ${turn.reply}", Triple(TalkStep.REVIEW, null, 1), Triple(turn.state.step, turn.state.shownPriceCents, turn.state.draft.bikes))
-        assertFalse("$it: ${turn.reply}", "Não entendi" in turn.reply!!)
         val made = say(*order, it, "1").effects.filterIsInstance<TalkEffect.CreateRides>().single()
+        assertEquals(it, null, made.priceCents)
         assertTrue("$it: ${originalMessageNote(made.draft)}", it in originalMessageNote(made.draft))
     }
 
     @Test
-    fun `no lugar do endereco a frase nao vira endereco nem se perde`() = phrases.forEach {
+    fun `no lugar do endereco a frase fica guardada e o valor com a atendente`() = phrases.forEach {
         listOf(listOf(it, "centro", "hospital"), listOf("centro", it, "hospital"), listOf("centro", "rua f 9", it, "santa rita")).forEach { rest ->
             val turn = say("quero uma moto", *rest.toTypedArray())
-            val plain = say("quero uma moto", *(rest - it).toTypedArray())
-            assertEquals("$rest: ${turn.reply}", plain.state.draft.pickup to plain.state.draft.dropoff, turn.state.draft.pickup to turn.state.draft.dropoff)
-            assertEquals("$rest: ${turn.reply}", TalkStep.REVIEW to null, turn.state.step to turn.state.shownPriceCents)
-            assertTrue("$rest: ${turn.state.draft.said}", it in originalMessageNote(turn.state.draft))
+            assertEquals("$rest: ${turn.reply}", null, turn.state.shownPriceCents)
+            assertTrue("$rest: ${turn.state.draft.said}", it in turn.state.draft.said.lines())
         }
+    }
+
+    @Test
+    fun `a frase que virou bairro e foi trocada continua na observacao`() = listOf("somos um casal indo", "a patroa vai junto comigo", "a carla vai comigo").forEach {
+        val made = say("quero uma moto", "centro", "rua f 9", it, "santa rita", "1").effects.filterIsInstance<TalkEffect.CreateRides>().single()
+        assertTrue("$it: ${originalMessageNote(made.draft)}", it in originalMessageNote(made.draft))
+    }
+
+    @Test
+    fun `a trava nao responde e a data dita junto continua valendo`() {
+        fun day(turn: TalkTurn) = turn.state.draft.scheduledAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.of(settings.zoneId)).let { z -> "${z.dayOfMonth} ${z.hour}h" } }
+        val both = say("quero uma moto", "centro", "eu e meu filho amanhã às 8h", "hospital")
+        assertEquals(both.reply, Triple(TalkStep.REVIEW, "31 8h", 2), Triple(both.state.step, day(both), both.state.draft.bikes))
+        val mother = say(*order, "minha mãe vai comigo amanhã às 8h")
+        assertEquals(mother.reply, Triple(TalkStep.REVIEW, "31 8h", null), Triple(mother.state.step, day(mother), mother.state.shownPriceCents))
+        assertTrue("minha mãe vai comigo amanhã às 8h" in originalMessageNote(mother.state.draft))
+        val yes = say("quero uma moto", "centro", "rua b 7", "batuque", "sim, minha mãe vai comigo amanhã às 8h")
+        assertEquals(yes.reply, Triple(TalkStep.REVIEW, "31 8h", null), Triple(yes.state.step, day(yes), yes.state.shownPriceCents))
     }
 
     @Test

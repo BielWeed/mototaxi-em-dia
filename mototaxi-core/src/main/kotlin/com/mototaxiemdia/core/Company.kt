@@ -1,8 +1,8 @@
 package com.mototaxiemdia.core
 
 /*
- * "Minha mãe vai comigo": vai mais alguém, e a pessoa não disse quantas motos. O robô não conclui o número: a frase vai sempre na observação,
- * e o valor de uma moto só não aparece até ela dizer quantas são ("2 motos", "uma moto só").
+ * "Minha mãe vai comigo": vai mais alguém, e a pessoa não disse quantas motos. Isto aqui nunca responde nem muda o caminho da conversa:
+ * só marca o pedido. A frase vai sempre na observação, e o valor fica com a atendente até a pessoa dizer quantas motos são.
  */
 
 private const val OPEN_COMPANY = "0|#gente"
@@ -37,32 +37,6 @@ private val PLACE_STEPS = setOf(
 )
 
 private fun concerns(state: TalkState): Boolean = state.step in PLACE_STEPS && !isPriceOnly(state.draft) && state.draft.kind == RideKind.PASSENGER
-
-private fun saysPlaceToo(text: String, ctx: TalkContext): Boolean = hasAddressWord(text) || activePlaces(ctx.places).any { isInside(it.name, text) } ||
-    areaSaidIn(text, ctx.settings.city) != null || linksAPlace(splitWords(SAME_TRIP.replace(splitWords(text).joinToString(" "), " ")))
-
-/** "Na mesma viagem", "no mesmo caminho": não é lugar. */
-private val SAME_TRIP = Regex("\\bn[ao] mesm[ao] (?:viagem|moto|corrida|caminho|hora)\\b")
-
-/** A mensagem só avisa que vai mais alguém: anota e a mesma tela volta. Com lugar junto, o passo segue e a segunda parte cuida do valor. */
-internal fun answerCompany(state: TalkState, text: String, ctx: TalkContext): TalkTurn? {
-    if (hasOpenCompany(state.draft) && state.step == TalkStep.REVIEW && saysOneBike(text)) {
-        val one = withCompany(state, text, state.draft)
-        return advanceOrder(state.copy(draft = one, shownPriceCents = null, misses = 0), ctx, prefix = "🏍️ *Anotei: uma moto.*")
-    }
-    if (!concerns(state) || detectGlobalCommand(text) != null || !mentionsCompany(text) || saysPlaceToo(text, ctx)) return null
-    val counted = RideUnderstanding.bikes(text)
-    if (counted != null && counted !in 2..MAX_BIKES) return null
-    if (counted != null && state.step == TalkStep.REVIEW) return null
-    val (draft, prefix) = if (counted != null) {
-        state.draft.copy(bikes = counted) to "🏍️ *Anotei: $counted motos.*"
-    } else {
-        state.draft to if (state.draft.bikes > 1) "📝 *Anotei o recado.*" else "📝 *Anotei. Cada moto leva uma pessoa: se precisar de mais de uma, escreva quantas.*"
-    }
-    val same = state.copy(draft = draft, misses = 0)
-    val (reply, effects) = screenPromptFor(same, ctx, prefix = prefix)
-    return TalkTurn(state = same, reply = reply, effects = effects)
-}
 
 /** O aviso de que vai mais alguém nunca some: vai inteiro na observação. */
 internal fun notesCompany(before: TalkState, text: String): Boolean = concerns(before) && mentionsCompany(text)
