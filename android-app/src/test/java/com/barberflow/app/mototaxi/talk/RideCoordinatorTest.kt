@@ -106,7 +106,7 @@ class RideCoordinatorTest {
         val done = say("1")
         val ride = rides().single()
         assertEquals(done.reply, listOf("QUOTE", null, null), listOf(ride.status, ride.scheduledAt, ride.priceCents))
-        assertTrue(ride.note, ride.note.startsWith("FALTA COMBINAR O DIA E A HORA: \"de madrugada\""))
+        assertTrue(ride.note, ride.note.startsWith("FALTA COMBINAR O DIA E A HORA: \"madrugada\""))
 
         val store = RideStore(db, now = { clock })
         assertTrue(store.editRide(ride.id, ride.pickup, ride.dropoff, 1_500L) is QueueResult.Refused)
