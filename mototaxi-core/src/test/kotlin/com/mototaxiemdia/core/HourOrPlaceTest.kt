@@ -62,7 +62,8 @@ class HourOrPlaceTest {
         ).forEach { (said, name) ->
             val turn = goingTo(said)
             assertDoubt(said, turn)
-            assertTrue("$said: ${turn.state.draft.dropoff}", turn.state.draft.dropoff.startsWith(name, ignoreCase = true))
+            // A vírgula que o endereço ganha antes do número não conta: nenhuma palavra do nome pode sumir.
+            assertTrue("$said: ${turn.state.draft.dropoff}", splitWords(turn.state.draft.dropoff).joinToString(" ").startsWith(splitWords(name).joinToString(" ")))
         }
         val marked = say("quero uma moto amanhã às 8h", "centro", "pizzaria das seis da tarde, santa rita")
         assertEquals("31 8:00", marked.at())
