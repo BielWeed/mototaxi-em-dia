@@ -14,7 +14,7 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
     }
     // Checa opções da tela antes de comandos globais para que "Mandar para a atendente" grave QUOTE.
     // "Quero marcar pra amanhã às 8h" já traz a data: quem lê é o leitor de datas, e não a opção de marcar.
-    val dated = parseMenuNumber(text) == null && WhenReader.read(text, ctx.now, ctx.settings.zoneId)?.at != null
+    val dated = parseMenuNumber(text) == null && WhenReader.read(text, ctx.now, ctx.settings.zoneId, ctx.day)?.at != null
     matchOption(text, options, FirstOption.CLEAR_YES)?.takeUnless { it == ReviewAction.SCHEDULE && dated }?.let { action ->
         return executeReviewAction(state, action, ctx)
     }
@@ -30,7 +30,7 @@ internal fun handleReview(state: TalkState, text: String, ctx: TalkContext): Tal
         return advanceOrder(state.copy(draft = state.draft.copy(dropoff = direct), shownPriceCents = null, misses = 0), ctx, checkDropoffArea = true)
     }
     if (isStopOnly(text)) return noteStop(state, text, ctx)
-    val u = withoutRemark(RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId), text, ctx)
+    val u = withoutRemark(RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day), text, ctx)
     if (!isRemark(text, ctx) && !replacesPickup(text, u, state.draft, ctx)) whichDoubt(state, text, ctx, askDetail = false)?.let { return askWhich(state, it, text, ctx) }
     val extraChange = u.changeForCents ?: extractChangeFallback(text)
     val corrected = correctedDraft(state.draft, u, extraChange, ctx)
@@ -199,7 +199,7 @@ internal fun handlePriceAsk(state: TalkState, text: String, ctx: TalkContext): T
     handleMidFlowSmallTalk(state, text, ctx, names = placeNames, yesCounts = true)?.let { return it }
     if (isLaughOnly(text)) return notUnderstood(state, ctx)
 
-    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
     return handlePriceFromUnderstanding(state, text, u, ctx)
 }
 
@@ -223,7 +223,7 @@ internal fun handlePriceShown(state: TalkState, text: String, ctx: TalkContext):
     handleGlobalCommand(state, text, ctx)?.let { return it }
 
     val active = activePlaces(ctx.places)
-    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
     if (u.intent == Understanding.Intent.PRICE || (placeForQuestion(u.pickup, ctx, loose = false) != null && placeForQuestion(u.dropoff, ctx, loose = false) != null)) {
         return handlePriceFromUnderstanding(TalkState(step = TalkStep.PRICE_ASK), text, u, ctx)
     }
@@ -298,7 +298,7 @@ internal fun withoutQuestionText(text: String): String =
 private fun withoutPriceQuestion(text: String, u: Understanding, ctx: TalkContext): Understanding {
     val asked = PRICE_QUESTION.find(text) ?: return u
     val rest = collapseSpaces(text.removeRange(asked.range).replace("?", " "))
-    val said = RideUnderstanding.read(rest, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val said = RideUnderstanding.read(rest, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day)
     return if (said.pickup != null && said.dropoff != null) u.copy(pickup = said.pickup, dropoff = said.dropoff) else u
 }
 
@@ -433,7 +433,7 @@ internal fun handleRideOpen(
 
     val active = activePlaces(ctx.places)
     val placeNames = active.map { it.name }
-    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
 
     if (u.intent == Understanding.Intent.CANCEL) return handleCancelCommand(state, ctx)
     if (u.intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)

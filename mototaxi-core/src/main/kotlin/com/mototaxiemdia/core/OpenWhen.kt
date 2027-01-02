@@ -61,16 +61,19 @@ private class Reader(text: String, private val now: Long, private val zone: Zone
     private val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     private val found = mutableListOf<Claim>()
     private var left = norm.plain
+    private val digits: HourDigits
 
     init {
         // "Praça 7 de Setembro", "Bar da Noite": nome de lugar da lista não é data.
         val places = names.map { normalizeWords(it) }.filter { it.isNotBlank() }.sortedByDescending { it.length }.map { Regex("(?<![a-z0-9])${Regex.escape(it)}(?![a-z0-9])") }
         (MASK_PATTERNS + NOT_TIME + places).forEach { left = it.replace(left) { m -> " ".repeat(m.value.length) } }
+        digits = hourDigits(left)
+        left = digits.plain
     }
 
     private fun take(pattern: Regex, said: Said, fits: (MatchResult) -> (ZonedDateTime) -> Boolean) {
         left = pattern.replace(left) { m ->
-            found += Claim(said, m.range, fits(m))
+            found += Claim(said, digits.widen(m.range), fits(m))
             MARK.toString().repeat(m.value.length)
         }
     }
@@ -102,7 +105,7 @@ private class Reader(text: String, private val now: Long, private val zone: Zone
         take(Regex("\\b$HOUR\\s*(?:h|hs|hrs|horas?)?\\s+e\\s+(?:pouco|pouquinho|tanto|alguma coisa)\\b"), Said.TIME) { nothing }
         take(Regex("\\bmeia[\\s-]?noite\\b"), Said.TIME) { atClock(0, 0) }
         take(Regex("\\bmeio[\\s-]?dia(?:\\s+e\\s+$MINUTE)?\\b"), Said.TIME) { atClock(12, minuteOf(it.groupValues[1])) }
-        take(Regex("\\b(\\d{1,2})\\s*(?::|h)\\s*(\\d{2})\\s*(?:h|hs|hrs|min|m)?\\b"), Said.TIME) { atClock(hourOf(it.groupValues[1]), minuteOf(it.groupValues[2])) }
+        take(Regex("\\b(\\d{1,2})\\s*(?:[:$UNSURE_COLON]|h)\\s*(\\d{2})\\s*(?:h|hs|hrs|min|m)?\\b"), Said.TIME) { atClock(hourOf(it.groupValues[1]), minuteOf(it.groupValues[2])) }
         take(Regex("\\b$HOUR\\s*(?:h|hs|hr|hrs|horas?)\\b(?:\\s*e\\s+$MINUTE\\b)?"), Said.TIME) { atClock(hourOf(it.groupValues[1]), minuteOf(it.groupValues[2])) }
         take(Regex("\\b$HOUR\\s+e\\s+(meia|quinze|trinta|quarenta)\\b(?!\\s*(?:motos?|reais))"), Said.TIME) { atClock(hourOf(it.groupValues[1]), minuteOf(it.groupValues[2])) }
         take(Regex("\\b$HOUR(?=\\s+(?:da|de|pela)\\s+(?:manha|tarde|noite|madrugada)\\b)"), Said.TIME) { atClock(hourOf(it.groupValues[1]), 0) }
@@ -120,7 +123,7 @@ private class Reader(text: String, private val now: Long, private val zone: Zone
 
         val hasTime = found.any { it.said == Said.TIME }
         val doubts = NEVER_FITS.findAll(left).toList() + if (hasTime) ARRIVAL.findAll(left).toList() else emptyList()
-        val told = found.filter { it.said != Said.NOW && it.said != Said.WEAK }.ifEmpty { found }.map { it.range } + doubts.map { it.range }
+        val told = (found.filter { it.said != Said.NOW && it.said != Said.WEAK }.ifEmpty { found }.map { it.range } + doubts.map { it.range }).map(digits::widen)
         val phrase = norm.slice(told.minOf { it.first }, told.maxOf { it.last } + 1)
         return Claims(found, doubts.isNotEmpty(), collapseSpaces(phrase).trim(',', '.', ' ', '-').take(LONGEST_PHRASE))
     }
@@ -146,12 +149,54 @@ private const val NOW = "(?:hoje |hj )?(?:agora|agr|ja)(?: mesmo| msm)?"
 private val CLEARLY_NOW = Regex("(?:(?:e|eh|quero|preciso) )?(?:pra|para) $NOW|(?:quero|preciso)(?: de)?(?: uma)?(?: moto)? $NOW")
 private val JUST_NOW = Regex("$NOW|imediatamente")
 
+private val ASKS_NOW = Regex("(?:(?:e|eh|mas|entao|seria) )*(?:(?:pra|para) )?$NOW")
+
+/** "É pra agora?" é pergunta: não troca a data marcada nem fecha a dúvida. */
+internal fun asksNow(text: String): Boolean = '?' in text && ASKS_NOW.matches(splitWords(text).joinToString(" "))
+
 /** A mensagem inteira diz que é para agora. Com a data já gravada, "agora" ou "já" sozinho pode ser só um sim, e não a troca. */
 internal fun saysNow(text: String, hasDate: Boolean): Boolean =
-    splitWords(text).joinToString(" ").let { CLEARLY_NOW.matches(it) || (!hasDate && JUST_NOW.matches(it)) }
+    '?' !in text && splitWords(text).joinToString(" ").let { CLEARLY_NOW.matches(it) || (!hasDate && JUST_NOW.matches(it)) }
 
 private fun claimsIn(text: String, ctx: TalkContext): Claims? =
     Reader(text, ctx.now, ZoneId.of(ctx.settings.zoneId), activePlaces(ctx.places).map { it.name } + ctx.settings.city.substringBefore(',')).read()
+
+/** O dia marcado no pedido em andamento, quando é outro dia: a hora dita sozinha depois é desse dia. */
+internal fun markedDay(before: TalkState, ctx: TalkContext): LocalDate? {
+    if (ctx.timedOut || (before.step !in DRAFT_STEPS && before.step !in PRICE_STEPS)) return null
+    val zone = ZoneId.of(ctx.settings.zoneId)
+    return before.draft.scheduledAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }?.takeIf { it.isAfter(Instant.ofEpochMilli(ctx.now).atZone(zone).toLocalDate()) }
+}
+
+/** [read]: a resposta sem o dia e a hora; [name]: o que pode ser o nome; [hasWhen]: falou de dia ou hora. */
+internal class NameAndWhen(val read: String, val name: String, val hasWhen: Boolean)
+
+/** "Sebastião Domingo": sábado ou domingo no meio de um nome, sem vírgula nem "no", "pra" ou hora, é sobrenome. */
+private val WEEKEND_IN_NAME = Regex("(?:[a-z']+ )+(?:domingo|sabado)(?: [a-z']+)*|(?:domingo|sabado)(?: [a-z']+)+")
+private const val JOINS_WHEN = "e|eh|mas|so|quero|queria|preciso|pode|ser|seria|vai|vou|moto|uma|corrida|marcar|marca|agendar|ir|pra|para|pro|no|na|nesse|nessa|neste|nesta|esse|essa|as|pras|a|o|de|da|do|dia|umas|pelas"
+private val JOINS = JOINS_WHEN.split('|').toSet()
+private val WHEN_IN_NAME = Regex("[\\s,.;-]*(?:\\b(?:$JOINS_WHEN)\\b[\\s,]*)*$MARK+(?:[\\s,]*\\b(?:por favor|pfv|pf|ta|ok|viu|blz|obrigad[oa])\\b)*[\\s,.;!?-]*")
+
+private fun isNameWithWeekend(text: String): Boolean {
+    val plain = collapseSpaces(normalizedText(text).plain).trim('.', '!', ' ')
+    return WEEKEND_IN_NAME.matches(plain) && plain.split(' ').zipWithNext().none { (a, b) -> (b in WEEKDAYS && a in JOINS) || (a in WEEKDAYS && b in JOINS) }
+}
+
+internal fun splitNameAndWhen(text: String, ctx: TalkContext): NameAndWhen {
+    if (isNameWithWeekend(text)) return NameAndWhen(Regex("(?i)\\b(?:domingo|s[aá]bado)\\b").replace(text, " ").trim(), text, hasWhen = false)
+    val ranges = claimsIn(text, ctx)?.all.orEmpty().filter { it.said != Said.WEAK }.map { it.range }
+    if (ranges.isEmpty()) return NameAndWhen(text, text, hasWhen = false)
+    val norm = normalizedText(text)
+    val marked = StringBuilder(norm.plain).apply { ranges.forEach { r -> r.forEach { setCharAt(it, MARK) } } }
+    val rest = collapseSpaces(norm.removeRanges(WHEN_IN_NAME.findAll(marked).map { it.range }.toList()))
+    return NameAndWhen(rest, rest, hasWhen = true)
+}
+
+private val FILLER = JOINS + setOf("melhor", "entao", "ta", "ok", "viu", "por", "favor", "pfv", "muda", "mudar", "troca", "trocar", "hora", "horario", "alias")
+
+/** Tirando o dia e a hora, não sobra nada que possa ser endereço. */
+internal fun saysOnlyWhen(text: String, ctx: TalkContext): Boolean =
+    splitWords(RideUnderstanding.withoutWhen(text, ctx.now, ctx.settings.zoneId)).all { it in FILLER }
 
 private fun Claims.without(vararg said: Said) = all.filter { it.said !in said }
 
@@ -198,7 +243,7 @@ internal fun withWhenChecked(before: TalkState, input: TalkInput, typed: String,
     if (step !in DRAFT_STEPS && step !in PRICE_STEPS && step !in MENU_STEPS) return turn
     val old = carried(before, step, ctx)
     val draft = turn.state.draft
-    val reads = input.kind == InputKind.TEXT && before.step != TalkStep.ASK_NAME && detectGlobalCommand(input.text) == null
+    val reads = input.kind == InputKind.TEXT && !asksNow(input.text) && !(before.step == TalkStep.ASK_NAME && isNameWithWeekend(input.text)) && detectGlobalCommand(input.text) == null
     if (reads && saysNow(input.text, hasDate = draft.scheduledAt != null) && (old != null || draft.scheduledAt != null) && Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)) {
         return settled(turn, draft.copy(scheduledAt = null).withOpenWhen(null), ctx)
     }

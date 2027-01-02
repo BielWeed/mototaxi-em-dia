@@ -13,7 +13,7 @@ class RideTalk {
     fun handle(state: TalkState, input: TalkInput, ctx: TalkContext): TalkTurn {
         val before = state.copy(draft = state.draft.withAddresses(::guardStreetPara), which = state.which?.withTexts(::guardStreetPara))
         val said = input.copy(text = guardStreetPara(input.text, activePlaces(ctx.places)))
-        val guarded = ctx.guardStreetPara()
+        val guarded = ctx.guardStreetPara().copy(day = markedDay(before, ctx))
         // Toda resposta passa pela conferência antes de sair: nenhum resumo mostra valor sem ela.
         return conferred(before, said, input.text, handleGuarded(before, said, guarded), guarded).showStreetPara()
     }
@@ -187,7 +187,7 @@ class RideTalk {
         }
 
         val active = activePlaces(ctx.places)
-        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
         if (hasOrderDetails(u) || u.intent == Understanding.Intent.PRICE || u.intent == Understanding.Intent.WHERE_IS_IT) {
             return handleFreeMessage(state, text, ctx, fromStart = false)
         }
@@ -234,7 +234,7 @@ class RideTalk {
         }
 
         val active = activePlaces(ctx.places)
-        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
         if (u.scheduledAt != null || u.whenUnclear || u.intent == Understanding.Intent.PRICE) {
             return handleFreeMessage(state, text, ctx, fromStart = false)
         }
@@ -262,7 +262,7 @@ class RideTalk {
         val active = activePlaces(ctx.places)
         val placeNames = active.map { it.name }
         val isOpen = Hours.isOpen(ctx.hours, ctx.settings.zoneId, ctx.now)
-        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId)
+        val u = RideUnderstanding.read(text, active, ctx.now, ctx.settings.zoneId, ctx.day)
 
         if (u.intent == Understanding.Intent.ATTENDANT) return callAttendant(state, ctx)
         if (u.intent == Understanding.Intent.ERASE) return openEraseConfirm(state, ctx)

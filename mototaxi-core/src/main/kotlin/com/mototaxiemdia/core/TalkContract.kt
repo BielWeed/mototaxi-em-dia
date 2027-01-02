@@ -1,5 +1,7 @@
 package com.mototaxiemdia.core
 
+import java.time.LocalDate
+
 enum class TalkStep {
     /** Nada em andamento: a próxima mensagem abre a conversa. */
     START, MENU, ASK_NAME, ASK_PICKUP, ASK_PICKUP_AREA, ASK_DROPOFF, ASK_DROPOFF_AREA,
@@ -87,6 +89,8 @@ data class TalkContext(
     val timedOut: Boolean = false,
     /** false = a última tela do robô não chegou à pessoa: número e "sim" não escolhem nada, e a tela volta. */
     val screenDelivered: Boolean = true,
+    /** O dia já marcado no pedido em andamento, quando não é hoje. Quem preenche é a própria conversa. */
+    val day: LocalDate? = null,
     val newKey: () -> String,
 )
 

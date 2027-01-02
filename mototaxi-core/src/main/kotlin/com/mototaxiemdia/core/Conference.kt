@@ -320,7 +320,7 @@ private fun heardNow(before: TalkState, text: String, turn: TalkTurn, ctx: TalkC
     val twoAtOnce = turn.reply == ONLY_PICKUP || turn.reply == ONLY_DROPOFF
     // E a que fala de um lugar da lista também: "pera, escrevi errado, tô no centro" não pode ser esquecida.
     if (!turn.understood && before.step != TalkStep.REVIEW && !twoAtOnce && active.none { isInside(it.name, said) }) return ""
-    val intent = RideUnderstanding.read(said, active, ctx.now, ctx.settings.zoneId).intent
+    val intent = RideUnderstanding.read(said, active, ctx.now, ctx.settings.zoneId, ctx.day).intent
     // Só perguntou o preço. Se a mesma frase também mudou um endereço, o que ela diz conta.
     val sameAddresses = before.draft.pickup == turn.state.draft.pickup && before.draft.dropoff == turn.state.draft.dropoff
     // Com o pedido começado, "tô na Boa Vista, quanto fica?" pode ser outro endereço: também conta (a pergunta pura já saiu antes).

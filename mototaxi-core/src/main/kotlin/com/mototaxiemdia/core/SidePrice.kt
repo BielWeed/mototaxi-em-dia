@@ -73,7 +73,7 @@ private val TOWARDS = setOf("pra", "pro", "para", "p", "ate", "ir")
 
 private fun asksPrice(text: String, ctx: TalkContext): Understanding? {
     if (detectGlobalCommand(text) != null) return null
-    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId)
+    val u = RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day)
     val words = splitWords(text)
     val howMuch = words.any { it in HOW_MUCH } && words.none { it in HOW_LONG } && (listedIn(words, ctx).isNotEmpty() || words.any { it in TOWARDS })
     val other = (u.intent == null || u.intent == Understanding.Intent.RIDE) && (howMuch || (words.any { it in PRICE_NAMES } && isOnlyPriceQuestion(text, ctx)))

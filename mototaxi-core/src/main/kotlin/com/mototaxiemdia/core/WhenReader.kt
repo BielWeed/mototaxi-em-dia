@@ -60,7 +60,9 @@ internal val REL_VAGUE = Regex("\\b(?:(?:pra|para)\\s+)?daqui\\s+(?:a\\s+pouco|u
 internal val AMBIGUOUS_RANGE = Regex(
     "\\bentre\\s+(?:as\\s+)?\\d{1,2}(?:[:h]\\d{0,2})?\\s+e\\s+(?:as\\s+)?\\d{1,2}\\b" +
         "|\\b\\d{1,2}\\s*(?:h|hs|hrs|horas?|:00|:30)\\s*(?:ou|a|ate)\\s*(?:as\\s+)?\\d{1,2}\\b" +
-        "|\\b\\d{1,2}\\s+ou\\s+\\d{1,2}\\s*(?:h|hs|hrs|horas?|(?:da|de)\\s+(?:manha|tarde|noite|madrugada))\\b",
+        "|\\b\\d{1,2}\\s+ou\\s+\\d{1,2}\\s*(?:h|hs|hrs|horas?|(?:da|de)\\s+(?:manha|tarde|noite|madrugada))\\b" +
+        // "Quinze pras oito": a hora não é oito.
+        "|\\b(?:\\d{1,2}|cinco|dez|quinze|vinte|vinte\\s+e\\s+cinco)\\s+(?:min(?:uto)?s?\\s+)?(?:pras|(?:pra|para)\\s+as)\\s+(?:\\d{1,2}|[a-z]{3,6})\\b",
 )
 
 private val DAY_REGEX = Regex(
@@ -79,7 +81,7 @@ private val TIME_REGEX = Regex(
     "(?:\\b(?:pra|para)\\s+)?(?:\\bas\\s+)?" +
         "(?:" +
         "\\b(meio[- ]dia|meia[- ]noite)(?:\\s+e\\s+(meia|\\d{1,2}))?\\b" +
-        "|\\b(\\d{1,2}):(\\d{2})(?:\\s*(?:h|hs|hrs|horas?))?\\b" +
+        "|\\b(\\d{1,2})[:$UNSURE_COLON](\\d{2})(?:\\s*(?:h|hs|hrs|horas?))?\\b" +
         "|\\b(\\d{1,2})\\s*(?:h(\\d{2})(?:min|m)?\\b|" +
         "(?:h|hs|hrs|horas?)\\b(?:\\s*(?:e\\s+(meia|\\d{1,2})|(\\d{2}))(?:\\s*min(?:uto)?s?)?\\b)?)" +
         "|\\b(\\d{1,2})\\s+e\\s+meia\\b" +
@@ -117,16 +119,21 @@ object WhenReader {
     data class When(val at: Long?, val unclear: Boolean)
 
     /** null = não falou de hora marcada. Na dúvida ou se a hora hoje já passou, devolve `unclear = true`. */
-    fun read(text: String, now: Long, zoneId: String): When? = parse(text, now, zoneId)?.result
+    fun read(text: String, now: Long, zoneId: String, day: LocalDate? = null): When? = parse(text, now, zoneId, day)?.result
 
-    internal fun parse(text: String, now: Long, zoneId: String): WhenParse? {
+    /** [day]: o dia já marcado no pedido. "Às 18h" depois de "amanhã às 8h" é amanhã às 18h. */
+    internal fun parse(text: String, now: Long, zoneId: String, day: LocalDate? = null): WhenParse? {
         if (text.isBlank()) return null
         val norm = normalizedText(text)
         var masked = norm.plain
         for (pattern in MASK_PATTERNS) {
             masked = pattern.replace(masked) { " ".repeat(it.value.length) }
         }
+        val digits = hourDigits(masked)
+        return parseMasked(digits.plain, now, zoneId, day)?.let { it.copy(ranges = it.ranges.map(digits::widen)) }
+    }
 
+    private fun parseMasked(masked: String, now: Long, zoneId: String, day: LocalDate?): WhenParse? {
         // Tempo relativo ("daqui 30 minutos", "daqui meia hora", "daqui 1 hora e meia").
         parseRelative(masked, now)?.let { return it }
 
@@ -186,12 +193,13 @@ object WhenReader {
             return WhenParse(When(at = null, unclear = true), matchedRanges)
         }
 
-        val resolvedHour = resolveHour(timeSpec, dayPart, daySpec)
+        val target = daySpec ?: day?.let { DaySpec(it, isToday = it == today, ambiguousSameDay = false, range = IntRange.EMPTY) }
+        val resolvedHour = resolveHour(timeSpec, dayPart, target)
             ?: return WhenParse(When(at = null, unclear = true), matchedRanges)
 
         val targetDate = when {
-            timeSpec.isMidnight -> if (daySpec == null) today.plusDays(1) else return WhenParse(When(at = null, unclear = true), matchedRanges)
-            daySpec != null -> daySpec.date
+            timeSpec.isMidnight -> if (target == null) today.plusDays(1) else return WhenParse(When(at = null, unclear = true), matchedRanges)
+            target != null -> target.date
             else -> today
         }
 
@@ -290,7 +298,7 @@ object WhenReader {
                     hour = hour,
                     minute = min,
                     is24h = hour == 0 || hour >= 12 || leadingZero,
-                    hasMarker = true,
+                    hasMarker = UNSURE_COLON !in match.value,
                     isMidnight = false,
                     range = match.range,
                 )

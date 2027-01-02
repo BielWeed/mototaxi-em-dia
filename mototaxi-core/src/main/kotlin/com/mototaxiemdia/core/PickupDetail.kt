@@ -103,7 +103,7 @@ private val RIDE_INTENTS = setOf(null, Understanding.Intent.RIDE, Understanding.
 
 /** O que vem depois do detalhe tem que ser só o destino, sem perder motos, hora, troco ou volta que a frase inteira diz. */
 private fun isOnlyDestination(whole: String, rest: String, ctx: TalkContext): Boolean {
-    val (a, b) = listOf(whole, rest).map { RideUnderstanding.read(it, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId) }
+    val (a, b) = listOf(whole, rest).map { RideUnderstanding.read(it, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day) }
     return b.dropoff != null && b.pickup == null && a.intent in RIDE_INTENTS && b.intent in RIDE_INTENTS && a.bikes == b.bikes &&
         RideUnderstanding.bikes(whole) == RideUnderstanding.bikes(rest) && a.scheduledAt == b.scheduledAt &&
         a.whenUnclear == b.whenUnclear && a.changeForCents == b.changeForCents && a.roundTrip == b.roundTrip

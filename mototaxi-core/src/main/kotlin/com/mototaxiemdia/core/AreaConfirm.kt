@@ -170,7 +170,7 @@ internal fun handleConfirmArea(state: TalkState, text: String, ctx: TalkContext)
     if (saysYes(text, open.name)) return resume(state.copy(draft = state.draft.withConfirmedArea(open.name).withoutMarks(INSTEAD_OF)), ctx)
     handleMidFlowSmallTalk(state, text, ctx, yesCounts = true)?.let { return it }
     clearChange(state, text, ctx)?.let { return it }
-    handleOtherWish(state, text, RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId), ctx)?.let { return it }
+    handleOtherWish(state, text, RideUnderstanding.read(text, activePlaces(ctx.places), ctx.now, ctx.settings.zoneId, ctx.day), ctx)?.let { return it }
 
     val words = splitWords(text)
     val saidNo = parseMenuNumber(text) == 2 || words.firstOrNull() in NO || words.any { it in WRONG }
