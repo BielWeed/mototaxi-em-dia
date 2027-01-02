@@ -182,6 +182,7 @@ internal fun reviewPrompt(
         if (isParcel && draft.parcelReceiver.isNotBlank()) add("👤 Quem recebe: ${draft.parcelReceiver}")
         if (draft.roundTrip) add("⏳ Espera e volta")
         add(reviewPriceLine(draft, shownPriceCents))
+        if (hasOpenCompany(draft)) add(ASK_HOW_MANY)
         draft.changeForCents?.let { add("💵 Troco para: ${formatChangeMoney(it)}") }
         if (!isParcel && shownPriceCents != null) {
             val pay = paymentPhrase(ctx.settings)

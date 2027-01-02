@@ -1,6 +1,7 @@
 package com.barberflow.app.mototaxi.ui
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -130,6 +131,25 @@ internal fun parseHorarioNoDia(raw: String, amanha: Boolean, agora: Long, zoneId
     val targetDate = if (amanha) baseDate.plusDays(1) else baseDate
     return ZonedDateTime.of(targetDate, LocalTime.of(h, m), zone).toInstant().toEpochMilli()
 }
+
+private val DAY_REGEX = Regex("^(\\d{1,2})[/. -](\\d{1,2})$|^(\\d{2})(\\d{2})$")
+private const val FURTHEST_DAYS = 180L
+private val WEEKDAYS = listOf("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+
+/** "05/01", "5/1" ou "0501" com a hora ao lado. Dia que já passou só vale como o do ano que vem se estiver perto: fora disso é engano. */
+internal fun parseDiaEHora(dia: String, horario: String, agora: Long, zoneId: String): Long? {
+    val parts = DAY_REGEX.matchEntire(dia.trim())?.groupValues?.drop(1)?.filter { it.isNotEmpty() }?.map { it.toInt() } ?: return null
+    val zone = safeZone(zoneId)
+    val today = Instant.ofEpochMilli(agora).atZone(zone).toLocalDate()
+    val date = listOf(today.year, today.year + 1).mapNotNull { runCatching { LocalDate.of(it, parts[1], parts[0]) }.getOrNull() }
+        .firstOrNull { !it.isBefore(today) && !it.isAfter(today.plusDays(FURTHEST_DAYS)) } ?: return null
+    val sameDay = parseHorarioNoDia(horario, amanha = false, agora = agora, zoneId = zoneId) ?: return null
+    return ZonedDateTime.of(date, Instant.ofEpochMilli(sameDay).atZone(zone).toLocalTime(), zone).toInstant().toEpochMilli()
+}
+
+/** "sábado, 09/01 às 20:00": o dia da semana deixa a atendente ver na hora que errou a data. */
+internal fun diaDaSemanaEHora(ms: Long, zoneId: String): String =
+    "${WEEKDAYS[Instant.ofEpochMilli(ms).atZone(safeZone(zoneId)).dayOfWeek.value - 1]}, ${dataEHora(ms, zoneId)}"
 
 internal fun horaSugeridaPadrao(agora: Long, zoneId: String): String {
     val next = Instant.ofEpochMilli(agora).atZone(safeZone(zoneId)).plusHours(1)

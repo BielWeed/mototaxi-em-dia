@@ -53,6 +53,7 @@ import com.mototaxiemdia.core.QueueRules
 import com.mototaxiemdia.core.Ride
 import com.mototaxiemdia.core.RideKind
 import com.mototaxiemdia.core.RideStatus
+import com.mototaxiemdia.core.needsWhen
 import kotlinx.coroutines.launch
 
 data class RoboFaixa(
@@ -716,7 +717,7 @@ private fun CartaoCorridaGrande(
             when {
                 ride.status == RideStatus.QUOTE -> {
                     Text(
-                        text = "Combine o valor com $passageiro",
+                        text = if (ride.needsWhen) "Combine o dia e o valor com $passageiro" else "Combine o valor com $passageiro",
                         color = MotoCores.Texto,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,

@@ -17,15 +17,21 @@ private val SOMEONE_COMES = Regex(
         "|\\b(?:somos|tamo|tamos|estamos|vamos|vamo) (?:em )?(?:as |os )?$HOW_MANY_PEOPLE\\b|\\bno(?:s|is) $HOW_MANY_PEOPLE\\b" +
         "|\\beu (?:(?:e|mais) )?$MY (?:$KIN_OR_FRIEND\\b)|\\beu (?:e|mais) $MY\\b|\\beu mais $HOW_MANY_PEOPLE\\b|\\bnao (?:vou |to |estou )?sozinh[ao]\\b|\\b$MY $KIN_OR_FRIEND (?:e|mais) eu\\b|\\bvai (?:ir )?eu (?:e|mais|minha|meu)\\b|\\beu e (?:mais|o|a|os|as)\\b" +
         "|\\b(?:mais|juntou|extra) (?:uma?|1|2|3|dois|duas|tres|gente|alguem) ?(?:pessoa|pesoa|pessoas|passageiro|passagero|passageiros|gente|adultos?|criancas?)?\\b|\\bmais (?:gente|alguem)\\b" +
-        "|\\b(?:levando|levar) $MY (?:[a-z]+ )?$KIN_OR_FRIEND\\b|\\b(?:vou|ir|indo|subindo|descendo)\\b.* com $MY $KIN_OR_FRIEND\\b",
+        "|\\b(?:levando|levar) $MY (?:[a-z]+ )?$KIN_OR_FRIEND\\b|\\b(?:vou|ir|indo|subindo|descendo)\\b.* com $MY $KIN_OR_FRIEND\\b" +
+        "|\\b$MY $KIN_OR_FRIEND (?:(?:tambem|tbm|tb|tmb) (?:vai|vem)|(?:vai|vem) (?:tambem|tbm|tb|tmb))\\b|\\b(?:pra|para) mim e (?:(?:pra|pro|para) )?(?:o |a )?(?:$MY )?$KIN_OR_FRIEND\\b" +
+        "|\\b$HOW_MANY_PEOPLE pess?oas?\\b",
 )
 /** A pessoa de quem se fala paga, espera ou ficou: não vai na garupa. */
 private val NOT_ON_BOARD = Regex(
     "\\b(?:pagar|paga|pagou|dinheiro|encontrar|me (?:esperando|aguardando|esperar|espera)|receber|buscar|combinei|furou|desistiu|ficou|falou|falar|colo|(?<!nao e )(?<!nao eh )(?<!nao sou )(?<!nao vou )so eu|vou so(?! eu)|nao vai|onibus)\\b|(?<!nao )(?<!nao vou )(?<!nao to )(?<!nao estou )\\bsozinh[ao]\\b",
 )
+/** "Quero uma moto só, minha mãe vai comigo": o número já foi dito na própria frase. */
+private val ONE_BIKE_INSIDE = Regex("\\b(?:(?:so|apenas|somente) (?:1|uma) moto|(?:1|uma) moto (?:so|apenas|basta))\\b")
 private val ONE_BIKE = Regex("(?:e |eh )?(?:(?:so|apenas|somente) (?:1|uma)(?: moto)?(?: mesmo| msm)?|(?:1|uma) (?:moto )?(?:so|mesmo|msm|basta))")
 
-private fun saysOneBike(text: String): Boolean = ONE_BIKE.matches(splitWords(text).joinToString(" "))
+internal const val ASK_HOW_MANY = "🏍️ Vai mais alguém? Escreva *2 motos* ou *uma moto só*."
+
+internal fun saysOneBike(text: String): Boolean = splitWords(text).joinToString(" ").let { ONE_BIKE.matches(it) || ONE_BIKE_INSIDE.containsMatchIn(it) }
 
 internal fun mentionsCompany(text: String): Boolean {
     val said = splitWords(text).joinToString(" ")
@@ -36,7 +42,8 @@ private val PLACE_STEPS = setOf(
     TalkStep.ASK_PICKUP, TalkStep.ASK_PICKUP_AREA, TalkStep.ASK_DROPOFF, TalkStep.ASK_DROPOFF_AREA, TalkStep.REVIEW, TalkStep.EDIT_MENU, TalkStep.ROUND_TRIP, TalkStep.CONFIRM_AREA,
 )
 
-private fun concerns(state: TalkState): Boolean = state.step in PLACE_STEPS && !isPriceOnly(state.draft) && state.draft.kind == RideKind.PASSENGER
+/** A mensagem que abre o pedido chega com o estado vazio (ver conferredDraft). */
+private fun concerns(state: TalkState): Boolean = (state.step in PLACE_STEPS || state.step == TalkStep.START || state.step == TalkStep.ASK_WHEN) && !isPriceOnly(state.draft) && state.draft.kind == RideKind.PASSENGER
 
 /** O aviso de que vai mais alguém nunca some: vai inteiro na observação. */
 internal fun notesCompany(before: TalkState, text: String): Boolean = concerns(before) && mentionsCompany(text)

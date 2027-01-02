@@ -374,9 +374,20 @@ private fun asTyped(said: String, typed: String): String =
 /** Passa por aqui toda resposta do robô: guarda o que a pessoa disse do lugar e tira o valor do resumo que não confere. */
 internal fun conferred(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn =
     // Por último: a dúvida de quantas motos são só tira o valor do resumo pronto, e não muda pergunta nenhuma.
-    askToConfirmArea(before, conferredDraft(before, input, typed, answered, ctx), ctx).let {
-        if (it.state.step == TalkStep.REVIEW && it.state.shownPriceCents != null && hasOpenCompany(it.state.draft)) withoutPrice(it, ctx) else it
+    notedCompany(before, input, askToConfirmArea(before, conferredDraft(before, input, typed, answered, ctx), ctx).let {
+        if (it.state.step == TalkStep.REVIEW && hasOpenCompany(it.state.draft)) withoutPrice(it, ctx) else it
+    })
+
+/** "Minha mãe vai comigo" e "uma moto só", com o resumo na tela, foram entendidos: o robô diz que anotou, e a tela é a mesma. */
+private fun notedCompany(before: TalkState, input: TalkInput, turn: TalkTurn): TalkTurn {
+    if (turn.understood || turn.state.step != TalkStep.REVIEW || input.kind != InputKind.TEXT) return turn
+    val noted = when {
+        hasOpenCompany(before.draft) && !hasOpenCompany(turn.state.draft) -> "📝 *Anotei: uma moto só.*"
+        notesCompany(before, input.text) && hasOpenCompany(turn.state.draft) -> "📝 *Anotei: vai mais alguém.*"
+        else -> return turn
     }
+    return turn.copy(state = turn.state.copy(misses = 0), reply = turn.reply?.replaceFirst(NOT_UNDERSTOOD, noted), understood = true)
+}
 
 private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn {
     if (answered.state.step !in DRAFT_STEPS || isPriceOnly(answered.state.draft)) return answered
@@ -386,7 +397,7 @@ private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, a
     // A frase que a trava segurou vai sempre junto: é ela que explica à atendente o que a pessoa quis dizer.
     val said = if (turn !== answered) collapseSpaces(input.text) else if (input.kind == InputKind.TEXT) heard(previous, input.text, turn, ctx) else ""
     // "Minha sogra vem junto" que ninguém guardaria: vai na observação, e não conta como dúvida de endereço.
-    val company = said.isEmpty() && input.kind == InputKind.TEXT && notesCompany(previous, input.text)
+    val company = said.isEmpty() && input.kind == InputKind.TEXT && answered.state.draft.kind == RideKind.PASSENGER && notesCompany(previous, input.text)
     val remembered = remember(previous, turn, asTyped(if (company) collapseSpaces(input.text) else said, typed)).let { if (input.kind == InputKind.TEXT) withCompany(previous, input.text, it) else it }
     val sameAddresses = previous.draft.pickup == remembered.pickup && previous.draft.dropoff == remembered.dropoff
     val smallRemark = said.isNotEmpty() && previous.step == TalkStep.REVIEW && sameAddresses && turn === answered && isSmallRemark(said, ctx)

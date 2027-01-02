@@ -96,6 +96,16 @@ class HorasTest {
     }
 
     @Test
+    fun `parseDiaEHora aceita as formas do teclado, vira o ano e recusa dia que ja passou`() {
+        val agora = ms("2026-12-30T14:00:00")
+        listOf("05/01", "5/1", "0501", "5-1", " 05.01 ").forEach { assertEquals(it, ms("2027-01-05T17:30:00"), parseDiaEHora(it, "1730", agora, zoneId)) }
+        assertEquals(ms("2026-12-30T17:30:00"), parseDiaEHora("30/12", "17:30", agora, zoneId))
+        listOf("29/12", "31/02", "5", "", "amanhã", "51").forEach { assertNull(it, parseDiaEHora(it, "17:30", agora, zoneId)) }
+        assertNull(parseDiaEHora("05/01", "", agora, zoneId))
+        assertEquals("sábado, 02/01 às 20:00", diaDaSemanaEHora(ms("2027-01-02T20:00:00"), zoneId))
+    }
+
+    @Test
     fun `horaMarcadaTexto distingue hoje amanha e outro dia`() {
         val agora = ms("2026-12-30T14:00:00")
         assertEquals("Hoje às 17:30", horaMarcadaTexto(ms("2026-12-30T17:30:00"), agora, zoneId))

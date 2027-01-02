@@ -173,6 +173,11 @@ internal fun handleRoundTrip(state: TalkState, text: String, ctx: TalkContext): 
                 )
             }
 
+            RoundTripAction.SCHEDULE -> TalkTurn(
+                state = state.copy(step = TalkStep.ASK_WHEN, draft = state.draft.copy(roundTrip = true), misses = 0),
+                reply = askWhenPrompt(),
+            )
+
             RoundTripAction.CANCEL -> abandonDraft(ctx)
         }
     }

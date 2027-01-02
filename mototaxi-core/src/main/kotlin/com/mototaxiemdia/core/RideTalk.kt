@@ -1,6 +1,7 @@
 package com.mototaxiemdia.core
 
 private const val MAX_MISSES = 3
+internal const val NOT_UNDERSTOOD = "🤔 *Não entendi.*"
 private val CONFIRM_STEPS = setOf(TalkStep.REVIEW, TalkStep.CONFIRM_AREA, TalkStep.CANCEL_CONFIRM, TalkStep.ERASE_CONFIRM)
 
 /**
@@ -531,7 +532,7 @@ internal fun notUnderstood(state: TalkState, ctx: TalkContext, customReply: Stri
         val reply = "🤔 *Não entendi. Do que você precisa?*\n${mainMenuPrompt(ctx, withGreeting = false, withHint = false)}"
         return TalkTurn(state = next, reply = reply, understood = false)
     }
-    val (prompt, effects) = screenPromptFor(next, ctx, prefix = "🤔 *Não entendi.*")
+    val (prompt, effects) = screenPromptFor(next, ctx, prefix = NOT_UNDERSTOOD)
     return TalkTurn(state = next, reply = prompt, effects = effects, understood = false)
 }
 

@@ -353,7 +353,8 @@ class TalkScenesTest {
             💵 Você paga ao motoqueiro, em dinheiro ou Pix.
             1. ✅ Confirmar
             2. ✏️ Mudar alguma coisa
-            3. ❌ Desistir
+            3. 📅 Trocar o dia e a hora
+            4. ❌ Desistir
             """.trimIndent(),
             t3.reply,
         )
@@ -452,7 +453,8 @@ class TalkScenesTest {
             💰 Valor: a atendente vai combinar com você
             1. 📩 Mandar para a atendente
             2. ✏️ Mudar alguma coisa
-            3. ❌ Desistir
+            3. 📅 Marcar para outra hora
+            4. ❌ Desistir
             """.trimIndent(),
             t3.reply,
         )
@@ -526,7 +528,8 @@ class TalkScenesTest {
             ⏳ *Com espera e volta, a atendente combina o valor.*
             1. 📩 Mandar para a atendente
             2. 🏍️ Só a ida ao banco
-            3. ❌ Desistir
+            3. 📅 Marcar para outra hora
+            4. ❌ Desistir
             """.trimIndent(),
             t4.reply,
         )

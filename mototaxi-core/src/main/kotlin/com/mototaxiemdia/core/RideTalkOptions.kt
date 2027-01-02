@@ -28,7 +28,7 @@ internal enum class MenuAction { RIDE, PARCEL, PRICE, ATTENDANT }
 internal enum class ClosedAction { SCHEDULE, PRICE, ATTENDANT }
 internal enum class ReviewAction { CONFIRM, EDIT, SCHEDULE, CANCEL }
 internal enum class EditAction { PARCEL_WHAT, PICKUP, DROPOFF, PARCEL_RECEIVER, PARCEL_PAYER, WHEN, BACK }
-internal enum class RoundTripAction { SEND_ATTENDANT, ONE_WAY, CANCEL }
+internal enum class RoundTripAction { SEND_ATTENDANT, ONE_WAY, SCHEDULE, CANCEL }
 internal enum class ParcelPayerAction { SENDER, RECEIVER }
 internal enum class PriceShownAction { ORDER, ATTENDANT }
 internal enum class RideOpenAction { ATTENDANT, CANCEL }
@@ -103,9 +103,11 @@ internal fun reviewOptions(draft: RideDraft, shownPriceCents: Long?): List<TalkO
         add(TalkOption(ReviewAction.CONFIRM, "✅", "Confirmar", listOf("confirmar", "confirmo", "confirmar corrida", "confirmar entrega")))
     }
     add(TalkOption(ReviewAction.EDIT, "✏️", "Mudar alguma coisa", listOf("mudar", "alterar", "corrigir", "editar", "trocar")))
-    if (shownPriceCents != null && draft.scheduledAt == null) {
-        add(TalkOption(ReviewAction.SCHEDULE, "📅", "Marcar para outra hora", listOf("marcar", "agendar", "outra hora", "marcar hora")))
-    }
+    // O 3 é sempre o dia e a hora, e o 4 é sempre desistir: quem responde sem reler a lista não perde o pedido.
+    // Só no resumo com valor e sem data a palavra no meio da frase escolhe; nos outros, a frase é lida inteira ("quero marcar pra amanhã às 8h").
+    val scheduleLabel = if (draft.scheduledAt != null) "Trocar o dia e a hora" else "Marcar para outra hora"
+    val scheduleWords = listOf("marcar", "agendar", "outra hora", "marcar hora", "trocar a hora", "trocar o dia")
+    add(TalkOption(ReviewAction.SCHEDULE, "📅", scheduleLabel, scheduleWords, wholeOnly = shownPriceCents == null || draft.scheduledAt != null))
     add(TalkOption(ReviewAction.CANCEL, "❌", "Desistir", ABANDON_WORDS, wholeOnly = true))
 }
 
@@ -138,6 +140,7 @@ internal fun roundTripOptions(dropoff: String): List<TalkOption<RoundTripAction>
         onlyOneWayLabel(dropoff),
         listOf("so a ida", "so ida", "apenas ida", "somente ida", "ida"),
     ),
+    TalkOption(RoundTripAction.SCHEDULE, "📅", "Marcar para outra hora", listOf("marcar", "agendar", "outra hora", "marcar hora"), wholeOnly = true),
     TalkOption(
         RoundTripAction.CANCEL,
         "❌",

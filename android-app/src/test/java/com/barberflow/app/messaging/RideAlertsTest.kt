@@ -245,6 +245,9 @@ class RideAlertsTest : OwnerNoticeHarness() {
         assertEquals("Combine o valor com Marina", quote.title)
         assertEquals("Rua Goiás, 120, Centro para Rodoviária. Valor a combinar", quote.text)
 
+        val noDay = baseRide.copy(status = RideStatus.QUOTE, priceCents = null, note = "FALTA COMBINAR O DIA E A HORA: \"amanhã\"")
+        assertEquals("Combine o dia e o valor com Marina", RideAlerts.notice(RideNoticeKind.NEW, listOf(noDay)).title)
+
         val parcel = RideAlerts.notice(RideNoticeKind.NEW, listOf(baseRide.copy(kind = RideKind.PARCEL, priceCents = 5L)))
         assertEquals("Nova encomenda de Marina", parcel.title)
         assertEquals("Rua Goiás, 120, Centro para Rodoviária. R$ 0,05", parcel.text)

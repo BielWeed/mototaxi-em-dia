@@ -71,4 +71,53 @@ class CompanyTest {
     fun `quem so paga ou espera nao conta como passageiro`() = listOf("minha mãe vai pagar", "vou sozinha", "meu pai não vai mais").forEach {
         assertFalse(it, mentionsCompany(it))
     }
+
+    private val askHowMany = "🏍️ Vai mais alguém? Escreva *2 motos* ou *uma moto só*."
+
+    @Test
+    fun `dita na primeira mensagem tambem tira o valor e pergunta quantas motos no resumo`() = listOf(
+        "quero uma moto, minha mãe vai comigo", "minha vó vai comigo, quero moto", "quero moto, minha mãe vai também", "quero uma corrida mas minha filha vai junto",
+    ).forEach {
+        val turn = say(it, "centro", "hospital")
+        assertEquals("$it: ${turn.reply}", Triple(TalkStep.REVIEW, null, 1), Triple(turn.state.step, turn.state.shownPriceCents, turn.state.draft.bikes))
+        assertTrue("$it: ${turn.reply}", askHowMany in turn.reply!!)
+        val made = say(it, "centro", "hospital", "1").effects.filterIsInstance<TalkEffect.CreateRides>().single()
+        assertTrue("$it: ${originalMessageNote(made.draft)}", it in originalMessageNote(made.draft))
+        assertEquals(it, null, made.priceCents)
+    }
+
+    @Test
+    fun `quem ja disse quantas motos ou vai sozinho nao recebe a pergunta`() = listOf(
+        "quero 2 motos, minha mãe vai comigo", "quero uma moto só, minha mãe vai comigo", "quero uma moto", "quero uma moto pra minha mãe",
+    ).forEach {
+        val turn = say(it, "centro", "hospital")
+        assertEquals("$it: ${turn.reply}", 1000L, turn.state.shownPriceCents)
+        assertFalse("$it: ${turn.reply}", askHowMany in turn.reply!!)
+    }
+
+    @Test
+    fun `no resumo o robo diz que anotou, e uma moto so traz o valor de volta`() {
+        val noted = say(*order, "minha mãe vai comigo")
+        assertTrue(noted.reply, noted.reply!!.startsWith("📝 *Anotei: vai mais alguém.*") && askHowMany in noted.reply!!)
+        val one = say(*order, "minha mãe vai comigo", "uma moto só")
+        assertTrue(one.reply, one.reply!!.startsWith("📝 *Anotei: uma moto só.*") && askHowMany !in one.reply!!)
+        assertEquals(1000L, one.state.shownPriceCents)
+        assertEquals(1000L, say("quero uma moto, minha mãe vai comigo", "centro", "hospital", "uma moto só").state.shownPriceCents)
+        val two = say("quero uma moto, minha mãe vai comigo", "centro", "hospital", "2 motos")
+        assertEquals(two.reply, 1000L to 2, two.state.shownPriceCents to two.state.draft.bikes)
+    }
+
+    @Test
+    fun `a marca de um pedido nao passa para o seguinte nem para encomenda`() {
+        assertEquals(1000L, say("quero uma moto, minha mãe vai comigo", "centro", "hospital", "4", "quero uma moto", "centro", "hospital").state.shownPriceCents)
+        val parcel = say("quero mandar uma encomenda, minha mãe vai junto", "bolo", "centro", "hospital", "maria", "1")
+        assertFalse(parcel.reply, askHowMany in parcel.reply!!)
+    }
+
+    @Test
+    fun `sem valor por outro motivo a pergunta das motos tambem aparece`() {
+        val turn = say("quero uma moto, minha mãe vai comigo", "centro", "fazenda do zé")
+        assertEquals(null, turn.state.shownPriceCents)
+        assertTrue(turn.reply, askHowMany in turn.reply!!)
+    }
 }

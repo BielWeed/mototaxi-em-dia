@@ -12,6 +12,7 @@ import androidx.compose.ui.text.AnnotatedString
 import com.barberflow.app.ui.ClientesHarness
 import com.barberflow.app.ui.FreshSandboxRunner
 import com.barberflow.app.ui.rapidTapClock
+import com.mototaxiemdia.core.AgreedWhen
 import com.mototaxiemdia.core.Driver
 import com.mototaxiemdia.core.DriverState
 import com.mototaxiemdia.core.ParcelPayer
@@ -177,6 +178,57 @@ class CorridaTelaTest : ClientesHarness() {
         setText("Valor combinado (R$)", "12,50")
         clicar("Salvar valor")
         assertEquals(Triple("Rua Goiás, 120, Centro", "Rodoviária", 1_250L), salvo)
+    }
+
+    private fun mostrarDiaEmAberto(agora: String, onSalvar: () -> Unit = {}, onCombinar: (Long, AgreedWhen) -> Unit) {
+        val ride = corrida(
+            status = RideStatus.QUOTE, priceCents = null, driverId = null, calledAt = null, note = "FALTA COMBINAR O DIA E A HORA: \"sábado de noite\"",
+        )
+        mostrar {
+            CorridaTela(
+                ride = ride, motoqueiro = null, zoneId = zoneId, onWhats = {}, onLigar = {}, onVoltou = {}, onAvisarDeNovo = {}, onTrocar = {},
+                onSalvar = { _, _, _ -> onSalvar() }, onCancelar = {}, onEscolherMoto = {}, onVoltar = {}, onCombinar = onCombinar, relogio = { ms(agora) },
+            )
+        }
+    }
+
+    @Test
+    fun `com o dia em aberto o valor so salva depois de dizer para quando`() {
+        var salvo: Pair<Long, AgreedWhen>? = null
+        var direto = false
+        mostrarDiaEmAberto("2026-12-30T14:15:00", { direto = true }) { cents, quando -> salvo = cents to quando }
+        mostra("Falta combinar o dia, a hora e o valor", "Para quando é a corrida?", "Observação: FALTA COMBINAR O DIA E A HORA: \"sábado de noite\"")
+        setText("Valor combinado (R$)", "15")
+        clicar("Salvar valor")
+        mostra("Escolha para quando é a corrida")
+        clicar("Hoje")
+        clicar("Salvar valor")
+        mostra("Digite a hora assim: 17:30")
+        setText("Hora", "13:00")
+        clicar("Salvar valor")
+        mostra("Essa hora já passou. Confira o dia e a hora")
+        clicar("Outro dia")
+        clicar("Salvar valor")
+        mostra("Digite o dia e a hora assim: 05/01 e 17:30")
+        assertNull(salvo)
+        setText("Dia", "02/01")
+        setText("Hora", "20:00")
+        mostra("Fica marcada para sábado, 02/01 às 20:00")
+        girar()
+        clicar("Salvar valor")
+        assertEquals(1_500L to AgreedWhen(ms("2027-01-02T20:00:00")), salvo)
+        assertEquals(false, direto)
+    }
+
+    @Test
+    fun `com o dia em aberto e para agora salva sem data`() {
+        var salvo: Pair<Long, AgreedWhen>? = null
+        mostrarDiaEmAberto("2026-12-30T14:15:00") { cents, quando -> salvo = cents to quando }
+        clicar("É para agora")
+        naoMostra("Hora")
+        setText("Valor combinado (R$)", "15")
+        clicar("Salvar valor")
+        assertEquals(1_500L to AgreedWhen(null), salvo)
     }
 
     @Test
