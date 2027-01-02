@@ -27,43 +27,57 @@ class SaidWhenTest {
         assertEquals(first.reply, TalkStep.ASK_PICKUP to "31 23:0", first.state.step to at(first))
         assertTrue(first.reply, "Anotei:" in first.reply!! && "Onde a moto te busca?" in first.reply!!)
         assertEquals("30 16:30", at(say("quero uma moto", "16:30")))
+        assertEquals("30 23:0", at(say("quero uma moto", "23h")))
         val done = say("quero uma moto", "amanhã às 23h", "centro", "hospital", "1").effects.filterIsInstance<TalkEffect.CreateRides>().single()
         assertTrue(done.draft.scheduledAt != null)
         assertEquals("Centro" to "Hospital", done.draft.pickup to done.draft.dropoff)
         listOf(
             arrayOf("quero uma moto", "centro") to TalkStep.ASK_DROPOFF, arrayOf("quero uma moto", "rua e 7") to TalkStep.ASK_PICKUP_AREA,
-            arrayOf("quero uma moto", "centro", "rua f 9") to TalkStep.ASK_DROPOFF_AREA, arrayOf("quero uma moto", "centro", "rua f 9", "batuque") to TalkStep.CONFIRM_AREA,
-            arrayOf("quero mandar uma encomenda", "um documento", "centro", "hospital") to TalkStep.PARCEL_RECEIVER,
+            arrayOf("quero uma moto", "centro", "rua f 9") to TalkStep.ASK_DROPOFF_AREA,
         ).forEach { (before, step) ->
             val turn = say(*before, "amanhã 8 da manhã")
             assertEquals("$step: ${turn.reply}", step to "31 8:0", turn.state.step to at(turn))
             val old = say(*before).state.draft
-            assertEquals("$step", listOf(old.pickup, old.dropoff, old.parcelReceiver), turn.state.draft.run { listOf(pickup, dropoff, parcelReceiver) })
+            assertEquals("$step", old.pickup to old.dropoff, turn.state.draft.pickup to turn.state.draft.dropoff)
         }
     }
 
     @Test
-    fun `data que nao ficou clara vira a pergunta da hora`() {
-        listOf("depois do almoço", "dia 15", "semana que vem", "08/05", "dez pras nove", "de tardinha", "segunda feira", "amanaha", "bem cedinho").forEach {
+    fun `dia sem hora pergunta a hora uma vez e junta as duas respostas`() {
+        listOf("amanhã", "amnh cedo", "sete e dez da noite", "sexta", "dia 5", "hoje à noite", "segunda feira").forEach {
             val turn = say("quero uma moto", it)
             assertEquals("$it: ${turn.reply}", TalkStep.ASK_WHEN, turn.state.step)
             val next = say("quero uma moto", it, "amanhã às 9h", "centro", "hospital")
             assertEquals("$it: ${next.reply}", Triple(TalkStep.REVIEW, "31 9:0", 1000L), Triple(next.state.step, at(next), next.state.shownPriceCents))
         }
-        val area = say("quero uma moto", "centro", "rua f 9", "depois do almoço", "agora")
-        assertEquals(area.reply, TalkStep.ASK_DROPOFF_AREA, area.state.step)
+        // "23h" responde à pergunta sobre amanhã, e não sobre hoje.
+        listOf("23h", "às 23h", "pode ser 23h").forEach { assertEquals(it, TalkStep.ASK_PICKUP to "31 23:0", say("quero uma moto", "amanhã", it).let { t -> t.state.step to at(t) }) }
+        val area = say("quero uma moto", "centro", "rua f 9", "amanhã", "agora")
+        assertEquals(area.reply, TalkStep.ASK_DROPOFF_AREA to null, area.state.step to at(area))
     }
 
     @Test
-    fun `data no meio de outra frase tambem nao vira corrida para agora`() {
-        val asked = say("quero uma moto", "centro", "rua f 9", "batuque", "sim, manda amanhã")
-        assertEquals(asked.reply, TalkStep.ASK_WHEN, asked.state.step)
-        assertTrue(asked.reply, "Para quando é a corrida?" in asked.reply!!)
-        val noted = say("quero uma moto", "centro", "rua f 9", "batuque", "sim, manda amanhã", "amanhã às 9h")
-        assertEquals(noted.reply, TalkStep.REVIEW to "31 9:0", noted.state.step to at(noted))
-        assertTrue("sim, manda amanhã" in originalMessageNote(noted.state.draft))
-        val rightNow = say("quero uma moto", "centro", "rua f 9", "batuque", "sim, manda amanhã", "agora")
-        assertEquals(rightNow.reply, TalkStep.REVIEW to null, rightNow.state.step to at(rightNow))
+    fun `sem hora clara na resposta passa para a atendente e nada sai para agora`() {
+        listOf("não sei", "só um minuto", "ok", "centro", "mais tarde", "8h ou 9h", "amanhã").forEach {
+            val turn = say("quero uma moto", "centro", "amanhã", it)
+            assertEquals("$it: ${turn.reply}", TalkStep.HANDOFF, turn.state.step)
+            assertTrue("$it: ${turn.effects}", turn.effects.any { e -> e is TalkEffect.CallAttendant })
+            assertTrue("$it: ${turn.state.draft.said}", turn.state.draft.said.lines().containsAll(listOf("amanhã", it)))
+        }
+        // "Voltar" não abre caminho para a corrida sair agora.
+        val back = say("quero uma moto", "centro", "rua f 9", "amanhã", "voltar", "1")
+        assertTrue(back.reply, back.effects.none { it is TalkEffect.CreateRides })
+    }
+
+    @Test
+    fun `almoco feira e minuto nao sao data`() {
+        val parcel = say("quero mandar uma encomenda", "almoço", "centro", "hospital", "maria", "1", "1").effects.filterIsInstance<TalkEffect.CreateRides>().single()
+        assertEquals("Almoço", parcel.draft.parcelWhat)
+        assertEquals(1000L, parcel.priceCents)
+        listOf("só um minuto", "2 minutos", "hoje", "na hora").forEach {
+            assertEquals(it, 1, say("quero uma moto", "centro", "hospital", it, "1").effects.filterIsInstance<TalkEffect.CreateRides>().size)
+        }
+        listOf("feira", "na feira", "pra feira", "almoço", "minuto", "hoje", "pra hoje").forEach { assertTrue(it, say("quero uma moto", "centro", it).state.step != TalkStep.ASK_WHEN) }
     }
 
     @Test

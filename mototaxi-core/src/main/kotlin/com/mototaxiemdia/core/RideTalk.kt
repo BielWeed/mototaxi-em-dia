@@ -48,7 +48,7 @@ class RideTalk {
         answerOnlyWhen(current, text, ctx)?.let { return it }
         answerCompany(current, text, ctx)?.let { return it }
         val side = sidePrice(current, text, ctx)
-        return side.answer ?: handleStep(current, side.text, ctx)
+        return side.answer ?: handleStep(current, withDaySaid(current, side.text, ctx), ctx)
     }
 
     private fun handleStep(current: TalkState, text: String, ctx: TalkContext): TalkTurn {

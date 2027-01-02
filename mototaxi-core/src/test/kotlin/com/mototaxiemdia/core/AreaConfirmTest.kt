@@ -278,7 +278,7 @@ class AreaConfirmTest {
             assertTrue("$said sumiu: ${turn.reply} / ${originalMessageNote(d)}", kept)
         }
         val order = arrayOf("quero uma moto", "centro", "rua b 7", "batuque")
-        for (said in listOf("99", "sim, mandar moça", "sim 👎", "isso com senhora", "mandar vir", "ah não", "não, querida", "não amigo", "não obrigada", "sim, não", "fechou não", "👎", "1 🚫", "5")) say(*order, said).let {
+        for (said in listOf("99", "18:30", "sim, mandar moça", "sim 👎", "isso com senhora", "mandar vir", "ah não", "não, querida", "não amigo", "não obrigada", "sim, não", "fechou não", "👎", "1 🚫", "5")) say(*order, said).let {
             assertNull(said, turnPrice(it))
             assertTrue("$said: ${originalMessageNote(it.state.draft)}", said in originalMessageNote(it.state.draft))
         }

@@ -82,14 +82,14 @@ class SidePriceTest {
 
     @Test
     fun `sem saber de qual viagem a pessoa fala nada troca e o valor fica com a atendente`() {
-        listOf("tô na boa vista, quanto fica pro hospital?", "vou pra boa vista, quanto fica?", "é pra boa vista, quanto fica?", "boa vista mesmo, quanto fica?", "indo pra boa vista, quanto fica?", "quanto fica pra boa vista com 2 malas?").forEach {
+        listOf("tô na boa vista, quanto fica pro hospital?", "vou pra boa vista, quanto fica?", "é pra boa vista, quanto fica?", "boa vista mesmo, quanto fica?", "indo pra boa vista, quanto fica?", "quanto fica pra boa vista com 2 malas?", "quanto fica pra boa vista amanhã?").forEach {
             val turn = say(*order, it)
             assertEquals("$it: ${turn.reply}", same, places(turn))
             assertEquals("$it: ${turn.reply}", null, turn.state.shownPriceCents)
             val made = say(*order, it, "1").effects.filterIsInstance<TalkEffect.CreateRides>().single()
             assertTrue("$it: ${originalMessageNote(made.draft)}", "boa vista" in originalMessageNote(made.draft))
         }
-        listOf("quanto fica pro hospital? me busca na porta", "se for no hospital quanto muda com 2 malas?").forEach {
+        listOf("quanto fica pro hospital amanhã cedo?", "quanto fica pro hospital? me busca na porta", "se for no hospital quanto muda com 2 malas?").forEach {
             val made = say("quero uma moto", "rua e 7, centro", it, "hospital", "1").effects.filterIsInstance<TalkEffect.CreateRides>().single()
             assertTrue("$it: ${originalMessageNote(made.draft)}", it in originalMessageNote(made.draft))
         }

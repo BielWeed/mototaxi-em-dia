@@ -375,7 +375,7 @@ private fun asTyped(said: String, typed: String): String =
 
 /** Passa por aqui toda resposta do robô: guarda o que a pessoa disse do lugar e tira o valor do resumo que não confere. */
 internal fun conferred(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn =
-    askOpenWhen(before, input, askToConfirmArea(before, conferredDraft(before, input, typed, answered, ctx), ctx), ctx)
+    closeOpenWhen(before, input, askToConfirmArea(before, conferredDraft(before, input, typed, answered, ctx), ctx), ctx)
 
 private fun conferredDraft(before: TalkState, input: TalkInput, typed: String, answered: TalkTurn, ctx: TalkContext): TalkTurn {
     if (answered.state.step !in DRAFT_STEPS || isPriceOnly(answered.state.draft)) return answered
