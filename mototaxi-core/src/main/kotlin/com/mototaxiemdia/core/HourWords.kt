@@ -83,10 +83,10 @@ private val SHOP_AND_HOUR = Regex("\\b(?:$SHOP)\\s+((?:$SPELLED)(?:\\s+e\\s+(?:m
 
 /** "Av brasil 20, 18 e 30", "sou a Dalva, 17 e 15": ninguém disse que é hora, mas parece. */
 private val LOOSE_CLOCK = Regex("\\b([01]?\\d|2[0-3])\\s+e\\s+[0-5][05]\\b(?!\\s+de\\s)")
-private val NOT_CLOCK_BEFORE = Regex("\\b(?:entre|casas|numeros|lotes|quadras|ruas|salas?|andar|andares|box|boxes|galpao|sl|apartamentos?|aptos?|blocos?|lojas?|de|r\\$)\\s+$")
+private val NOT_CLOCK_BEFORE = Regex("\\b(?:entre|casas|numeros|lotes|quadras|ruas|salas?|andar|andares|box|boxes|galpao|sl|apartamentos?|aptos?|blocos?|lojas?|portao|portoes|portaria|torres?|guarita|esquina\\s+(?:da|das|do|com)|de|r\\$)\\s+$")
 
 /** "Paguei 7 e 50", "deu 12 e 50": é dinheiro. */
-private val MONEY_BEFORE = Regex("\\b(?:pag\\w+|deu|dava|cust\\w+|cobr\\w+|valor|preco|fica|ficou|ficava|troco|nota|uns|sai|saiu|foi)(?:\\s+(?:so|uns|a|foi|era|e|pra|para|de|em|r\\$|me|ja|tipo|quase|por|ontem)){0,3}\\s+$")
+private val MONEY_BEFORE = Regex("\\b(?:pag\\w+|deu|dava|cust\\w+|cobr\\w+|valor|preco|fica|ficou|ficava|troco|nota|uns|sai|saiu|foi|tenho)(?:\\s+(?:so|uns|com|a|foi|era|e|pra|para|de|em|r\\$|me|ja|tipo|quase|por|ontem)){0,3}\\s+$")
 private val MONEY_NEXT = Regex("^\\s*(?:no|em|de|na)\\s+(?:pix|dinheiro|troco|corrida)\\b")
 
 /** "Rua das flores 10 e 20": colado no nome da rua são dois números de casa, a não ser que termine como hora. */

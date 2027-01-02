@@ -316,11 +316,16 @@ private val ASKS_ANOTHER = Regex(
 /** "E cancela essa", "no lugar dessa", "fala com a atendente": a frase também pede outra coisa, e quem decide é a leitura de sempre. */
 private val ABOUT_THIS_RIDE = Regex("\\b(?:cancel\\w*|desist\\w*|esquec\\w*|apag\\w*|troc\\w*|mud\\w*|em vez|ao inves|no lugar|nao|atendente|alguem|humano)\\b")
 
+/** "Mais uma moto às 8h, são 2 motos": é a quantidade desta corrida, e não uma segunda. */
+private val COUNTS_THIS_RIDE = Regex("\\b(?:sao|somos|serao|seriam|(?:vao|vai) ser|fica|ficam|total|ao todo)\\s+(?:de\\s+)?(?:\\d|dois|duas|tres|quatro|cinco)\\b")
+
 /** Com um pedido aberto, a segunda corrida não mexe na primeira: o robô diz como pedir a outra e como trocar a hora desta. */
 internal fun anotherRide(state: TalkState, text: String, ctx: TalkContext): TalkTurn? {
     if (ctx.timedOut || state.step !in DRAFT_STEPS || (state.step != TalkStep.REVIEW && state.draft.scheduledAt == null)) return null
     val plain = splitWords(text).joinToString(" ")
-    if (!ASKS_ANOTHER.matches(plain) || ABOUT_THIS_RIDE.containsMatchIn(plain) || claimsIn(text, ctx)?.without(Said.NOW, Said.WEAK).isNullOrEmpty()) return null
+    if (!ASKS_ANOTHER.matches(plain) || ABOUT_THIS_RIDE.containsMatchIn(plain) || COUNTS_THIS_RIDE.containsMatchIn(plain) || claimsIn(text, ctx)?.without(Said.NOW, Said.WEAK).isNullOrEmpty()) return null
+    // "Mais uma moto às 8h", na mesma hora já marcada: pode ser mais uma nesta corrida.
+    if (state.draft.scheduledAt != null && WhenReader.read(text, ctx.now, ctx.settings.zoneId, ctx.day)?.at == state.draft.scheduledAt) return null
     // O "ok" logo depois responde a este aviso, e não ao resumo: conta como em "não entendi". O número confirma.
     val same = state.copy(misses = maxOf(state.misses, 1))
     val (reply, effects) = screenPromptFor(

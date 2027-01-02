@@ -50,7 +50,7 @@ class HourOrPlaceTest {
     @Test
     fun `dois numeros que nao sao hora continuam sem duvida`() = listOf(
         "rua b casa 15 e 30, santa rita", "hospital, troco pra 50", "hospital, somos 2", "rua 18 de maio 30, santa rita", "rua vinte e oito de setembro 40, santa rita",
-        "rua das flores 10 e 20, santa rita", "rua b 20, sala 10 e 20, santa rita",
+        "rua das flores 10 e 20, santa rita", "rua b 20, sala 10 e 20, santa rita", "rua b 20, portão 10 e 20, santa rita", "rua b 20, torre 1 e 10, santa rita", "esquina da 5 e 10, santa rita",
     ).forEach {
         val turn = goingTo(it)
         assertEquals("$it: ${turn.reply}", null to null, turn.at() to turn.open())
@@ -108,7 +108,7 @@ class HourOrPlaceTest {
     }
 
     @Test
-    fun `dinheiro com e nao abre duvida de hora`() = listOf("ontem paguei 7 e 50", "deu 12 e 50?", "da outra vez foi 12 e 50").forEach {
+    fun `dinheiro com e nao abre duvida de hora`() = listOf("ontem paguei 7 e 50", "vou pagar com 20 e 10", "deu 12 e 50?", "da outra vez foi 12 e 50").forEach {
         val turn = say(*dated, it)
         assertEquals("$it: ${turn.reply}", "31 8:00" to null, turn.at() to turn.open())
     }
@@ -117,6 +117,16 @@ class HourOrPlaceTest {
     fun `outra que fala desta mesma corrida nao para no aviso`() = listOf(
         "outra farmácia, rua b 20, às 9h", "quero outra às 18h e cancela essa", "outra pergunta, às 18h tem moto?", "outra mala vai às 18h", "outra semana às 9h", "quero outra sexta às 9h", "quero outra às 18h, fala com a atendente",
     ).forEach { assertTrue(it, "Uma corrida de cada vez" !in say(*dated, it).reply.orEmpty()) }
+
+    @Test
+    fun `mais uma moto nesta corrida nao vira outra corrida`() {
+        listOf(dated, arrayOf("quero uma moto", "centro", "hospital")).forEach { order ->
+            val made = say(*order, "quero mais uma moto pra amanhã às 8h, são 2 motos", "1").effects.filterIsInstance<TalkEffect.CreateRides>().single()
+            assertEquals(2, made.draft.bikes)
+        }
+        assertNull(say(*dated, "mais uma moto às 8h").state.shownPriceCents)
+        assertTrue("Uma corrida de cada vez" in say(*dated, "quero outra corrida pra 2 pessoas às 18h").reply.orEmpty())
+    }
 
     @Test
     fun `outra sexta pode ser o dia desta corrida e fica na duvida`() {
