@@ -1,0 +1,95 @@
+quero mandar uma encomenda|marmita|centro|hospital|maria|1|1
+quero mandar uma encomenda|uma marmita|centro|hospital|maria|1|1
+quero mandar uma encomenda|almoço|centro|hospital|maria|1|1
+quero mandar uma encomenda|o almoço|centro|hospital|maria|1|1
+quero mandar uma encomenda|um almoço|centro|hospital|maria|1|1
+quero mandar uma encomenda|meu almoço|centro|hospital|maria|1|1
+quero mandar uma encomenda|almoço do meu marido|centro|hospital|maria|1|1
+quero mandar uma encomenda|almoço pra 2|centro|hospital|maria|1|1
+quero mandar uma encomenda|2 almoços|centro|hospital|maria|1|1
+quero mandar uma encomenda|janta|centro|hospital|maria|1|1
+quero mandar uma encomenda|a janta|centro|hospital|maria|1|1
+quero mandar uma encomenda|uma janta|centro|hospital|maria|1|1
+quero mandar uma encomenda|jantar|centro|hospital|maria|1|1
+quero mandar uma encomenda|café|centro|hospital|maria|1|1
+quero mandar uma encomenda|café da manhã|centro|hospital|maria|1|1
+quero mandar uma encomenda|lanche|centro|hospital|maria|1|1
+quero mandar uma encomenda|um lanche|centro|hospital|maria|1|1
+quero mandar uma encomenda|bolo|centro|hospital|maria|1|1
+quero mandar uma encomenda|pizza|centro|hospital|maria|1|1
+quero mandar uma encomenda|açaí|centro|hospital|maria|1|1
+quero mandar uma encomenda|salgado|centro|hospital|maria|1|1
+quero mandar uma encomenda|comida|centro|hospital|maria|1|1
+quero mandar uma encomenda|feira|centro|hospital|maria|1|1
+quero mandar uma encomenda|a feira|centro|hospital|maria|1|1
+quero mandar uma encomenda|compra da feira|centro|hospital|maria|1|1
+quero mandar uma encomenda|verdura da feira|centro|hospital|maria|1|1
+quero mandar uma encomenda|remédio|centro|hospital|maria|1|1
+quero mandar uma encomenda|documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|um documento|centro|hospital|maria|1|1
+quero mandar uma encomenda|chave|centro|hospital|maria|1|1
+quero mandar uma encomenda|a chave|centro|hospital|maria|1|1
+quero mandar uma encomenda|celular|centro|hospital|maria|1|1
+quero mandar uma encomenda|carregador|centro|hospital|maria|1|1
+quero mandar uma encomenda|roupa|centro|hospital|maria|1|1
+quero mandar uma encomenda|uma sacola|centro|hospital|maria|1|1
+quero mandar uma encomenda|caixa|centro|hospital|maria|1|1
+quero mandar uma encomenda|uma caixa|centro|hospital|maria|1|1
+quero mandar uma encomenda|presente|centro|hospital|maria|1|1
+quero mandar uma encomenda|flor|centro|hospital|maria|1|1
+quero mandar uma encomenda|encomenda|centro|hospital|maria|1|1
+quero mandar uma encomenda|envelope|centro|hospital|maria|1|1
+quero mandar uma encomenda|dinheiro|centro|hospital|maria|1|1
+quero mandar uma encomenda|ração|centro|hospital|maria|1|1
+quero mandar uma encomenda|peça de moto|centro|hospital|maria|1|1
+quero mandar uma encomenda|uma peça|centro|hospital|maria|1|1
+quero mandar uma encomenda|ferramenta|centro|hospital|maria|1|1
+quero mandar uma encomenda|notebook|centro|hospital|maria|1|1
+quero mandar uma encomenda|óculos|centro|hospital|maria|1|1
+quero mandar uma encomenda|cartão|centro|hospital|maria|1|1
+quero mandar uma encomenda|boleto|centro|hospital|maria|1|1
+quero mandar uma encomenda|exame|centro|hospital|maria|1|1
+quero mandar uma encomenda|livro|centro|hospital|maria|1|1
+quero mandar uma encomenda|caderno|centro|hospital|maria|1|1
+quero mandar uma encomenda|mochila|centro|hospital|maria|1|1
+quero mandar uma encomenda|tênis|centro|hospital|maria|1|1
+quero mandar uma encomenda|sapato|centro|hospital|maria|1|1
+quero mandar uma encomenda|bolsa|centro|hospital|maria|1|1
+quero mandar uma encomenda|perfume|centro|hospital|maria|1|1
+quero mandar uma encomenda|maquiagem|centro|hospital|maria|1|1
+quero mandar uma encomenda|leite|centro|hospital|maria|1|1
+quero mandar uma encomenda|pão|centro|hospital|maria|1|1
+quero mandar uma encomenda|carne|centro|hospital|maria|1|1
+quero mandar uma encomenda|frango|centro|hospital|maria|1|1
+quero mandar uma encomenda|bebida|centro|hospital|maria|1|1
+quero mandar uma encomenda|gelo|centro|hospital|maria|1|1
+quero mandar uma encomenda|refrigerante|centro|hospital|maria|1|1
+quero mandar uma encomenda|cerveja|centro|hospital|maria|1|1
+quero mandar uma encomenda|fralda|centro|hospital|maria|1|1
+quero mandar uma encomenda|mamadeira|centro|hospital|maria|1|1
+quero mandar uma encomenda|uniforme|centro|hospital|maria|1|1
+quero mandar uma encomenda|máquina de cartão|centro|hospital|maria|1|1
+quero mandar uma encomenda|controle|centro|hospital|maria|1|1
+quero mandar uma encomenda|cabo|centro|hospital|maria|1|1
+quero mandar uma encomenda|fone|centro|hospital|maria|1|1
+quero mandar uma encomenda|relógio|centro|hospital|maria|1|1
+quero mandar uma encomenda|um relógio de hora|centro|hospital|maria|1|1
+quero mandar uma encomenda|convite|centro|hospital|maria|1|1
+quero mandar uma encomenda|contrato|centro|hospital|maria|1|1
+quero mandar uma encomenda|nota fiscal|centro|hospital|maria|1|1
+quero mandar uma encomenda|receita|centro|hospital|maria|1|1
+quero mandar uma encomenda|cesta básica|centro|hospital|maria|1|1
+quero mandar uma encomenda|ovos|centro|hospital|maria|1|1
+quero mandar uma encomenda|queijo|centro|hospital|maria|1|1
+quero mandar uma encomenda|doce|centro|hospital|maria|1|1
+quero mandar uma encomenda|brigadeiro|centro|hospital|maria|1|1
+quero mandar uma encomenda|vela|centro|hospital|maria|1|1
+quero mandar uma encomenda|bateria|centro|hospital|maria|1|1
+quero mandar uma encomenda|pneu|centro|hospital|maria|1|1
+quero mandar uma encomenda|corrente|centro|hospital|maria|1|1
+quero mandar uma encomenda|parafuso|centro|hospital|maria|1|1
+quero mandar uma encomenda|tinta|centro|hospital|maria|1|1
+quero mandar uma encomenda|pincel|centro|hospital|maria|1|1
+quero mandar uma encomenda|torneira|centro|hospital|maria|1|1
+quero mandar uma encomenda|cano|centro|hospital|maria|1|1
+quero mandar uma encomenda|lâmpada|centro|hospital|maria|1|1

@@ -14,6 +14,8 @@ class RideTalk {
         val before = state.copy(draft = state.draft.withAddresses(::guardStreetPara), which = state.which?.withTexts(::guardStreetPara))
         val said = input.copy(text = guardStreetPara(input.text, activePlaces(ctx.places)))
         val guarded = ctx.guardStreetPara().copy(day = markedDay(before, ctx))
+        // O pedido de outra corrida não entra nesta, nem como observação: a resposta diz para pedir de novo depois.
+        if (said.kind == InputKind.TEXT) anotherRide(before, said.text, guarded)?.let { return it.showStreetPara() }
         // Toda resposta passa pela conferência antes de sair: nenhum resumo mostra valor sem ela.
         return conferred(before, said, input.text, handleGuarded(before, said, guarded), guarded).showStreetPara()
     }

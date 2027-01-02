@@ -68,7 +68,12 @@ private class Reader(text: String, private val now: Long, private val zone: Zone
         val places = names.map { normalizeWords(it) }.filter { it.isNotBlank() }.sortedByDescending { it.length }.map { Regex("(?<![a-z0-9])${Regex.escape(it)}(?![a-z0-9])") }
         (MASK_PATTERNS + NOT_TIME + places).forEach { left = it.replace(left) { m -> " ".repeat(m.value.length) } }
         digits = hourDigits(left)
-        left = digits.plain
+        left = StringBuilder(digits.plain).apply {
+            digits.doubts.forEach { r ->
+                found += Claim(Said.TIME, r) { false }
+                r.forEach { setCharAt(it, MARK) }
+            }
+        }.toString()
     }
 
     private fun take(pattern: Regex, said: Said, fits: (MatchResult) -> (ZonedDateTime) -> Boolean) {
@@ -299,6 +304,35 @@ internal fun withWhenShown(before: TalkState, input: TalkInput, turn: TalkTurn, 
     if (turn.understood || !touched || input.kind != InputKind.TEXT) return turn.copy(reply = shown)
     val noted = if (openWhen(draft) != null) "📝 *Anotei. Falta confirmar o dia e a hora.*" else if (draft.scheduledAt == null) "📝 *Anotei: é para agora.*" else "📝 *Anotei o dia e a hora.*"
     return turn.copy(state = turn.state.copy(misses = 0), reply = shown.replaceFirst(NOT_UNDERSTOOD, noted), understood = true)
+}
+
+/** "Quero outra às 18h", "e mais uma moto sexta às 9h". Sem dizer moto nem corrida, só vale se logo depois vem quando, de onde ou para quem: "outra farmácia" e "outra hora" falam desta, e "outra sexta" pode ser o dia dela. */
+private val ASKS_ANOTHER = Regex(
+    "(?:(?:e|ah|oi|ai|eu|tambem|depois|dai|agora|ok|sim|isso) )*(?:(?:quero|queria|vou querer|preciso|precisava|vou precisar|manda|marca|marcar|agenda|agendar|pede|pedir|pode|tem como|me|de) )*" +
+        "(?:tambem )?(?:(?:uma )?outra|mais (?:uma|outra))(?: (?:moto|corrida|viagem|mototaxi)\\b.*" +
+        "| (?:tambem )?(?:as|pras|pra|pro|para|hoje|amanha|depois de amanha|dia|la pelas|umas|de|do|da|no|na|\\d+h?\\d*)\\b.*)",
+)
+
+/** "E cancela essa", "no lugar dessa", "fala com a atendente": a frase também pede outra coisa, e quem decide é a leitura de sempre. */
+private val ABOUT_THIS_RIDE = Regex("\\b(?:cancel\\w*|desist\\w*|esquec\\w*|apag\\w*|troc\\w*|mud\\w*|em vez|ao inves|no lugar|nao|atendente|alguem|humano)\\b")
+
+/** "Mais uma moto às 8h, são 2 motos": é a quantidade desta corrida, e não uma segunda. */
+private val COUNTS_THIS_RIDE = Regex("\\b(?:sao|somos|serao|seriam|(?:vao|vai) ser|fica|ficam|total|ao todo)\\s+(?:de\\s+)?(?:\\d|dois|duas|tres|quatro|cinco)\\b")
+
+/** Com um pedido aberto, a segunda corrida não mexe na primeira: o robô diz como pedir a outra e como trocar a hora desta. */
+internal fun anotherRide(state: TalkState, text: String, ctx: TalkContext): TalkTurn? {
+    if (ctx.timedOut || state.step !in DRAFT_STEPS || (state.step != TalkStep.REVIEW && state.draft.scheduledAt == null)) return null
+    val plain = splitWords(text).joinToString(" ")
+    if (!ASKS_ANOTHER.matches(plain) || ABOUT_THIS_RIDE.containsMatchIn(plain) || COUNTS_THIS_RIDE.containsMatchIn(plain) || claimsIn(text, ctx)?.without(Said.NOW, Said.WEAK).isNullOrEmpty()) return null
+    // "Mais uma moto às 8h", na mesma hora já marcada: pode ser mais uma nesta corrida.
+    if (state.draft.scheduledAt != null && WhenReader.read(text, ctx.now, ctx.settings.zoneId, ctx.day)?.at == state.draft.scheduledAt) return null
+    // O "ok" logo depois responde a este aviso, e não ao resumo: conta como em "não entendi". O número confirma.
+    val same = state.copy(misses = maxOf(state.misses, 1))
+    val (reply, effects) = screenPromptFor(
+        same, ctx,
+        prefix = "☝️ *Uma corrida de cada vez.*\nTermine esta primeiro e depois peça a outra.\nSe era só para mudar a hora desta, mande só a hora nova, como *às 18h*.",
+    )
+    return TalkTurn(state = same, reply = reply, effects = effects)
 }
 
 private val ANOTHER_RIDE = setOf("outra", "outro", "mais", "nova", "novo", "moto", "motos", "corrida", "mototaxi")

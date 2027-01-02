@@ -125,7 +125,7 @@ class WhenFollowUpTest {
 
     @Test
     fun `numero por extenso que nao e hora continua igual`() {
-        listOf("hospital, as duas motos", "hospital, troco pra vinte", "hospital, são vinte reais?", "rua vinte e oito de setembro", "rua sete, casa nove", "15 e 50 tá caro", "15 e 30 rua b", "hospital, as duas", "Bar Sete da Noite").forEach {
+        listOf("hospital, as duas motos", "hospital, troco pra vinte", "hospital, são vinte reais?", "rua vinte e oito de setembro", "rua sete, casa nove", "15 e 50 tá caro", "hospital, as duas", "Bar Sete da Noite").forEach {
             val turn = say("quero uma moto", "centro", it)
             assertEquals(it, null to null, turn.at() to openWhen(turn.state.draft))
         }

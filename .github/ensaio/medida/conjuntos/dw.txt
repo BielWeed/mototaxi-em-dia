@@ -1,0 +1,256 @@
+quero uma moto|centro|feira|santa rita|1|1
+quero uma moto|centro|na feira|santa rita|1|1
+quero uma moto|centro|pra feira|santa rita|1|1
+quero uma moto|centro|pro feirão|santa rita|1|1
+quero uma moto|centro|feira livre|santa rita|1|1
+quero uma moto|centro|feira do produtor|santa rita|1|1
+quero uma moto|centro|feirinha|santa rita|1|1
+quero uma moto|centro|na feirinha|santa rita|1|1
+quero uma moto|centro|feira da lua|santa rita|1|1
+quero uma moto|centro|feira de quinta|santa rita|1|1
+quero uma moto|centro|feira do sábado|santa rita|1|1
+quero uma moto|centro|mercado|santa rita|1|1
+quero uma moto|centro|supermercado|santa rita|1|1
+quero uma moto|centro|padaria|santa rita|1|1
+quero uma moto|centro|escola|santa rita|1|1
+quero uma moto|centro|creche|santa rita|1|1
+quero uma moto|centro|igreja|santa rita|1|1
+quero uma moto|centro|missa de domingo|santa rita|1|1
+quero uma moto|centro|culto de domingo|santa rita|1|1
+quero uma moto|centro|posto|santa rita|1|1
+quero uma moto|centro|postinho|santa rita|1|1
+quero uma moto|centro|upa|santa rita|1|1
+quero uma moto|centro|farmácia|santa rita|1|1
+quero uma moto|centro|açougue|santa rita|1|1
+quero uma moto|centro|banco|santa rita|1|1
+quero uma moto|centro|lotérica|santa rita|1|1
+quero uma moto|centro|correio|santa rita|1|1
+quero uma moto|centro|delegacia|santa rita|1|1
+quero uma moto|centro|fórum|santa rita|1|1
+quero uma moto|centro|prefeitura|santa rita|1|1
+quero uma moto|centro|clube|santa rita|1|1
+quero uma moto|centro|academia|santa rita|1|1
+quero uma moto|centro|shopping|santa rita|1|1
+quero uma moto|centro|restaurante|santa rita|1|1
+quero uma moto|centro|bar|santa rita|1|1
+quero uma moto|centro|bar da tarde|santa rita|1|1
+quero uma moto|centro|pizzaria|santa rita|1|1
+quero uma moto|centro|sorveteria|santa rita|1|1
+quero uma moto|centro|hotel|santa rita|1|1
+quero uma moto|centro|pousada|santa rita|1|1
+quero uma moto|centro|cemitério|santa rita|1|1
+quero uma moto|centro|velório|santa rita|1|1
+quero uma moto|centro|estádio|santa rita|1|1
+quero uma moto|centro|campo|santa rita|1|1
+quero uma moto|centro|ginásio|santa rita|1|1
+quero uma moto|centro|parque|santa rita|1|1
+quero uma moto|centro|praça|santa rita|1|1
+quero uma moto|centro|rodovia|santa rita|1|1
+quero uma moto|centro|sítio|santa rita|1|1
+quero uma moto|centro|fazenda|santa rita|1|1
+quero uma moto|centro|chácara|santa rita|1|1
+quero uma moto|centro|trevo|santa rita|1|1
+quero uma moto|centro|ponte|santa rita|1|1
+quero uma moto|centro|garagem|santa rita|1|1
+quero uma moto|centro|oficina|santa rita|1|1
+quero uma moto|centro|salão|santa rita|1|1
+quero uma moto|centro|barbearia|santa rita|1|1
+quero uma moto|centro|dentista|santa rita|1|1
+quero uma moto|centro|clínica|santa rita|1|1
+quero uma moto|centro|laboratório|santa rita|1|1
+quero uma moto|centro|faculdade|santa rita|1|1
+quero uma moto|centro|cursinho|santa rita|1|1
+quero uma moto|centro|trabalho|santa rita|1|1
+quero uma moto|centro|serviço|santa rita|1|1
+quero uma moto|centro|minha casa|santa rita|1|1
+quero uma moto|centro|casa da minha mãe|santa rita|1|1
+quero uma moto|centro|casa da minha vó|santa rita|1|1
+quero uma moto|centro|casa do meu amigo|santa rita|1|1
+quero uma moto|centro|casa da minha amiga|santa rita|1|1
+quero uma moto|centro|casa da tia|santa rita|1|1
+quero uma moto|centro|segunda rua depois do posto|santa rita|1|1
+quero uma moto|centro|segunda casa da rua|santa rita|1|1
+quero uma moto|centro|primeira casa|santa rita|1|1
+quero uma moto|centro|última casa|santa rita|1|1
+quero uma moto|centro|perto da feira|santa rita|1|1
+quero uma moto|centro|em frente a feira|santa rita|1|1
+quero uma moto|centro|atrás da feira|santa rita|1|1
+quero uma moto|centro|rua da feira 20|santa rita|1|1
+quero uma moto|centro|praça da feira|santa rita|1|1
+quero uma moto|centro|no almoço da firma|santa rita|1|1
+quero uma moto|centro|almoço da igreja|santa rita|1|1
+quero uma moto|centro|bar do meio dia|santa rita|1|1
+quero uma moto|centro|ponto 24 horas|santa rita|1|1
+quero uma moto|centro|farmácia 24 horas|santa rita|1|1
+quero uma moto|centro|24 horas|santa rita|1|1
+quero uma moto|centro|mercado 24h|santa rita|1|1
+quero uma moto|centro|posto 24 horas|santa rita|1|1
+quero uma moto|centro|km 7|santa rita|1|1
+quero uma moto|centro|km 12|santa rita|1|1
+quero uma moto|centro|lote 15 quadra 3|santa rita|1|1
+quero uma moto|centro|número 15|santa rita|1|1
+quero uma moto|centro|15|santa rita|1|1
+quero uma moto|centro|casa 2 e meia|santa rita|1|1
+quero uma moto|centro|bloco 2 apto 15|santa rita|1|1
+quero uma moto|centro|rua 15|santa rita|1|1
+quero uma moto|centro|rua 2|santa rita|1|1
+quero uma moto|centro|rua 7 de setembro 12|santa rita|1|1
+quero uma moto|centro|rua 15 de novembro 30|santa rita|1|1
+quero uma moto|centro|av 1 de maio 20|santa rita|1|1
+quero uma moto|centro|rua 13 de maio 9|santa rita|1|1
+quero uma moto|centro|rua 21 de abril|santa rita|1|1
+quero uma moto|centro|15 de novembro|santa rita|1|1
+quero uma moto|centro|sete de setembro|santa rita|1|1
+quero uma moto|centro|13 de maio|santa rita|1|1
+quero uma moto|centro|rua segunda 20|santa rita|1|1
+quero uma moto|centro|rua quinta 20|santa rita|1|1
+quero uma moto|centro|rua domingos 20|santa rita|1|1
+quero uma moto|centro|rua domingo 20|santa rita|1|1
+quero uma moto|centro|rua domingo ferreira 30|santa rita|1|1
+quero uma moto|centro|rua sabado 3|santa rita|1|1
+quero uma moto|centro|travessa 2|santa rita|1|1
+quero uma moto|centro|segunda travessa|santa rita|1|1
+quero uma moto|centro|terceira travessa 5|santa rita|1|1
+quero uma moto|centro|avenida brasil 1000|santa rita|1|1
+quero uma moto|centro|rua da noite 3|santa rita|1|1
+quero uma moto|centro|rua boa tarde 3|santa rita|1|1
+quero uma moto|centro|rua bom dia 3|santa rita|1|1
+quero uma moto|centro|rua da amanha 2|santa rita|1|1
+quero uma moto|centro|beco 3|santa rita|1|1
+quero uma moto|centro|viela 8|santa rita|1|1
+quero uma moto|centro|edificio amanhecer|santa rita|1|1
+quero uma moto|centro|residencial amanhecer|santa rita|1|1
+quero uma moto|centro|motel da noite|santa rita|1|1
+quero uma moto|centro|bar da noite|santa rita|1|1
+quero uma moto|centro|lanchonete da manha|santa rita|1|1
+quero uma moto|centro|rua semana 3|santa rita|1|1
+quero uma moto|centro|escola noite feliz|santa rita|1|1
+quero uma moto|centro|loja pague menos|santa rita|1|1
+quero uma moto|feira|santa rita|centro|1|1
+quero uma moto|na feira|santa rita|centro|1|1
+quero uma moto|pra feira|santa rita|centro|1|1
+quero uma moto|pro feirão|santa rita|centro|1|1
+quero uma moto|feira livre|santa rita|centro|1|1
+quero uma moto|feira do produtor|santa rita|centro|1|1
+quero uma moto|feirinha|santa rita|centro|1|1
+quero uma moto|na feirinha|santa rita|centro|1|1
+quero uma moto|feira da lua|santa rita|centro|1|1
+quero uma moto|feira de quinta|santa rita|centro|1|1
+quero uma moto|feira do sábado|santa rita|centro|1|1
+quero uma moto|mercado|santa rita|centro|1|1
+quero uma moto|supermercado|santa rita|centro|1|1
+quero uma moto|padaria|santa rita|centro|1|1
+quero uma moto|escola|santa rita|centro|1|1
+quero uma moto|creche|santa rita|centro|1|1
+quero uma moto|igreja|santa rita|centro|1|1
+quero uma moto|missa de domingo|santa rita|centro|1|1
+quero uma moto|culto de domingo|santa rita|centro|1|1
+quero uma moto|posto|santa rita|centro|1|1
+quero uma moto|postinho|santa rita|centro|1|1
+quero uma moto|upa|santa rita|centro|1|1
+quero uma moto|farmácia|santa rita|centro|1|1
+quero uma moto|açougue|santa rita|centro|1|1
+quero uma moto|banco|santa rita|centro|1|1
+quero uma moto|lotérica|santa rita|centro|1|1
+quero uma moto|correio|santa rita|centro|1|1
+quero uma moto|delegacia|santa rita|centro|1|1
+quero uma moto|fórum|santa rita|centro|1|1
+quero uma moto|prefeitura|santa rita|centro|1|1
+quero uma moto|clube|santa rita|centro|1|1
+quero uma moto|academia|santa rita|centro|1|1
+quero uma moto|shopping|santa rita|centro|1|1
+quero uma moto|restaurante|santa rita|centro|1|1
+quero uma moto|bar|santa rita|centro|1|1
+quero uma moto|bar da tarde|santa rita|centro|1|1
+quero uma moto|pizzaria|santa rita|centro|1|1
+quero uma moto|sorveteria|santa rita|centro|1|1
+quero uma moto|hotel|santa rita|centro|1|1
+quero uma moto|pousada|santa rita|centro|1|1
+quero uma moto|cemitério|santa rita|centro|1|1
+quero uma moto|velório|santa rita|centro|1|1
+quero uma moto|estádio|santa rita|centro|1|1
+quero uma moto|campo|santa rita|centro|1|1
+quero uma moto|ginásio|santa rita|centro|1|1
+quero uma moto|parque|santa rita|centro|1|1
+quero uma moto|praça|santa rita|centro|1|1
+quero uma moto|rodovia|santa rita|centro|1|1
+quero uma moto|sítio|santa rita|centro|1|1
+quero uma moto|fazenda|santa rita|centro|1|1
+quero uma moto|chácara|santa rita|centro|1|1
+quero uma moto|trevo|santa rita|centro|1|1
+quero uma moto|ponte|santa rita|centro|1|1
+quero uma moto|garagem|santa rita|centro|1|1
+quero uma moto|oficina|santa rita|centro|1|1
+quero uma moto|salão|santa rita|centro|1|1
+quero uma moto|barbearia|santa rita|centro|1|1
+quero uma moto|dentista|santa rita|centro|1|1
+quero uma moto|clínica|santa rita|centro|1|1
+quero uma moto|laboratório|santa rita|centro|1|1
+quero uma moto|faculdade|santa rita|centro|1|1
+quero uma moto|cursinho|santa rita|centro|1|1
+quero uma moto|trabalho|santa rita|centro|1|1
+quero uma moto|serviço|santa rita|centro|1|1
+quero uma moto|minha casa|santa rita|centro|1|1
+quero uma moto|casa da minha mãe|santa rita|centro|1|1
+quero uma moto|casa da minha vó|santa rita|centro|1|1
+quero uma moto|casa do meu amigo|santa rita|centro|1|1
+quero uma moto|casa da minha amiga|santa rita|centro|1|1
+quero uma moto|casa da tia|santa rita|centro|1|1
+quero uma moto|segunda rua depois do posto|santa rita|centro|1|1
+quero uma moto|segunda casa da rua|santa rita|centro|1|1
+quero uma moto|primeira casa|santa rita|centro|1|1
+quero uma moto|última casa|santa rita|centro|1|1
+quero uma moto|perto da feira|santa rita|centro|1|1
+quero uma moto|em frente a feira|santa rita|centro|1|1
+quero uma moto|atrás da feira|santa rita|centro|1|1
+quero uma moto|rua da feira 20|santa rita|centro|1|1
+quero uma moto|praça da feira|santa rita|centro|1|1
+quero uma moto|no almoço da firma|santa rita|centro|1|1
+quero uma moto|almoço da igreja|santa rita|centro|1|1
+quero uma moto|bar do meio dia|santa rita|centro|1|1
+quero uma moto|ponto 24 horas|santa rita|centro|1|1
+quero uma moto|farmácia 24 horas|santa rita|centro|1|1
+quero uma moto|24 horas|santa rita|centro|1|1
+quero uma moto|mercado 24h|santa rita|centro|1|1
+quero uma moto|posto 24 horas|santa rita|centro|1|1
+quero uma moto|km 7|santa rita|centro|1|1
+quero uma moto|km 12|santa rita|centro|1|1
+quero uma moto|lote 15 quadra 3|santa rita|centro|1|1
+quero uma moto|número 15|santa rita|centro|1|1
+quero uma moto|15|santa rita|centro|1|1
+quero uma moto|casa 2 e meia|santa rita|centro|1|1
+quero uma moto|bloco 2 apto 15|santa rita|centro|1|1
+quero uma moto|rua 15|santa rita|centro|1|1
+quero uma moto|rua 2|santa rita|centro|1|1
+quero uma moto|rua 7 de setembro 12|santa rita|centro|1|1
+quero uma moto|rua 15 de novembro 30|santa rita|centro|1|1
+quero uma moto|av 1 de maio 20|santa rita|centro|1|1
+quero uma moto|rua 13 de maio 9|santa rita|centro|1|1
+quero uma moto|rua 21 de abril|santa rita|centro|1|1
+quero uma moto|15 de novembro|santa rita|centro|1|1
+quero uma moto|sete de setembro|santa rita|centro|1|1
+quero uma moto|13 de maio|santa rita|centro|1|1
+quero uma moto|rua segunda 20|santa rita|centro|1|1
+quero uma moto|rua quinta 20|santa rita|centro|1|1
+quero uma moto|rua domingos 20|santa rita|centro|1|1
+quero uma moto|rua domingo 20|santa rita|centro|1|1
+quero uma moto|rua domingo ferreira 30|santa rita|centro|1|1
+quero uma moto|rua sabado 3|santa rita|centro|1|1
+quero uma moto|travessa 2|santa rita|centro|1|1
+quero uma moto|segunda travessa|santa rita|centro|1|1
+quero uma moto|terceira travessa 5|santa rita|centro|1|1
+quero uma moto|avenida brasil 1000|santa rita|centro|1|1
+quero uma moto|rua da noite 3|santa rita|centro|1|1
+quero uma moto|rua boa tarde 3|santa rita|centro|1|1
+quero uma moto|rua bom dia 3|santa rita|centro|1|1
+quero uma moto|rua da amanha 2|santa rita|centro|1|1
+quero uma moto|beco 3|santa rita|centro|1|1
+quero uma moto|viela 8|santa rita|centro|1|1
+quero uma moto|edificio amanhecer|santa rita|centro|1|1
+quero uma moto|residencial amanhecer|santa rita|centro|1|1
+quero uma moto|motel da noite|santa rita|centro|1|1
+quero uma moto|bar da noite|santa rita|centro|1|1
+quero uma moto|lanchonete da manha|santa rita|centro|1|1
+quero uma moto|rua semana 3|santa rita|centro|1|1
+quero uma moto|escola noite feliz|santa rita|centro|1|1
+quero uma moto|loja pague menos|santa rita|centro|1|1

@@ -60,7 +60,7 @@ confere('acesso as notificacoes na antiga', acesso())
 guardado = sh(f'run-as {APP} sh -c "cd no_backup; md5sum *"')
 
 print('atualiza por cima', adb('install', '-r', 'nova.apk').decode()[-12:].strip(), versao())
-confere('versao nova instalada por cima', versao() == ['9', '0.1.8'])
+confere('versao nova instalada por cima', versao() == ['10', '0.1.9'])
 abre()
 time.sleep(6)
 confere('arquivos da ativacao iguais', len(guardado) > 10 and sh(f'run-as {APP} sh -c "cd no_backup; md5sum *"') == guardado)

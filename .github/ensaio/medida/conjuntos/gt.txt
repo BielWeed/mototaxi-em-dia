@@ -1,0 +1,1932 @@
+quero uma moto, minha mãe vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha mãe vai comigo|1|1
+quero uma moto|minha mãe vai comigo|centro|hospital|1|1
+quero uma moto|centro|minha mãe vai comigo|hospital|1|1
+quero uma moto|centro|hospital, minha mãe vai comigo|1|1
+quero uma moto|centro|hospital|minha mãe vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha mãe vai comigo|1|1
+quero uma moto, meu pai vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu pai vai comigo|1|1
+quero uma moto|meu pai vai comigo|centro|hospital|1|1
+quero uma moto|centro|meu pai vai comigo|hospital|1|1
+quero uma moto|centro|hospital, meu pai vai comigo|1|1
+quero uma moto|centro|hospital|meu pai vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu pai vai comigo|1|1
+quero uma moto, meu marido vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu marido vai comigo|1|1
+quero uma moto|meu marido vai comigo|centro|hospital|1|1
+quero uma moto|centro|meu marido vai comigo|hospital|1|1
+quero uma moto|centro|hospital, meu marido vai comigo|1|1
+quero uma moto|centro|hospital|meu marido vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu marido vai comigo|1|1
+quero uma moto, minha filha vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha filha vai comigo|1|1
+quero uma moto|minha filha vai comigo|centro|hospital|1|1
+quero uma moto|centro|minha filha vai comigo|hospital|1|1
+quero uma moto|centro|hospital, minha filha vai comigo|1|1
+quero uma moto|centro|hospital|minha filha vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha filha vai comigo|1|1
+quero uma moto, meu filho vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu filho vai comigo|1|1
+quero uma moto|meu filho vai comigo|centro|hospital|1|1
+quero uma moto|centro|meu filho vai comigo|hospital|1|1
+quero uma moto|centro|hospital, meu filho vai comigo|1|1
+quero uma moto|centro|hospital|meu filho vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu filho vai comigo|1|1
+quero uma moto, minha irmã vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha irmã vai comigo|1|1
+quero uma moto|minha irmã vai comigo|centro|hospital|1|1
+quero uma moto|centro|minha irmã vai comigo|hospital|1|1
+quero uma moto|centro|hospital, minha irmã vai comigo|1|1
+quero uma moto|centro|hospital|minha irmã vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha irmã vai comigo|1|1
+quero uma moto, uma amiga vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, uma amiga vai comigo|1|1
+quero uma moto|uma amiga vai comigo|centro|hospital|1|1
+quero uma moto|centro|uma amiga vai comigo|hospital|1|1
+quero uma moto|centro|hospital, uma amiga vai comigo|1|1
+quero uma moto|centro|hospital|uma amiga vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, uma amiga vai comigo|1|1
+quero uma moto, minha vó vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vó vai comigo|1|1
+quero uma moto|minha vó vai comigo|centro|hospital|1|1
+quero uma moto|centro|minha vó vai comigo|hospital|1|1
+quero uma moto|centro|hospital, minha vó vai comigo|1|1
+quero uma moto|centro|hospital|minha vó vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vó vai comigo|1|1
+quero uma moto, minha esposa vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha esposa vai comigo|1|1
+quero uma moto|minha esposa vai comigo|centro|hospital|1|1
+quero uma moto|centro|minha esposa vai comigo|hospital|1|1
+quero uma moto|centro|hospital, minha esposa vai comigo|1|1
+quero uma moto|centro|hospital|minha esposa vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha esposa vai comigo|1|1
+quero uma moto, meu namorado vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu namorado vai comigo|1|1
+quero uma moto|meu namorado vai comigo|centro|hospital|1|1
+quero uma moto|centro|meu namorado vai comigo|hospital|1|1
+quero uma moto|centro|hospital, meu namorado vai comigo|1|1
+quero uma moto|centro|hospital|meu namorado vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu namorado vai comigo|1|1
+quero uma moto, minha vizinha vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vizinha vai comigo|1|1
+quero uma moto|minha vizinha vai comigo|centro|hospital|1|1
+quero uma moto|centro|minha vizinha vai comigo|hospital|1|1
+quero uma moto|centro|hospital, minha vizinha vai comigo|1|1
+quero uma moto|centro|hospital|minha vizinha vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vizinha vai comigo|1|1
+quero uma moto, minha sogra vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha sogra vai comigo|1|1
+quero uma moto|minha sogra vai comigo|centro|hospital|1|1
+quero uma moto|centro|minha sogra vai comigo|hospital|1|1
+quero uma moto|centro|hospital, minha sogra vai comigo|1|1
+quero uma moto|centro|hospital|minha sogra vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha sogra vai comigo|1|1
+quero uma moto, as crianças vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, as crianças vai comigo|1|1
+quero uma moto|as crianças vai comigo|centro|hospital|1|1
+quero uma moto|centro|as crianças vai comigo|hospital|1|1
+quero uma moto|centro|hospital, as crianças vai comigo|1|1
+quero uma moto|centro|hospital|as crianças vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as crianças vai comigo|1|1
+quero uma moto, meu bebê vai comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu bebê vai comigo|1|1
+quero uma moto|meu bebê vai comigo|centro|hospital|1|1
+quero uma moto|centro|meu bebê vai comigo|hospital|1|1
+quero uma moto|centro|hospital, meu bebê vai comigo|1|1
+quero uma moto|centro|hospital|meu bebê vai comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu bebê vai comigo|1|1
+quero uma moto, minha mãe vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha mãe vai junto|1|1
+quero uma moto|minha mãe vai junto|centro|hospital|1|1
+quero uma moto|centro|minha mãe vai junto|hospital|1|1
+quero uma moto|centro|hospital, minha mãe vai junto|1|1
+quero uma moto|centro|hospital|minha mãe vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha mãe vai junto|1|1
+quero uma moto, meu pai vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu pai vai junto|1|1
+quero uma moto|meu pai vai junto|centro|hospital|1|1
+quero uma moto|centro|meu pai vai junto|hospital|1|1
+quero uma moto|centro|hospital, meu pai vai junto|1|1
+quero uma moto|centro|hospital|meu pai vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu pai vai junto|1|1
+quero uma moto, meu marido vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu marido vai junto|1|1
+quero uma moto|meu marido vai junto|centro|hospital|1|1
+quero uma moto|centro|meu marido vai junto|hospital|1|1
+quero uma moto|centro|hospital, meu marido vai junto|1|1
+quero uma moto|centro|hospital|meu marido vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu marido vai junto|1|1
+quero uma moto, minha filha vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha filha vai junto|1|1
+quero uma moto|minha filha vai junto|centro|hospital|1|1
+quero uma moto|centro|minha filha vai junto|hospital|1|1
+quero uma moto|centro|hospital, minha filha vai junto|1|1
+quero uma moto|centro|hospital|minha filha vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha filha vai junto|1|1
+quero uma moto, meu filho vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu filho vai junto|1|1
+quero uma moto|meu filho vai junto|centro|hospital|1|1
+quero uma moto|centro|meu filho vai junto|hospital|1|1
+quero uma moto|centro|hospital, meu filho vai junto|1|1
+quero uma moto|centro|hospital|meu filho vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu filho vai junto|1|1
+quero uma moto, minha irmã vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha irmã vai junto|1|1
+quero uma moto|minha irmã vai junto|centro|hospital|1|1
+quero uma moto|centro|minha irmã vai junto|hospital|1|1
+quero uma moto|centro|hospital, minha irmã vai junto|1|1
+quero uma moto|centro|hospital|minha irmã vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha irmã vai junto|1|1
+quero uma moto, uma amiga vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, uma amiga vai junto|1|1
+quero uma moto|uma amiga vai junto|centro|hospital|1|1
+quero uma moto|centro|uma amiga vai junto|hospital|1|1
+quero uma moto|centro|hospital, uma amiga vai junto|1|1
+quero uma moto|centro|hospital|uma amiga vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, uma amiga vai junto|1|1
+quero uma moto, minha vó vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vó vai junto|1|1
+quero uma moto|minha vó vai junto|centro|hospital|1|1
+quero uma moto|centro|minha vó vai junto|hospital|1|1
+quero uma moto|centro|hospital, minha vó vai junto|1|1
+quero uma moto|centro|hospital|minha vó vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vó vai junto|1|1
+quero uma moto, minha esposa vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha esposa vai junto|1|1
+quero uma moto|minha esposa vai junto|centro|hospital|1|1
+quero uma moto|centro|minha esposa vai junto|hospital|1|1
+quero uma moto|centro|hospital, minha esposa vai junto|1|1
+quero uma moto|centro|hospital|minha esposa vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha esposa vai junto|1|1
+quero uma moto, meu namorado vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu namorado vai junto|1|1
+quero uma moto|meu namorado vai junto|centro|hospital|1|1
+quero uma moto|centro|meu namorado vai junto|hospital|1|1
+quero uma moto|centro|hospital, meu namorado vai junto|1|1
+quero uma moto|centro|hospital|meu namorado vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu namorado vai junto|1|1
+quero uma moto, minha vizinha vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vizinha vai junto|1|1
+quero uma moto|minha vizinha vai junto|centro|hospital|1|1
+quero uma moto|centro|minha vizinha vai junto|hospital|1|1
+quero uma moto|centro|hospital, minha vizinha vai junto|1|1
+quero uma moto|centro|hospital|minha vizinha vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vizinha vai junto|1|1
+quero uma moto, minha sogra vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha sogra vai junto|1|1
+quero uma moto|minha sogra vai junto|centro|hospital|1|1
+quero uma moto|centro|minha sogra vai junto|hospital|1|1
+quero uma moto|centro|hospital, minha sogra vai junto|1|1
+quero uma moto|centro|hospital|minha sogra vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha sogra vai junto|1|1
+quero uma moto, as crianças vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, as crianças vai junto|1|1
+quero uma moto|as crianças vai junto|centro|hospital|1|1
+quero uma moto|centro|as crianças vai junto|hospital|1|1
+quero uma moto|centro|hospital, as crianças vai junto|1|1
+quero uma moto|centro|hospital|as crianças vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as crianças vai junto|1|1
+quero uma moto, meu bebê vai junto|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu bebê vai junto|1|1
+quero uma moto|meu bebê vai junto|centro|hospital|1|1
+quero uma moto|centro|meu bebê vai junto|hospital|1|1
+quero uma moto|centro|hospital, meu bebê vai junto|1|1
+quero uma moto|centro|hospital|meu bebê vai junto|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu bebê vai junto|1|1
+quero uma moto, minha mãe vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha mãe vai também|1|1
+quero uma moto|minha mãe vai também|centro|hospital|1|1
+quero uma moto|centro|minha mãe vai também|hospital|1|1
+quero uma moto|centro|hospital, minha mãe vai também|1|1
+quero uma moto|centro|hospital|minha mãe vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha mãe vai também|1|1
+quero uma moto, meu pai vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu pai vai também|1|1
+quero uma moto|meu pai vai também|centro|hospital|1|1
+quero uma moto|centro|meu pai vai também|hospital|1|1
+quero uma moto|centro|hospital, meu pai vai também|1|1
+quero uma moto|centro|hospital|meu pai vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu pai vai também|1|1
+quero uma moto, meu marido vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu marido vai também|1|1
+quero uma moto|meu marido vai também|centro|hospital|1|1
+quero uma moto|centro|meu marido vai também|hospital|1|1
+quero uma moto|centro|hospital, meu marido vai também|1|1
+quero uma moto|centro|hospital|meu marido vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu marido vai também|1|1
+quero uma moto, minha filha vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha filha vai também|1|1
+quero uma moto|minha filha vai também|centro|hospital|1|1
+quero uma moto|centro|minha filha vai também|hospital|1|1
+quero uma moto|centro|hospital, minha filha vai também|1|1
+quero uma moto|centro|hospital|minha filha vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha filha vai também|1|1
+quero uma moto, meu filho vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu filho vai também|1|1
+quero uma moto|meu filho vai também|centro|hospital|1|1
+quero uma moto|centro|meu filho vai também|hospital|1|1
+quero uma moto|centro|hospital, meu filho vai também|1|1
+quero uma moto|centro|hospital|meu filho vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu filho vai também|1|1
+quero uma moto, minha irmã vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha irmã vai também|1|1
+quero uma moto|minha irmã vai também|centro|hospital|1|1
+quero uma moto|centro|minha irmã vai também|hospital|1|1
+quero uma moto|centro|hospital, minha irmã vai também|1|1
+quero uma moto|centro|hospital|minha irmã vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha irmã vai também|1|1
+quero uma moto, uma amiga vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, uma amiga vai também|1|1
+quero uma moto|uma amiga vai também|centro|hospital|1|1
+quero uma moto|centro|uma amiga vai também|hospital|1|1
+quero uma moto|centro|hospital, uma amiga vai também|1|1
+quero uma moto|centro|hospital|uma amiga vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, uma amiga vai também|1|1
+quero uma moto, minha vó vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vó vai também|1|1
+quero uma moto|minha vó vai também|centro|hospital|1|1
+quero uma moto|centro|minha vó vai também|hospital|1|1
+quero uma moto|centro|hospital, minha vó vai também|1|1
+quero uma moto|centro|hospital|minha vó vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vó vai também|1|1
+quero uma moto, minha esposa vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha esposa vai também|1|1
+quero uma moto|minha esposa vai também|centro|hospital|1|1
+quero uma moto|centro|minha esposa vai também|hospital|1|1
+quero uma moto|centro|hospital, minha esposa vai também|1|1
+quero uma moto|centro|hospital|minha esposa vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha esposa vai também|1|1
+quero uma moto, meu namorado vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu namorado vai também|1|1
+quero uma moto|meu namorado vai também|centro|hospital|1|1
+quero uma moto|centro|meu namorado vai também|hospital|1|1
+quero uma moto|centro|hospital, meu namorado vai também|1|1
+quero uma moto|centro|hospital|meu namorado vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu namorado vai também|1|1
+quero uma moto, minha vizinha vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vizinha vai também|1|1
+quero uma moto|minha vizinha vai também|centro|hospital|1|1
+quero uma moto|centro|minha vizinha vai também|hospital|1|1
+quero uma moto|centro|hospital, minha vizinha vai também|1|1
+quero uma moto|centro|hospital|minha vizinha vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vizinha vai também|1|1
+quero uma moto, minha sogra vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha sogra vai também|1|1
+quero uma moto|minha sogra vai também|centro|hospital|1|1
+quero uma moto|centro|minha sogra vai também|hospital|1|1
+quero uma moto|centro|hospital, minha sogra vai também|1|1
+quero uma moto|centro|hospital|minha sogra vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha sogra vai também|1|1
+quero uma moto, as crianças vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, as crianças vai também|1|1
+quero uma moto|as crianças vai também|centro|hospital|1|1
+quero uma moto|centro|as crianças vai também|hospital|1|1
+quero uma moto|centro|hospital, as crianças vai também|1|1
+quero uma moto|centro|hospital|as crianças vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as crianças vai também|1|1
+quero uma moto, meu bebê vai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu bebê vai também|1|1
+quero uma moto|meu bebê vai também|centro|hospital|1|1
+quero uma moto|centro|meu bebê vai também|hospital|1|1
+quero uma moto|centro|hospital, meu bebê vai também|1|1
+quero uma moto|centro|hospital|meu bebê vai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu bebê vai também|1|1
+quero uma moto, minha mãe também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha mãe também vai|1|1
+quero uma moto|minha mãe também vai|centro|hospital|1|1
+quero uma moto|centro|minha mãe também vai|hospital|1|1
+quero uma moto|centro|hospital, minha mãe também vai|1|1
+quero uma moto|centro|hospital|minha mãe também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha mãe também vai|1|1
+quero uma moto, meu pai também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu pai também vai|1|1
+quero uma moto|meu pai também vai|centro|hospital|1|1
+quero uma moto|centro|meu pai também vai|hospital|1|1
+quero uma moto|centro|hospital, meu pai também vai|1|1
+quero uma moto|centro|hospital|meu pai também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu pai também vai|1|1
+quero uma moto, meu marido também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu marido também vai|1|1
+quero uma moto|meu marido também vai|centro|hospital|1|1
+quero uma moto|centro|meu marido também vai|hospital|1|1
+quero uma moto|centro|hospital, meu marido também vai|1|1
+quero uma moto|centro|hospital|meu marido também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu marido também vai|1|1
+quero uma moto, minha filha também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha filha também vai|1|1
+quero uma moto|minha filha também vai|centro|hospital|1|1
+quero uma moto|centro|minha filha também vai|hospital|1|1
+quero uma moto|centro|hospital, minha filha também vai|1|1
+quero uma moto|centro|hospital|minha filha também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha filha também vai|1|1
+quero uma moto, meu filho também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu filho também vai|1|1
+quero uma moto|meu filho também vai|centro|hospital|1|1
+quero uma moto|centro|meu filho também vai|hospital|1|1
+quero uma moto|centro|hospital, meu filho também vai|1|1
+quero uma moto|centro|hospital|meu filho também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu filho também vai|1|1
+quero uma moto, minha irmã também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha irmã também vai|1|1
+quero uma moto|minha irmã também vai|centro|hospital|1|1
+quero uma moto|centro|minha irmã também vai|hospital|1|1
+quero uma moto|centro|hospital, minha irmã também vai|1|1
+quero uma moto|centro|hospital|minha irmã também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha irmã também vai|1|1
+quero uma moto, uma amiga também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, uma amiga também vai|1|1
+quero uma moto|uma amiga também vai|centro|hospital|1|1
+quero uma moto|centro|uma amiga também vai|hospital|1|1
+quero uma moto|centro|hospital, uma amiga também vai|1|1
+quero uma moto|centro|hospital|uma amiga também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, uma amiga também vai|1|1
+quero uma moto, minha vó também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vó também vai|1|1
+quero uma moto|minha vó também vai|centro|hospital|1|1
+quero uma moto|centro|minha vó também vai|hospital|1|1
+quero uma moto|centro|hospital, minha vó também vai|1|1
+quero uma moto|centro|hospital|minha vó também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vó também vai|1|1
+quero uma moto, minha esposa também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha esposa também vai|1|1
+quero uma moto|minha esposa também vai|centro|hospital|1|1
+quero uma moto|centro|minha esposa também vai|hospital|1|1
+quero uma moto|centro|hospital, minha esposa também vai|1|1
+quero uma moto|centro|hospital|minha esposa também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha esposa também vai|1|1
+quero uma moto, meu namorado também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu namorado também vai|1|1
+quero uma moto|meu namorado também vai|centro|hospital|1|1
+quero uma moto|centro|meu namorado também vai|hospital|1|1
+quero uma moto|centro|hospital, meu namorado também vai|1|1
+quero uma moto|centro|hospital|meu namorado também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu namorado também vai|1|1
+quero uma moto, minha vizinha também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vizinha também vai|1|1
+quero uma moto|minha vizinha também vai|centro|hospital|1|1
+quero uma moto|centro|minha vizinha também vai|hospital|1|1
+quero uma moto|centro|hospital, minha vizinha também vai|1|1
+quero uma moto|centro|hospital|minha vizinha também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vizinha também vai|1|1
+quero uma moto, minha sogra também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha sogra também vai|1|1
+quero uma moto|minha sogra também vai|centro|hospital|1|1
+quero uma moto|centro|minha sogra também vai|hospital|1|1
+quero uma moto|centro|hospital, minha sogra também vai|1|1
+quero uma moto|centro|hospital|minha sogra também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha sogra também vai|1|1
+quero uma moto, as crianças também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, as crianças também vai|1|1
+quero uma moto|as crianças também vai|centro|hospital|1|1
+quero uma moto|centro|as crianças também vai|hospital|1|1
+quero uma moto|centro|hospital, as crianças também vai|1|1
+quero uma moto|centro|hospital|as crianças também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as crianças também vai|1|1
+quero uma moto, meu bebê também vai|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu bebê também vai|1|1
+quero uma moto|meu bebê também vai|centro|hospital|1|1
+quero uma moto|centro|meu bebê também vai|hospital|1|1
+quero uma moto|centro|hospital, meu bebê também vai|1|1
+quero uma moto|centro|hospital|meu bebê também vai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu bebê também vai|1|1
+quero uma moto, eu e minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e minha mãe|1|1
+quero uma moto|eu e minha mãe|centro|hospital|1|1
+quero uma moto|centro|eu e minha mãe|hospital|1|1
+quero uma moto|centro|hospital, eu e minha mãe|1|1
+quero uma moto|centro|hospital|eu e minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e minha mãe|1|1
+quero uma moto, eu e meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e meu pai|1|1
+quero uma moto|eu e meu pai|centro|hospital|1|1
+quero uma moto|centro|eu e meu pai|hospital|1|1
+quero uma moto|centro|hospital, eu e meu pai|1|1
+quero uma moto|centro|hospital|eu e meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e meu pai|1|1
+quero uma moto, eu e meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e meu marido|1|1
+quero uma moto|eu e meu marido|centro|hospital|1|1
+quero uma moto|centro|eu e meu marido|hospital|1|1
+quero uma moto|centro|hospital, eu e meu marido|1|1
+quero uma moto|centro|hospital|eu e meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e meu marido|1|1
+quero uma moto, eu e minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e minha filha|1|1
+quero uma moto|eu e minha filha|centro|hospital|1|1
+quero uma moto|centro|eu e minha filha|hospital|1|1
+quero uma moto|centro|hospital, eu e minha filha|1|1
+quero uma moto|centro|hospital|eu e minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e minha filha|1|1
+quero uma moto, eu e meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e meu filho|1|1
+quero uma moto|eu e meu filho|centro|hospital|1|1
+quero uma moto|centro|eu e meu filho|hospital|1|1
+quero uma moto|centro|hospital, eu e meu filho|1|1
+quero uma moto|centro|hospital|eu e meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e meu filho|1|1
+quero uma moto, eu e minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e minha irmã|1|1
+quero uma moto|eu e minha irmã|centro|hospital|1|1
+quero uma moto|centro|eu e minha irmã|hospital|1|1
+quero uma moto|centro|hospital, eu e minha irmã|1|1
+quero uma moto|centro|hospital|eu e minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e minha irmã|1|1
+quero uma moto, eu e uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e uma amiga|1|1
+quero uma moto|eu e uma amiga|centro|hospital|1|1
+quero uma moto|centro|eu e uma amiga|hospital|1|1
+quero uma moto|centro|hospital, eu e uma amiga|1|1
+quero uma moto|centro|hospital|eu e uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e uma amiga|1|1
+quero uma moto, eu e minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e minha vó|1|1
+quero uma moto|eu e minha vó|centro|hospital|1|1
+quero uma moto|centro|eu e minha vó|hospital|1|1
+quero uma moto|centro|hospital, eu e minha vó|1|1
+quero uma moto|centro|hospital|eu e minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e minha vó|1|1
+quero uma moto, eu e minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e minha esposa|1|1
+quero uma moto|eu e minha esposa|centro|hospital|1|1
+quero uma moto|centro|eu e minha esposa|hospital|1|1
+quero uma moto|centro|hospital, eu e minha esposa|1|1
+quero uma moto|centro|hospital|eu e minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e minha esposa|1|1
+quero uma moto, eu e meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e meu namorado|1|1
+quero uma moto|eu e meu namorado|centro|hospital|1|1
+quero uma moto|centro|eu e meu namorado|hospital|1|1
+quero uma moto|centro|hospital, eu e meu namorado|1|1
+quero uma moto|centro|hospital|eu e meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e meu namorado|1|1
+quero uma moto, eu e minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e minha vizinha|1|1
+quero uma moto|eu e minha vizinha|centro|hospital|1|1
+quero uma moto|centro|eu e minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, eu e minha vizinha|1|1
+quero uma moto|centro|hospital|eu e minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e minha vizinha|1|1
+quero uma moto, eu e minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e minha sogra|1|1
+quero uma moto|eu e minha sogra|centro|hospital|1|1
+quero uma moto|centro|eu e minha sogra|hospital|1|1
+quero uma moto|centro|hospital, eu e minha sogra|1|1
+quero uma moto|centro|hospital|eu e minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e minha sogra|1|1
+quero uma moto, eu e as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e as crianças|1|1
+quero uma moto|eu e as crianças|centro|hospital|1|1
+quero uma moto|centro|eu e as crianças|hospital|1|1
+quero uma moto|centro|hospital, eu e as crianças|1|1
+quero uma moto|centro|hospital|eu e as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e as crianças|1|1
+quero uma moto, eu e meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e meu bebê|1|1
+quero uma moto|eu e meu bebê|centro|hospital|1|1
+quero uma moto|centro|eu e meu bebê|hospital|1|1
+quero uma moto|centro|hospital, eu e meu bebê|1|1
+quero uma moto|centro|hospital|eu e meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e meu bebê|1|1
+quero uma moto, vou com minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com minha mãe|1|1
+quero uma moto|vou com minha mãe|centro|hospital|1|1
+quero uma moto|centro|vou com minha mãe|hospital|1|1
+quero uma moto|centro|hospital, vou com minha mãe|1|1
+quero uma moto|centro|hospital|vou com minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com minha mãe|1|1
+quero uma moto, vou com meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com meu pai|1|1
+quero uma moto|vou com meu pai|centro|hospital|1|1
+quero uma moto|centro|vou com meu pai|hospital|1|1
+quero uma moto|centro|hospital, vou com meu pai|1|1
+quero uma moto|centro|hospital|vou com meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com meu pai|1|1
+quero uma moto, vou com meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com meu marido|1|1
+quero uma moto|vou com meu marido|centro|hospital|1|1
+quero uma moto|centro|vou com meu marido|hospital|1|1
+quero uma moto|centro|hospital, vou com meu marido|1|1
+quero uma moto|centro|hospital|vou com meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com meu marido|1|1
+quero uma moto, vou com minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com minha filha|1|1
+quero uma moto|vou com minha filha|centro|hospital|1|1
+quero uma moto|centro|vou com minha filha|hospital|1|1
+quero uma moto|centro|hospital, vou com minha filha|1|1
+quero uma moto|centro|hospital|vou com minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com minha filha|1|1
+quero uma moto, vou com meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com meu filho|1|1
+quero uma moto|vou com meu filho|centro|hospital|1|1
+quero uma moto|centro|vou com meu filho|hospital|1|1
+quero uma moto|centro|hospital, vou com meu filho|1|1
+quero uma moto|centro|hospital|vou com meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com meu filho|1|1
+quero uma moto, vou com minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com minha irmã|1|1
+quero uma moto|vou com minha irmã|centro|hospital|1|1
+quero uma moto|centro|vou com minha irmã|hospital|1|1
+quero uma moto|centro|hospital, vou com minha irmã|1|1
+quero uma moto|centro|hospital|vou com minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com minha irmã|1|1
+quero uma moto, vou com uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com uma amiga|1|1
+quero uma moto|vou com uma amiga|centro|hospital|1|1
+quero uma moto|centro|vou com uma amiga|hospital|1|1
+quero uma moto|centro|hospital, vou com uma amiga|1|1
+quero uma moto|centro|hospital|vou com uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com uma amiga|1|1
+quero uma moto, vou com minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com minha vó|1|1
+quero uma moto|vou com minha vó|centro|hospital|1|1
+quero uma moto|centro|vou com minha vó|hospital|1|1
+quero uma moto|centro|hospital, vou com minha vó|1|1
+quero uma moto|centro|hospital|vou com minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com minha vó|1|1
+quero uma moto, vou com minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com minha esposa|1|1
+quero uma moto|vou com minha esposa|centro|hospital|1|1
+quero uma moto|centro|vou com minha esposa|hospital|1|1
+quero uma moto|centro|hospital, vou com minha esposa|1|1
+quero uma moto|centro|hospital|vou com minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com minha esposa|1|1
+quero uma moto, vou com meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com meu namorado|1|1
+quero uma moto|vou com meu namorado|centro|hospital|1|1
+quero uma moto|centro|vou com meu namorado|hospital|1|1
+quero uma moto|centro|hospital, vou com meu namorado|1|1
+quero uma moto|centro|hospital|vou com meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com meu namorado|1|1
+quero uma moto, vou com minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com minha vizinha|1|1
+quero uma moto|vou com minha vizinha|centro|hospital|1|1
+quero uma moto|centro|vou com minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, vou com minha vizinha|1|1
+quero uma moto|centro|hospital|vou com minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com minha vizinha|1|1
+quero uma moto, vou com minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com minha sogra|1|1
+quero uma moto|vou com minha sogra|centro|hospital|1|1
+quero uma moto|centro|vou com minha sogra|hospital|1|1
+quero uma moto|centro|hospital, vou com minha sogra|1|1
+quero uma moto|centro|hospital|vou com minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com minha sogra|1|1
+quero uma moto, vou com as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com as crianças|1|1
+quero uma moto|vou com as crianças|centro|hospital|1|1
+quero uma moto|centro|vou com as crianças|hospital|1|1
+quero uma moto|centro|hospital, vou com as crianças|1|1
+quero uma moto|centro|hospital|vou com as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com as crianças|1|1
+quero uma moto, vou com meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou com meu bebê|1|1
+quero uma moto|vou com meu bebê|centro|hospital|1|1
+quero uma moto|centro|vou com meu bebê|hospital|1|1
+quero uma moto|centro|hospital, vou com meu bebê|1|1
+quero uma moto|centro|hospital|vou com meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou com meu bebê|1|1
+quero uma moto, vou eu e minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e minha mãe|1|1
+quero uma moto|vou eu e minha mãe|centro|hospital|1|1
+quero uma moto|centro|vou eu e minha mãe|hospital|1|1
+quero uma moto|centro|hospital, vou eu e minha mãe|1|1
+quero uma moto|centro|hospital|vou eu e minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e minha mãe|1|1
+quero uma moto, vou eu e meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e meu pai|1|1
+quero uma moto|vou eu e meu pai|centro|hospital|1|1
+quero uma moto|centro|vou eu e meu pai|hospital|1|1
+quero uma moto|centro|hospital, vou eu e meu pai|1|1
+quero uma moto|centro|hospital|vou eu e meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e meu pai|1|1
+quero uma moto, vou eu e meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e meu marido|1|1
+quero uma moto|vou eu e meu marido|centro|hospital|1|1
+quero uma moto|centro|vou eu e meu marido|hospital|1|1
+quero uma moto|centro|hospital, vou eu e meu marido|1|1
+quero uma moto|centro|hospital|vou eu e meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e meu marido|1|1
+quero uma moto, vou eu e minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e minha filha|1|1
+quero uma moto|vou eu e minha filha|centro|hospital|1|1
+quero uma moto|centro|vou eu e minha filha|hospital|1|1
+quero uma moto|centro|hospital, vou eu e minha filha|1|1
+quero uma moto|centro|hospital|vou eu e minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e minha filha|1|1
+quero uma moto, vou eu e meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e meu filho|1|1
+quero uma moto|vou eu e meu filho|centro|hospital|1|1
+quero uma moto|centro|vou eu e meu filho|hospital|1|1
+quero uma moto|centro|hospital, vou eu e meu filho|1|1
+quero uma moto|centro|hospital|vou eu e meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e meu filho|1|1
+quero uma moto, vou eu e minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e minha irmã|1|1
+quero uma moto|vou eu e minha irmã|centro|hospital|1|1
+quero uma moto|centro|vou eu e minha irmã|hospital|1|1
+quero uma moto|centro|hospital, vou eu e minha irmã|1|1
+quero uma moto|centro|hospital|vou eu e minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e minha irmã|1|1
+quero uma moto, vou eu e uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e uma amiga|1|1
+quero uma moto|vou eu e uma amiga|centro|hospital|1|1
+quero uma moto|centro|vou eu e uma amiga|hospital|1|1
+quero uma moto|centro|hospital, vou eu e uma amiga|1|1
+quero uma moto|centro|hospital|vou eu e uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e uma amiga|1|1
+quero uma moto, vou eu e minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e minha vó|1|1
+quero uma moto|vou eu e minha vó|centro|hospital|1|1
+quero uma moto|centro|vou eu e minha vó|hospital|1|1
+quero uma moto|centro|hospital, vou eu e minha vó|1|1
+quero uma moto|centro|hospital|vou eu e minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e minha vó|1|1
+quero uma moto, vou eu e minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e minha esposa|1|1
+quero uma moto|vou eu e minha esposa|centro|hospital|1|1
+quero uma moto|centro|vou eu e minha esposa|hospital|1|1
+quero uma moto|centro|hospital, vou eu e minha esposa|1|1
+quero uma moto|centro|hospital|vou eu e minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e minha esposa|1|1
+quero uma moto, vou eu e meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e meu namorado|1|1
+quero uma moto|vou eu e meu namorado|centro|hospital|1|1
+quero uma moto|centro|vou eu e meu namorado|hospital|1|1
+quero uma moto|centro|hospital, vou eu e meu namorado|1|1
+quero uma moto|centro|hospital|vou eu e meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e meu namorado|1|1
+quero uma moto, vou eu e minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e minha vizinha|1|1
+quero uma moto|vou eu e minha vizinha|centro|hospital|1|1
+quero uma moto|centro|vou eu e minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, vou eu e minha vizinha|1|1
+quero uma moto|centro|hospital|vou eu e minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e minha vizinha|1|1
+quero uma moto, vou eu e minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e minha sogra|1|1
+quero uma moto|vou eu e minha sogra|centro|hospital|1|1
+quero uma moto|centro|vou eu e minha sogra|hospital|1|1
+quero uma moto|centro|hospital, vou eu e minha sogra|1|1
+quero uma moto|centro|hospital|vou eu e minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e minha sogra|1|1
+quero uma moto, vou eu e as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e as crianças|1|1
+quero uma moto|vou eu e as crianças|centro|hospital|1|1
+quero uma moto|centro|vou eu e as crianças|hospital|1|1
+quero uma moto|centro|hospital, vou eu e as crianças|1|1
+quero uma moto|centro|hospital|vou eu e as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e as crianças|1|1
+quero uma moto, vou eu e meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou eu e meu bebê|1|1
+quero uma moto|vou eu e meu bebê|centro|hospital|1|1
+quero uma moto|centro|vou eu e meu bebê|hospital|1|1
+quero uma moto|centro|hospital, vou eu e meu bebê|1|1
+quero uma moto|centro|hospital|vou eu e meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou eu e meu bebê|1|1
+quero uma moto, vou levar minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar minha mãe|1|1
+quero uma moto|vou levar minha mãe|centro|hospital|1|1
+quero uma moto|centro|vou levar minha mãe|hospital|1|1
+quero uma moto|centro|hospital, vou levar minha mãe|1|1
+quero uma moto|centro|hospital|vou levar minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar minha mãe|1|1
+quero uma moto, vou levar meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar meu pai|1|1
+quero uma moto|vou levar meu pai|centro|hospital|1|1
+quero uma moto|centro|vou levar meu pai|hospital|1|1
+quero uma moto|centro|hospital, vou levar meu pai|1|1
+quero uma moto|centro|hospital|vou levar meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar meu pai|1|1
+quero uma moto, vou levar meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar meu marido|1|1
+quero uma moto|vou levar meu marido|centro|hospital|1|1
+quero uma moto|centro|vou levar meu marido|hospital|1|1
+quero uma moto|centro|hospital, vou levar meu marido|1|1
+quero uma moto|centro|hospital|vou levar meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar meu marido|1|1
+quero uma moto, vou levar minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar minha filha|1|1
+quero uma moto|vou levar minha filha|centro|hospital|1|1
+quero uma moto|centro|vou levar minha filha|hospital|1|1
+quero uma moto|centro|hospital, vou levar minha filha|1|1
+quero uma moto|centro|hospital|vou levar minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar minha filha|1|1
+quero uma moto, vou levar meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar meu filho|1|1
+quero uma moto|vou levar meu filho|centro|hospital|1|1
+quero uma moto|centro|vou levar meu filho|hospital|1|1
+quero uma moto|centro|hospital, vou levar meu filho|1|1
+quero uma moto|centro|hospital|vou levar meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar meu filho|1|1
+quero uma moto, vou levar minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar minha irmã|1|1
+quero uma moto|vou levar minha irmã|centro|hospital|1|1
+quero uma moto|centro|vou levar minha irmã|hospital|1|1
+quero uma moto|centro|hospital, vou levar minha irmã|1|1
+quero uma moto|centro|hospital|vou levar minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar minha irmã|1|1
+quero uma moto, vou levar uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar uma amiga|1|1
+quero uma moto|vou levar uma amiga|centro|hospital|1|1
+quero uma moto|centro|vou levar uma amiga|hospital|1|1
+quero uma moto|centro|hospital, vou levar uma amiga|1|1
+quero uma moto|centro|hospital|vou levar uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar uma amiga|1|1
+quero uma moto, vou levar minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar minha vó|1|1
+quero uma moto|vou levar minha vó|centro|hospital|1|1
+quero uma moto|centro|vou levar minha vó|hospital|1|1
+quero uma moto|centro|hospital, vou levar minha vó|1|1
+quero uma moto|centro|hospital|vou levar minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar minha vó|1|1
+quero uma moto, vou levar minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar minha esposa|1|1
+quero uma moto|vou levar minha esposa|centro|hospital|1|1
+quero uma moto|centro|vou levar minha esposa|hospital|1|1
+quero uma moto|centro|hospital, vou levar minha esposa|1|1
+quero uma moto|centro|hospital|vou levar minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar minha esposa|1|1
+quero uma moto, vou levar meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar meu namorado|1|1
+quero uma moto|vou levar meu namorado|centro|hospital|1|1
+quero uma moto|centro|vou levar meu namorado|hospital|1|1
+quero uma moto|centro|hospital, vou levar meu namorado|1|1
+quero uma moto|centro|hospital|vou levar meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar meu namorado|1|1
+quero uma moto, vou levar minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar minha vizinha|1|1
+quero uma moto|vou levar minha vizinha|centro|hospital|1|1
+quero uma moto|centro|vou levar minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, vou levar minha vizinha|1|1
+quero uma moto|centro|hospital|vou levar minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar minha vizinha|1|1
+quero uma moto, vou levar minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar minha sogra|1|1
+quero uma moto|vou levar minha sogra|centro|hospital|1|1
+quero uma moto|centro|vou levar minha sogra|hospital|1|1
+quero uma moto|centro|hospital, vou levar minha sogra|1|1
+quero uma moto|centro|hospital|vou levar minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar minha sogra|1|1
+quero uma moto, vou levar as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar as crianças|1|1
+quero uma moto|vou levar as crianças|centro|hospital|1|1
+quero uma moto|centro|vou levar as crianças|hospital|1|1
+quero uma moto|centro|hospital, vou levar as crianças|1|1
+quero uma moto|centro|hospital|vou levar as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar as crianças|1|1
+quero uma moto, vou levar meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, vou levar meu bebê|1|1
+quero uma moto|vou levar meu bebê|centro|hospital|1|1
+quero uma moto|centro|vou levar meu bebê|hospital|1|1
+quero uma moto|centro|hospital, vou levar meu bebê|1|1
+quero uma moto|centro|hospital|vou levar meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vou levar meu bebê|1|1
+quero uma moto, to com minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com minha mãe|1|1
+quero uma moto|to com minha mãe|centro|hospital|1|1
+quero uma moto|centro|to com minha mãe|hospital|1|1
+quero uma moto|centro|hospital, to com minha mãe|1|1
+quero uma moto|centro|hospital|to com minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com minha mãe|1|1
+quero uma moto, to com meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com meu pai|1|1
+quero uma moto|to com meu pai|centro|hospital|1|1
+quero uma moto|centro|to com meu pai|hospital|1|1
+quero uma moto|centro|hospital, to com meu pai|1|1
+quero uma moto|centro|hospital|to com meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com meu pai|1|1
+quero uma moto, to com meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com meu marido|1|1
+quero uma moto|to com meu marido|centro|hospital|1|1
+quero uma moto|centro|to com meu marido|hospital|1|1
+quero uma moto|centro|hospital, to com meu marido|1|1
+quero uma moto|centro|hospital|to com meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com meu marido|1|1
+quero uma moto, to com minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com minha filha|1|1
+quero uma moto|to com minha filha|centro|hospital|1|1
+quero uma moto|centro|to com minha filha|hospital|1|1
+quero uma moto|centro|hospital, to com minha filha|1|1
+quero uma moto|centro|hospital|to com minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com minha filha|1|1
+quero uma moto, to com meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com meu filho|1|1
+quero uma moto|to com meu filho|centro|hospital|1|1
+quero uma moto|centro|to com meu filho|hospital|1|1
+quero uma moto|centro|hospital, to com meu filho|1|1
+quero uma moto|centro|hospital|to com meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com meu filho|1|1
+quero uma moto, to com minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com minha irmã|1|1
+quero uma moto|to com minha irmã|centro|hospital|1|1
+quero uma moto|centro|to com minha irmã|hospital|1|1
+quero uma moto|centro|hospital, to com minha irmã|1|1
+quero uma moto|centro|hospital|to com minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com minha irmã|1|1
+quero uma moto, to com uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com uma amiga|1|1
+quero uma moto|to com uma amiga|centro|hospital|1|1
+quero uma moto|centro|to com uma amiga|hospital|1|1
+quero uma moto|centro|hospital, to com uma amiga|1|1
+quero uma moto|centro|hospital|to com uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com uma amiga|1|1
+quero uma moto, to com minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com minha vó|1|1
+quero uma moto|to com minha vó|centro|hospital|1|1
+quero uma moto|centro|to com minha vó|hospital|1|1
+quero uma moto|centro|hospital, to com minha vó|1|1
+quero uma moto|centro|hospital|to com minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com minha vó|1|1
+quero uma moto, to com minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com minha esposa|1|1
+quero uma moto|to com minha esposa|centro|hospital|1|1
+quero uma moto|centro|to com minha esposa|hospital|1|1
+quero uma moto|centro|hospital, to com minha esposa|1|1
+quero uma moto|centro|hospital|to com minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com minha esposa|1|1
+quero uma moto, to com meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com meu namorado|1|1
+quero uma moto|to com meu namorado|centro|hospital|1|1
+quero uma moto|centro|to com meu namorado|hospital|1|1
+quero uma moto|centro|hospital, to com meu namorado|1|1
+quero uma moto|centro|hospital|to com meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com meu namorado|1|1
+quero uma moto, to com minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com minha vizinha|1|1
+quero uma moto|to com minha vizinha|centro|hospital|1|1
+quero uma moto|centro|to com minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, to com minha vizinha|1|1
+quero uma moto|centro|hospital|to com minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com minha vizinha|1|1
+quero uma moto, to com minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com minha sogra|1|1
+quero uma moto|to com minha sogra|centro|hospital|1|1
+quero uma moto|centro|to com minha sogra|hospital|1|1
+quero uma moto|centro|hospital, to com minha sogra|1|1
+quero uma moto|centro|hospital|to com minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com minha sogra|1|1
+quero uma moto, to com as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com as crianças|1|1
+quero uma moto|to com as crianças|centro|hospital|1|1
+quero uma moto|centro|to com as crianças|hospital|1|1
+quero uma moto|centro|hospital, to com as crianças|1|1
+quero uma moto|centro|hospital|to com as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com as crianças|1|1
+quero uma moto, to com meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, to com meu bebê|1|1
+quero uma moto|to com meu bebê|centro|hospital|1|1
+quero uma moto|centro|to com meu bebê|hospital|1|1
+quero uma moto|centro|hospital, to com meu bebê|1|1
+quero uma moto|centro|hospital|to com meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to com meu bebê|1|1
+quero uma moto, minha mãe ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha mãe ta comigo|1|1
+quero uma moto|minha mãe ta comigo|centro|hospital|1|1
+quero uma moto|centro|minha mãe ta comigo|hospital|1|1
+quero uma moto|centro|hospital, minha mãe ta comigo|1|1
+quero uma moto|centro|hospital|minha mãe ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha mãe ta comigo|1|1
+quero uma moto, meu pai ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu pai ta comigo|1|1
+quero uma moto|meu pai ta comigo|centro|hospital|1|1
+quero uma moto|centro|meu pai ta comigo|hospital|1|1
+quero uma moto|centro|hospital, meu pai ta comigo|1|1
+quero uma moto|centro|hospital|meu pai ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu pai ta comigo|1|1
+quero uma moto, meu marido ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu marido ta comigo|1|1
+quero uma moto|meu marido ta comigo|centro|hospital|1|1
+quero uma moto|centro|meu marido ta comigo|hospital|1|1
+quero uma moto|centro|hospital, meu marido ta comigo|1|1
+quero uma moto|centro|hospital|meu marido ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu marido ta comigo|1|1
+quero uma moto, minha filha ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha filha ta comigo|1|1
+quero uma moto|minha filha ta comigo|centro|hospital|1|1
+quero uma moto|centro|minha filha ta comigo|hospital|1|1
+quero uma moto|centro|hospital, minha filha ta comigo|1|1
+quero uma moto|centro|hospital|minha filha ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha filha ta comigo|1|1
+quero uma moto, meu filho ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu filho ta comigo|1|1
+quero uma moto|meu filho ta comigo|centro|hospital|1|1
+quero uma moto|centro|meu filho ta comigo|hospital|1|1
+quero uma moto|centro|hospital, meu filho ta comigo|1|1
+quero uma moto|centro|hospital|meu filho ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu filho ta comigo|1|1
+quero uma moto, minha irmã ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha irmã ta comigo|1|1
+quero uma moto|minha irmã ta comigo|centro|hospital|1|1
+quero uma moto|centro|minha irmã ta comigo|hospital|1|1
+quero uma moto|centro|hospital, minha irmã ta comigo|1|1
+quero uma moto|centro|hospital|minha irmã ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha irmã ta comigo|1|1
+quero uma moto, uma amiga ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, uma amiga ta comigo|1|1
+quero uma moto|uma amiga ta comigo|centro|hospital|1|1
+quero uma moto|centro|uma amiga ta comigo|hospital|1|1
+quero uma moto|centro|hospital, uma amiga ta comigo|1|1
+quero uma moto|centro|hospital|uma amiga ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, uma amiga ta comigo|1|1
+quero uma moto, minha vó ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vó ta comigo|1|1
+quero uma moto|minha vó ta comigo|centro|hospital|1|1
+quero uma moto|centro|minha vó ta comigo|hospital|1|1
+quero uma moto|centro|hospital, minha vó ta comigo|1|1
+quero uma moto|centro|hospital|minha vó ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vó ta comigo|1|1
+quero uma moto, minha esposa ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha esposa ta comigo|1|1
+quero uma moto|minha esposa ta comigo|centro|hospital|1|1
+quero uma moto|centro|minha esposa ta comigo|hospital|1|1
+quero uma moto|centro|hospital, minha esposa ta comigo|1|1
+quero uma moto|centro|hospital|minha esposa ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha esposa ta comigo|1|1
+quero uma moto, meu namorado ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu namorado ta comigo|1|1
+quero uma moto|meu namorado ta comigo|centro|hospital|1|1
+quero uma moto|centro|meu namorado ta comigo|hospital|1|1
+quero uma moto|centro|hospital, meu namorado ta comigo|1|1
+quero uma moto|centro|hospital|meu namorado ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu namorado ta comigo|1|1
+quero uma moto, minha vizinha ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vizinha ta comigo|1|1
+quero uma moto|minha vizinha ta comigo|centro|hospital|1|1
+quero uma moto|centro|minha vizinha ta comigo|hospital|1|1
+quero uma moto|centro|hospital, minha vizinha ta comigo|1|1
+quero uma moto|centro|hospital|minha vizinha ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vizinha ta comigo|1|1
+quero uma moto, minha sogra ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha sogra ta comigo|1|1
+quero uma moto|minha sogra ta comigo|centro|hospital|1|1
+quero uma moto|centro|minha sogra ta comigo|hospital|1|1
+quero uma moto|centro|hospital, minha sogra ta comigo|1|1
+quero uma moto|centro|hospital|minha sogra ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha sogra ta comigo|1|1
+quero uma moto, as crianças ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, as crianças ta comigo|1|1
+quero uma moto|as crianças ta comigo|centro|hospital|1|1
+quero uma moto|centro|as crianças ta comigo|hospital|1|1
+quero uma moto|centro|hospital, as crianças ta comigo|1|1
+quero uma moto|centro|hospital|as crianças ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as crianças ta comigo|1|1
+quero uma moto, meu bebê ta comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu bebê ta comigo|1|1
+quero uma moto|meu bebê ta comigo|centro|hospital|1|1
+quero uma moto|centro|meu bebê ta comigo|hospital|1|1
+quero uma moto|centro|hospital, meu bebê ta comigo|1|1
+quero uma moto|centro|hospital|meu bebê ta comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu bebê ta comigo|1|1
+quero uma moto, é pra mim e minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e minha mãe|1|1
+quero uma moto|é pra mim e minha mãe|centro|hospital|1|1
+quero uma moto|centro|é pra mim e minha mãe|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e minha mãe|1|1
+quero uma moto|centro|hospital|é pra mim e minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e minha mãe|1|1
+quero uma moto, é pra mim e meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e meu pai|1|1
+quero uma moto|é pra mim e meu pai|centro|hospital|1|1
+quero uma moto|centro|é pra mim e meu pai|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e meu pai|1|1
+quero uma moto|centro|hospital|é pra mim e meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e meu pai|1|1
+quero uma moto, é pra mim e meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e meu marido|1|1
+quero uma moto|é pra mim e meu marido|centro|hospital|1|1
+quero uma moto|centro|é pra mim e meu marido|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e meu marido|1|1
+quero uma moto|centro|hospital|é pra mim e meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e meu marido|1|1
+quero uma moto, é pra mim e minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e minha filha|1|1
+quero uma moto|é pra mim e minha filha|centro|hospital|1|1
+quero uma moto|centro|é pra mim e minha filha|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e minha filha|1|1
+quero uma moto|centro|hospital|é pra mim e minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e minha filha|1|1
+quero uma moto, é pra mim e meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e meu filho|1|1
+quero uma moto|é pra mim e meu filho|centro|hospital|1|1
+quero uma moto|centro|é pra mim e meu filho|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e meu filho|1|1
+quero uma moto|centro|hospital|é pra mim e meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e meu filho|1|1
+quero uma moto, é pra mim e minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e minha irmã|1|1
+quero uma moto|é pra mim e minha irmã|centro|hospital|1|1
+quero uma moto|centro|é pra mim e minha irmã|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e minha irmã|1|1
+quero uma moto|centro|hospital|é pra mim e minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e minha irmã|1|1
+quero uma moto, é pra mim e uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e uma amiga|1|1
+quero uma moto|é pra mim e uma amiga|centro|hospital|1|1
+quero uma moto|centro|é pra mim e uma amiga|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e uma amiga|1|1
+quero uma moto|centro|hospital|é pra mim e uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e uma amiga|1|1
+quero uma moto, é pra mim e minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e minha vó|1|1
+quero uma moto|é pra mim e minha vó|centro|hospital|1|1
+quero uma moto|centro|é pra mim e minha vó|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e minha vó|1|1
+quero uma moto|centro|hospital|é pra mim e minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e minha vó|1|1
+quero uma moto, é pra mim e minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e minha esposa|1|1
+quero uma moto|é pra mim e minha esposa|centro|hospital|1|1
+quero uma moto|centro|é pra mim e minha esposa|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e minha esposa|1|1
+quero uma moto|centro|hospital|é pra mim e minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e minha esposa|1|1
+quero uma moto, é pra mim e meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e meu namorado|1|1
+quero uma moto|é pra mim e meu namorado|centro|hospital|1|1
+quero uma moto|centro|é pra mim e meu namorado|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e meu namorado|1|1
+quero uma moto|centro|hospital|é pra mim e meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e meu namorado|1|1
+quero uma moto, é pra mim e minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e minha vizinha|1|1
+quero uma moto|é pra mim e minha vizinha|centro|hospital|1|1
+quero uma moto|centro|é pra mim e minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e minha vizinha|1|1
+quero uma moto|centro|hospital|é pra mim e minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e minha vizinha|1|1
+quero uma moto, é pra mim e minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e minha sogra|1|1
+quero uma moto|é pra mim e minha sogra|centro|hospital|1|1
+quero uma moto|centro|é pra mim e minha sogra|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e minha sogra|1|1
+quero uma moto|centro|hospital|é pra mim e minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e minha sogra|1|1
+quero uma moto, é pra mim e as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e as crianças|1|1
+quero uma moto|é pra mim e as crianças|centro|hospital|1|1
+quero uma moto|centro|é pra mim e as crianças|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e as crianças|1|1
+quero uma moto|centro|hospital|é pra mim e as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e as crianças|1|1
+quero uma moto, é pra mim e meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e meu bebê|1|1
+quero uma moto|é pra mim e meu bebê|centro|hospital|1|1
+quero uma moto|centro|é pra mim e meu bebê|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e meu bebê|1|1
+quero uma moto|centro|hospital|é pra mim e meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e meu bebê|1|1
+quero uma moto, é pra mim e pra minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra minha mãe|1|1
+quero uma moto|é pra mim e pra minha mãe|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra minha mãe|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra minha mãe|1|1
+quero uma moto|centro|hospital|é pra mim e pra minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra minha mãe|1|1
+quero uma moto, é pra mim e pra meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra meu pai|1|1
+quero uma moto|é pra mim e pra meu pai|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra meu pai|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra meu pai|1|1
+quero uma moto|centro|hospital|é pra mim e pra meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra meu pai|1|1
+quero uma moto, é pra mim e pra meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra meu marido|1|1
+quero uma moto|é pra mim e pra meu marido|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra meu marido|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra meu marido|1|1
+quero uma moto|centro|hospital|é pra mim e pra meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra meu marido|1|1
+quero uma moto, é pra mim e pra minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra minha filha|1|1
+quero uma moto|é pra mim e pra minha filha|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra minha filha|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra minha filha|1|1
+quero uma moto|centro|hospital|é pra mim e pra minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra minha filha|1|1
+quero uma moto, é pra mim e pra meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra meu filho|1|1
+quero uma moto|é pra mim e pra meu filho|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra meu filho|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra meu filho|1|1
+quero uma moto|centro|hospital|é pra mim e pra meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra meu filho|1|1
+quero uma moto, é pra mim e pra minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra minha irmã|1|1
+quero uma moto|é pra mim e pra minha irmã|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra minha irmã|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra minha irmã|1|1
+quero uma moto|centro|hospital|é pra mim e pra minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra minha irmã|1|1
+quero uma moto, é pra mim e pra uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra uma amiga|1|1
+quero uma moto|é pra mim e pra uma amiga|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra uma amiga|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra uma amiga|1|1
+quero uma moto|centro|hospital|é pra mim e pra uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra uma amiga|1|1
+quero uma moto, é pra mim e pra minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra minha vó|1|1
+quero uma moto|é pra mim e pra minha vó|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra minha vó|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra minha vó|1|1
+quero uma moto|centro|hospital|é pra mim e pra minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra minha vó|1|1
+quero uma moto, é pra mim e pra minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra minha esposa|1|1
+quero uma moto|é pra mim e pra minha esposa|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra minha esposa|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra minha esposa|1|1
+quero uma moto|centro|hospital|é pra mim e pra minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra minha esposa|1|1
+quero uma moto, é pra mim e pra meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra meu namorado|1|1
+quero uma moto|é pra mim e pra meu namorado|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra meu namorado|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra meu namorado|1|1
+quero uma moto|centro|hospital|é pra mim e pra meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra meu namorado|1|1
+quero uma moto, é pra mim e pra minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra minha vizinha|1|1
+quero uma moto|é pra mim e pra minha vizinha|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra minha vizinha|1|1
+quero uma moto|centro|hospital|é pra mim e pra minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra minha vizinha|1|1
+quero uma moto, é pra mim e pra minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra minha sogra|1|1
+quero uma moto|é pra mim e pra minha sogra|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra minha sogra|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra minha sogra|1|1
+quero uma moto|centro|hospital|é pra mim e pra minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra minha sogra|1|1
+quero uma moto, é pra mim e pra as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra as crianças|1|1
+quero uma moto|é pra mim e pra as crianças|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra as crianças|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra as crianças|1|1
+quero uma moto|centro|hospital|é pra mim e pra as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra as crianças|1|1
+quero uma moto, é pra mim e pra meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra mim e pra meu bebê|1|1
+quero uma moto|é pra mim e pra meu bebê|centro|hospital|1|1
+quero uma moto|centro|é pra mim e pra meu bebê|hospital|1|1
+quero uma moto|centro|hospital, é pra mim e pra meu bebê|1|1
+quero uma moto|centro|hospital|é pra mim e pra meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra mim e pra meu bebê|1|1
+quero uma moto, minha mãe vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha mãe vai ir comigo|1|1
+quero uma moto|minha mãe vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|minha mãe vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, minha mãe vai ir comigo|1|1
+quero uma moto|centro|hospital|minha mãe vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha mãe vai ir comigo|1|1
+quero uma moto, meu pai vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu pai vai ir comigo|1|1
+quero uma moto|meu pai vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|meu pai vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, meu pai vai ir comigo|1|1
+quero uma moto|centro|hospital|meu pai vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu pai vai ir comigo|1|1
+quero uma moto, meu marido vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu marido vai ir comigo|1|1
+quero uma moto|meu marido vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|meu marido vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, meu marido vai ir comigo|1|1
+quero uma moto|centro|hospital|meu marido vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu marido vai ir comigo|1|1
+quero uma moto, minha filha vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha filha vai ir comigo|1|1
+quero uma moto|minha filha vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|minha filha vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, minha filha vai ir comigo|1|1
+quero uma moto|centro|hospital|minha filha vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha filha vai ir comigo|1|1
+quero uma moto, meu filho vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu filho vai ir comigo|1|1
+quero uma moto|meu filho vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|meu filho vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, meu filho vai ir comigo|1|1
+quero uma moto|centro|hospital|meu filho vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu filho vai ir comigo|1|1
+quero uma moto, minha irmã vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha irmã vai ir comigo|1|1
+quero uma moto|minha irmã vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|minha irmã vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, minha irmã vai ir comigo|1|1
+quero uma moto|centro|hospital|minha irmã vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha irmã vai ir comigo|1|1
+quero uma moto, uma amiga vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, uma amiga vai ir comigo|1|1
+quero uma moto|uma amiga vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|uma amiga vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, uma amiga vai ir comigo|1|1
+quero uma moto|centro|hospital|uma amiga vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, uma amiga vai ir comigo|1|1
+quero uma moto, minha vó vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vó vai ir comigo|1|1
+quero uma moto|minha vó vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|minha vó vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, minha vó vai ir comigo|1|1
+quero uma moto|centro|hospital|minha vó vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vó vai ir comigo|1|1
+quero uma moto, minha esposa vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha esposa vai ir comigo|1|1
+quero uma moto|minha esposa vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|minha esposa vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, minha esposa vai ir comigo|1|1
+quero uma moto|centro|hospital|minha esposa vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha esposa vai ir comigo|1|1
+quero uma moto, meu namorado vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu namorado vai ir comigo|1|1
+quero uma moto|meu namorado vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|meu namorado vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, meu namorado vai ir comigo|1|1
+quero uma moto|centro|hospital|meu namorado vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu namorado vai ir comigo|1|1
+quero uma moto, minha vizinha vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vizinha vai ir comigo|1|1
+quero uma moto|minha vizinha vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|minha vizinha vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, minha vizinha vai ir comigo|1|1
+quero uma moto|centro|hospital|minha vizinha vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vizinha vai ir comigo|1|1
+quero uma moto, minha sogra vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha sogra vai ir comigo|1|1
+quero uma moto|minha sogra vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|minha sogra vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, minha sogra vai ir comigo|1|1
+quero uma moto|centro|hospital|minha sogra vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha sogra vai ir comigo|1|1
+quero uma moto, as crianças vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, as crianças vai ir comigo|1|1
+quero uma moto|as crianças vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|as crianças vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, as crianças vai ir comigo|1|1
+quero uma moto|centro|hospital|as crianças vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as crianças vai ir comigo|1|1
+quero uma moto, meu bebê vai ir comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu bebê vai ir comigo|1|1
+quero uma moto|meu bebê vai ir comigo|centro|hospital|1|1
+quero uma moto|centro|meu bebê vai ir comigo|hospital|1|1
+quero uma moto|centro|hospital, meu bebê vai ir comigo|1|1
+quero uma moto|centro|hospital|meu bebê vai ir comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu bebê vai ir comigo|1|1
+quero uma moto, leva minha mãe também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva minha mãe também|1|1
+quero uma moto|leva minha mãe também|centro|hospital|1|1
+quero uma moto|centro|leva minha mãe também|hospital|1|1
+quero uma moto|centro|hospital, leva minha mãe também|1|1
+quero uma moto|centro|hospital|leva minha mãe também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva minha mãe também|1|1
+quero uma moto, leva meu pai também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva meu pai também|1|1
+quero uma moto|leva meu pai também|centro|hospital|1|1
+quero uma moto|centro|leva meu pai também|hospital|1|1
+quero uma moto|centro|hospital, leva meu pai também|1|1
+quero uma moto|centro|hospital|leva meu pai também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva meu pai também|1|1
+quero uma moto, leva meu marido também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva meu marido também|1|1
+quero uma moto|leva meu marido também|centro|hospital|1|1
+quero uma moto|centro|leva meu marido também|hospital|1|1
+quero uma moto|centro|hospital, leva meu marido também|1|1
+quero uma moto|centro|hospital|leva meu marido também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva meu marido também|1|1
+quero uma moto, leva minha filha também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva minha filha também|1|1
+quero uma moto|leva minha filha também|centro|hospital|1|1
+quero uma moto|centro|leva minha filha também|hospital|1|1
+quero uma moto|centro|hospital, leva minha filha também|1|1
+quero uma moto|centro|hospital|leva minha filha também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva minha filha também|1|1
+quero uma moto, leva meu filho também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva meu filho também|1|1
+quero uma moto|leva meu filho também|centro|hospital|1|1
+quero uma moto|centro|leva meu filho também|hospital|1|1
+quero uma moto|centro|hospital, leva meu filho também|1|1
+quero uma moto|centro|hospital|leva meu filho também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva meu filho também|1|1
+quero uma moto, leva minha irmã também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva minha irmã também|1|1
+quero uma moto|leva minha irmã também|centro|hospital|1|1
+quero uma moto|centro|leva minha irmã também|hospital|1|1
+quero uma moto|centro|hospital, leva minha irmã também|1|1
+quero uma moto|centro|hospital|leva minha irmã também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva minha irmã também|1|1
+quero uma moto, leva uma amiga também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva uma amiga também|1|1
+quero uma moto|leva uma amiga também|centro|hospital|1|1
+quero uma moto|centro|leva uma amiga também|hospital|1|1
+quero uma moto|centro|hospital, leva uma amiga também|1|1
+quero uma moto|centro|hospital|leva uma amiga também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva uma amiga também|1|1
+quero uma moto, leva minha vó também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva minha vó também|1|1
+quero uma moto|leva minha vó também|centro|hospital|1|1
+quero uma moto|centro|leva minha vó também|hospital|1|1
+quero uma moto|centro|hospital, leva minha vó também|1|1
+quero uma moto|centro|hospital|leva minha vó também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva minha vó também|1|1
+quero uma moto, leva minha esposa também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva minha esposa também|1|1
+quero uma moto|leva minha esposa também|centro|hospital|1|1
+quero uma moto|centro|leva minha esposa também|hospital|1|1
+quero uma moto|centro|hospital, leva minha esposa também|1|1
+quero uma moto|centro|hospital|leva minha esposa também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva minha esposa também|1|1
+quero uma moto, leva meu namorado também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva meu namorado também|1|1
+quero uma moto|leva meu namorado também|centro|hospital|1|1
+quero uma moto|centro|leva meu namorado também|hospital|1|1
+quero uma moto|centro|hospital, leva meu namorado também|1|1
+quero uma moto|centro|hospital|leva meu namorado também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva meu namorado também|1|1
+quero uma moto, leva minha vizinha também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva minha vizinha também|1|1
+quero uma moto|leva minha vizinha também|centro|hospital|1|1
+quero uma moto|centro|leva minha vizinha também|hospital|1|1
+quero uma moto|centro|hospital, leva minha vizinha também|1|1
+quero uma moto|centro|hospital|leva minha vizinha também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva minha vizinha também|1|1
+quero uma moto, leva minha sogra também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva minha sogra também|1|1
+quero uma moto|leva minha sogra também|centro|hospital|1|1
+quero uma moto|centro|leva minha sogra também|hospital|1|1
+quero uma moto|centro|hospital, leva minha sogra também|1|1
+quero uma moto|centro|hospital|leva minha sogra também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva minha sogra também|1|1
+quero uma moto, leva as crianças também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva as crianças também|1|1
+quero uma moto|leva as crianças também|centro|hospital|1|1
+quero uma moto|centro|leva as crianças também|hospital|1|1
+quero uma moto|centro|hospital, leva as crianças também|1|1
+quero uma moto|centro|hospital|leva as crianças também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva as crianças também|1|1
+quero uma moto, leva meu bebê também|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva meu bebê também|1|1
+quero uma moto|leva meu bebê também|centro|hospital|1|1
+quero uma moto|centro|leva meu bebê também|hospital|1|1
+quero uma moto|centro|hospital, leva meu bebê também|1|1
+quero uma moto|centro|hospital|leva meu bebê também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva meu bebê também|1|1
+quero uma moto, minha mãe vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha mãe vai na garupa|1|1
+quero uma moto|minha mãe vai na garupa|centro|hospital|1|1
+quero uma moto|centro|minha mãe vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, minha mãe vai na garupa|1|1
+quero uma moto|centro|hospital|minha mãe vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha mãe vai na garupa|1|1
+quero uma moto, meu pai vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu pai vai na garupa|1|1
+quero uma moto|meu pai vai na garupa|centro|hospital|1|1
+quero uma moto|centro|meu pai vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, meu pai vai na garupa|1|1
+quero uma moto|centro|hospital|meu pai vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu pai vai na garupa|1|1
+quero uma moto, meu marido vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu marido vai na garupa|1|1
+quero uma moto|meu marido vai na garupa|centro|hospital|1|1
+quero uma moto|centro|meu marido vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, meu marido vai na garupa|1|1
+quero uma moto|centro|hospital|meu marido vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu marido vai na garupa|1|1
+quero uma moto, minha filha vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha filha vai na garupa|1|1
+quero uma moto|minha filha vai na garupa|centro|hospital|1|1
+quero uma moto|centro|minha filha vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, minha filha vai na garupa|1|1
+quero uma moto|centro|hospital|minha filha vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha filha vai na garupa|1|1
+quero uma moto, meu filho vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu filho vai na garupa|1|1
+quero uma moto|meu filho vai na garupa|centro|hospital|1|1
+quero uma moto|centro|meu filho vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, meu filho vai na garupa|1|1
+quero uma moto|centro|hospital|meu filho vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu filho vai na garupa|1|1
+quero uma moto, minha irmã vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha irmã vai na garupa|1|1
+quero uma moto|minha irmã vai na garupa|centro|hospital|1|1
+quero uma moto|centro|minha irmã vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, minha irmã vai na garupa|1|1
+quero uma moto|centro|hospital|minha irmã vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha irmã vai na garupa|1|1
+quero uma moto, uma amiga vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, uma amiga vai na garupa|1|1
+quero uma moto|uma amiga vai na garupa|centro|hospital|1|1
+quero uma moto|centro|uma amiga vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, uma amiga vai na garupa|1|1
+quero uma moto|centro|hospital|uma amiga vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, uma amiga vai na garupa|1|1
+quero uma moto, minha vó vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vó vai na garupa|1|1
+quero uma moto|minha vó vai na garupa|centro|hospital|1|1
+quero uma moto|centro|minha vó vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, minha vó vai na garupa|1|1
+quero uma moto|centro|hospital|minha vó vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vó vai na garupa|1|1
+quero uma moto, minha esposa vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha esposa vai na garupa|1|1
+quero uma moto|minha esposa vai na garupa|centro|hospital|1|1
+quero uma moto|centro|minha esposa vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, minha esposa vai na garupa|1|1
+quero uma moto|centro|hospital|minha esposa vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha esposa vai na garupa|1|1
+quero uma moto, meu namorado vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu namorado vai na garupa|1|1
+quero uma moto|meu namorado vai na garupa|centro|hospital|1|1
+quero uma moto|centro|meu namorado vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, meu namorado vai na garupa|1|1
+quero uma moto|centro|hospital|meu namorado vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu namorado vai na garupa|1|1
+quero uma moto, minha vizinha vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vizinha vai na garupa|1|1
+quero uma moto|minha vizinha vai na garupa|centro|hospital|1|1
+quero uma moto|centro|minha vizinha vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, minha vizinha vai na garupa|1|1
+quero uma moto|centro|hospital|minha vizinha vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vizinha vai na garupa|1|1
+quero uma moto, minha sogra vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha sogra vai na garupa|1|1
+quero uma moto|minha sogra vai na garupa|centro|hospital|1|1
+quero uma moto|centro|minha sogra vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, minha sogra vai na garupa|1|1
+quero uma moto|centro|hospital|minha sogra vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha sogra vai na garupa|1|1
+quero uma moto, as crianças vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, as crianças vai na garupa|1|1
+quero uma moto|as crianças vai na garupa|centro|hospital|1|1
+quero uma moto|centro|as crianças vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, as crianças vai na garupa|1|1
+quero uma moto|centro|hospital|as crianças vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as crianças vai na garupa|1|1
+quero uma moto, meu bebê vai na garupa|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu bebê vai na garupa|1|1
+quero uma moto|meu bebê vai na garupa|centro|hospital|1|1
+quero uma moto|centro|meu bebê vai na garupa|hospital|1|1
+quero uma moto|centro|hospital, meu bebê vai na garupa|1|1
+quero uma moto|centro|hospital|meu bebê vai na garupa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu bebê vai na garupa|1|1
+quero uma moto, vai eu e minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e minha mãe|1|1
+quero uma moto|vai eu e minha mãe|centro|hospital|1|1
+quero uma moto|centro|vai eu e minha mãe|hospital|1|1
+quero uma moto|centro|hospital, vai eu e minha mãe|1|1
+quero uma moto|centro|hospital|vai eu e minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e minha mãe|1|1
+quero uma moto, vai eu e meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e meu pai|1|1
+quero uma moto|vai eu e meu pai|centro|hospital|1|1
+quero uma moto|centro|vai eu e meu pai|hospital|1|1
+quero uma moto|centro|hospital, vai eu e meu pai|1|1
+quero uma moto|centro|hospital|vai eu e meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e meu pai|1|1
+quero uma moto, vai eu e meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e meu marido|1|1
+quero uma moto|vai eu e meu marido|centro|hospital|1|1
+quero uma moto|centro|vai eu e meu marido|hospital|1|1
+quero uma moto|centro|hospital, vai eu e meu marido|1|1
+quero uma moto|centro|hospital|vai eu e meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e meu marido|1|1
+quero uma moto, vai eu e minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e minha filha|1|1
+quero uma moto|vai eu e minha filha|centro|hospital|1|1
+quero uma moto|centro|vai eu e minha filha|hospital|1|1
+quero uma moto|centro|hospital, vai eu e minha filha|1|1
+quero uma moto|centro|hospital|vai eu e minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e minha filha|1|1
+quero uma moto, vai eu e meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e meu filho|1|1
+quero uma moto|vai eu e meu filho|centro|hospital|1|1
+quero uma moto|centro|vai eu e meu filho|hospital|1|1
+quero uma moto|centro|hospital, vai eu e meu filho|1|1
+quero uma moto|centro|hospital|vai eu e meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e meu filho|1|1
+quero uma moto, vai eu e minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e minha irmã|1|1
+quero uma moto|vai eu e minha irmã|centro|hospital|1|1
+quero uma moto|centro|vai eu e minha irmã|hospital|1|1
+quero uma moto|centro|hospital, vai eu e minha irmã|1|1
+quero uma moto|centro|hospital|vai eu e minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e minha irmã|1|1
+quero uma moto, vai eu e uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e uma amiga|1|1
+quero uma moto|vai eu e uma amiga|centro|hospital|1|1
+quero uma moto|centro|vai eu e uma amiga|hospital|1|1
+quero uma moto|centro|hospital, vai eu e uma amiga|1|1
+quero uma moto|centro|hospital|vai eu e uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e uma amiga|1|1
+quero uma moto, vai eu e minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e minha vó|1|1
+quero uma moto|vai eu e minha vó|centro|hospital|1|1
+quero uma moto|centro|vai eu e minha vó|hospital|1|1
+quero uma moto|centro|hospital, vai eu e minha vó|1|1
+quero uma moto|centro|hospital|vai eu e minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e minha vó|1|1
+quero uma moto, vai eu e minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e minha esposa|1|1
+quero uma moto|vai eu e minha esposa|centro|hospital|1|1
+quero uma moto|centro|vai eu e minha esposa|hospital|1|1
+quero uma moto|centro|hospital, vai eu e minha esposa|1|1
+quero uma moto|centro|hospital|vai eu e minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e minha esposa|1|1
+quero uma moto, vai eu e meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e meu namorado|1|1
+quero uma moto|vai eu e meu namorado|centro|hospital|1|1
+quero uma moto|centro|vai eu e meu namorado|hospital|1|1
+quero uma moto|centro|hospital, vai eu e meu namorado|1|1
+quero uma moto|centro|hospital|vai eu e meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e meu namorado|1|1
+quero uma moto, vai eu e minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e minha vizinha|1|1
+quero uma moto|vai eu e minha vizinha|centro|hospital|1|1
+quero uma moto|centro|vai eu e minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, vai eu e minha vizinha|1|1
+quero uma moto|centro|hospital|vai eu e minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e minha vizinha|1|1
+quero uma moto, vai eu e minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e minha sogra|1|1
+quero uma moto|vai eu e minha sogra|centro|hospital|1|1
+quero uma moto|centro|vai eu e minha sogra|hospital|1|1
+quero uma moto|centro|hospital, vai eu e minha sogra|1|1
+quero uma moto|centro|hospital|vai eu e minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e minha sogra|1|1
+quero uma moto, vai eu e as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e as crianças|1|1
+quero uma moto|vai eu e as crianças|centro|hospital|1|1
+quero uma moto|centro|vai eu e as crianças|hospital|1|1
+quero uma moto|centro|hospital, vai eu e as crianças|1|1
+quero uma moto|centro|hospital|vai eu e as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e as crianças|1|1
+quero uma moto, vai eu e meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai eu e meu bebê|1|1
+quero uma moto|vai eu e meu bebê|centro|hospital|1|1
+quero uma moto|centro|vai eu e meu bebê|hospital|1|1
+quero uma moto|centro|hospital, vai eu e meu bebê|1|1
+quero uma moto|centro|hospital|vai eu e meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai eu e meu bebê|1|1
+quero uma moto, é eu mais minha mãe|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais minha mãe|1|1
+quero uma moto|é eu mais minha mãe|centro|hospital|1|1
+quero uma moto|centro|é eu mais minha mãe|hospital|1|1
+quero uma moto|centro|hospital, é eu mais minha mãe|1|1
+quero uma moto|centro|hospital|é eu mais minha mãe|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais minha mãe|1|1
+quero uma moto, é eu mais meu pai|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais meu pai|1|1
+quero uma moto|é eu mais meu pai|centro|hospital|1|1
+quero uma moto|centro|é eu mais meu pai|hospital|1|1
+quero uma moto|centro|hospital, é eu mais meu pai|1|1
+quero uma moto|centro|hospital|é eu mais meu pai|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais meu pai|1|1
+quero uma moto, é eu mais meu marido|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais meu marido|1|1
+quero uma moto|é eu mais meu marido|centro|hospital|1|1
+quero uma moto|centro|é eu mais meu marido|hospital|1|1
+quero uma moto|centro|hospital, é eu mais meu marido|1|1
+quero uma moto|centro|hospital|é eu mais meu marido|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais meu marido|1|1
+quero uma moto, é eu mais minha filha|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais minha filha|1|1
+quero uma moto|é eu mais minha filha|centro|hospital|1|1
+quero uma moto|centro|é eu mais minha filha|hospital|1|1
+quero uma moto|centro|hospital, é eu mais minha filha|1|1
+quero uma moto|centro|hospital|é eu mais minha filha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais minha filha|1|1
+quero uma moto, é eu mais meu filho|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais meu filho|1|1
+quero uma moto|é eu mais meu filho|centro|hospital|1|1
+quero uma moto|centro|é eu mais meu filho|hospital|1|1
+quero uma moto|centro|hospital, é eu mais meu filho|1|1
+quero uma moto|centro|hospital|é eu mais meu filho|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais meu filho|1|1
+quero uma moto, é eu mais minha irmã|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais minha irmã|1|1
+quero uma moto|é eu mais minha irmã|centro|hospital|1|1
+quero uma moto|centro|é eu mais minha irmã|hospital|1|1
+quero uma moto|centro|hospital, é eu mais minha irmã|1|1
+quero uma moto|centro|hospital|é eu mais minha irmã|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais minha irmã|1|1
+quero uma moto, é eu mais uma amiga|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais uma amiga|1|1
+quero uma moto|é eu mais uma amiga|centro|hospital|1|1
+quero uma moto|centro|é eu mais uma amiga|hospital|1|1
+quero uma moto|centro|hospital, é eu mais uma amiga|1|1
+quero uma moto|centro|hospital|é eu mais uma amiga|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais uma amiga|1|1
+quero uma moto, é eu mais minha vó|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais minha vó|1|1
+quero uma moto|é eu mais minha vó|centro|hospital|1|1
+quero uma moto|centro|é eu mais minha vó|hospital|1|1
+quero uma moto|centro|hospital, é eu mais minha vó|1|1
+quero uma moto|centro|hospital|é eu mais minha vó|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais minha vó|1|1
+quero uma moto, é eu mais minha esposa|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais minha esposa|1|1
+quero uma moto|é eu mais minha esposa|centro|hospital|1|1
+quero uma moto|centro|é eu mais minha esposa|hospital|1|1
+quero uma moto|centro|hospital, é eu mais minha esposa|1|1
+quero uma moto|centro|hospital|é eu mais minha esposa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais minha esposa|1|1
+quero uma moto, é eu mais meu namorado|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais meu namorado|1|1
+quero uma moto|é eu mais meu namorado|centro|hospital|1|1
+quero uma moto|centro|é eu mais meu namorado|hospital|1|1
+quero uma moto|centro|hospital, é eu mais meu namorado|1|1
+quero uma moto|centro|hospital|é eu mais meu namorado|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais meu namorado|1|1
+quero uma moto, é eu mais minha vizinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais minha vizinha|1|1
+quero uma moto|é eu mais minha vizinha|centro|hospital|1|1
+quero uma moto|centro|é eu mais minha vizinha|hospital|1|1
+quero uma moto|centro|hospital, é eu mais minha vizinha|1|1
+quero uma moto|centro|hospital|é eu mais minha vizinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais minha vizinha|1|1
+quero uma moto, é eu mais minha sogra|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais minha sogra|1|1
+quero uma moto|é eu mais minha sogra|centro|hospital|1|1
+quero uma moto|centro|é eu mais minha sogra|hospital|1|1
+quero uma moto|centro|hospital, é eu mais minha sogra|1|1
+quero uma moto|centro|hospital|é eu mais minha sogra|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais minha sogra|1|1
+quero uma moto, é eu mais as crianças|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais as crianças|1|1
+quero uma moto|é eu mais as crianças|centro|hospital|1|1
+quero uma moto|centro|é eu mais as crianças|hospital|1|1
+quero uma moto|centro|hospital, é eu mais as crianças|1|1
+quero uma moto|centro|hospital|é eu mais as crianças|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais as crianças|1|1
+quero uma moto, é eu mais meu bebê|centro|hospital|1|1
+quero uma moto do centro pro hospital, é eu mais meu bebê|1|1
+quero uma moto|é eu mais meu bebê|centro|hospital|1|1
+quero uma moto|centro|é eu mais meu bebê|hospital|1|1
+quero uma moto|centro|hospital, é eu mais meu bebê|1|1
+quero uma moto|centro|hospital|é eu mais meu bebê|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é eu mais meu bebê|1|1
+quero uma moto, minha mãe quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha mãe quer ir também|1|1
+quero uma moto|minha mãe quer ir também|centro|hospital|1|1
+quero uma moto|centro|minha mãe quer ir também|hospital|1|1
+quero uma moto|centro|hospital, minha mãe quer ir também|1|1
+quero uma moto|centro|hospital|minha mãe quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha mãe quer ir também|1|1
+quero uma moto, meu pai quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu pai quer ir também|1|1
+quero uma moto|meu pai quer ir também|centro|hospital|1|1
+quero uma moto|centro|meu pai quer ir também|hospital|1|1
+quero uma moto|centro|hospital, meu pai quer ir também|1|1
+quero uma moto|centro|hospital|meu pai quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu pai quer ir também|1|1
+quero uma moto, meu marido quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu marido quer ir também|1|1
+quero uma moto|meu marido quer ir também|centro|hospital|1|1
+quero uma moto|centro|meu marido quer ir também|hospital|1|1
+quero uma moto|centro|hospital, meu marido quer ir também|1|1
+quero uma moto|centro|hospital|meu marido quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu marido quer ir também|1|1
+quero uma moto, minha filha quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha filha quer ir também|1|1
+quero uma moto|minha filha quer ir também|centro|hospital|1|1
+quero uma moto|centro|minha filha quer ir também|hospital|1|1
+quero uma moto|centro|hospital, minha filha quer ir também|1|1
+quero uma moto|centro|hospital|minha filha quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha filha quer ir também|1|1
+quero uma moto, meu filho quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu filho quer ir também|1|1
+quero uma moto|meu filho quer ir também|centro|hospital|1|1
+quero uma moto|centro|meu filho quer ir também|hospital|1|1
+quero uma moto|centro|hospital, meu filho quer ir também|1|1
+quero uma moto|centro|hospital|meu filho quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu filho quer ir também|1|1
+quero uma moto, minha irmã quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha irmã quer ir também|1|1
+quero uma moto|minha irmã quer ir também|centro|hospital|1|1
+quero uma moto|centro|minha irmã quer ir também|hospital|1|1
+quero uma moto|centro|hospital, minha irmã quer ir também|1|1
+quero uma moto|centro|hospital|minha irmã quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha irmã quer ir também|1|1
+quero uma moto, uma amiga quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, uma amiga quer ir também|1|1
+quero uma moto|uma amiga quer ir também|centro|hospital|1|1
+quero uma moto|centro|uma amiga quer ir também|hospital|1|1
+quero uma moto|centro|hospital, uma amiga quer ir também|1|1
+quero uma moto|centro|hospital|uma amiga quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, uma amiga quer ir também|1|1
+quero uma moto, minha vó quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vó quer ir também|1|1
+quero uma moto|minha vó quer ir também|centro|hospital|1|1
+quero uma moto|centro|minha vó quer ir também|hospital|1|1
+quero uma moto|centro|hospital, minha vó quer ir também|1|1
+quero uma moto|centro|hospital|minha vó quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vó quer ir também|1|1
+quero uma moto, minha esposa quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha esposa quer ir também|1|1
+quero uma moto|minha esposa quer ir também|centro|hospital|1|1
+quero uma moto|centro|minha esposa quer ir também|hospital|1|1
+quero uma moto|centro|hospital, minha esposa quer ir também|1|1
+quero uma moto|centro|hospital|minha esposa quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha esposa quer ir também|1|1
+quero uma moto, meu namorado quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu namorado quer ir também|1|1
+quero uma moto|meu namorado quer ir também|centro|hospital|1|1
+quero uma moto|centro|meu namorado quer ir também|hospital|1|1
+quero uma moto|centro|hospital, meu namorado quer ir também|1|1
+quero uma moto|centro|hospital|meu namorado quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu namorado quer ir também|1|1
+quero uma moto, minha vizinha quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha vizinha quer ir também|1|1
+quero uma moto|minha vizinha quer ir também|centro|hospital|1|1
+quero uma moto|centro|minha vizinha quer ir também|hospital|1|1
+quero uma moto|centro|hospital, minha vizinha quer ir também|1|1
+quero uma moto|centro|hospital|minha vizinha quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha vizinha quer ir também|1|1
+quero uma moto, minha sogra quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, minha sogra quer ir também|1|1
+quero uma moto|minha sogra quer ir também|centro|hospital|1|1
+quero uma moto|centro|minha sogra quer ir também|hospital|1|1
+quero uma moto|centro|hospital, minha sogra quer ir também|1|1
+quero uma moto|centro|hospital|minha sogra quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, minha sogra quer ir também|1|1
+quero uma moto, as crianças quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, as crianças quer ir também|1|1
+quero uma moto|as crianças quer ir também|centro|hospital|1|1
+quero uma moto|centro|as crianças quer ir também|hospital|1|1
+quero uma moto|centro|hospital, as crianças quer ir também|1|1
+quero uma moto|centro|hospital|as crianças quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, as crianças quer ir também|1|1
+quero uma moto, meu bebê quer ir também|centro|hospital|1|1
+quero uma moto do centro pro hospital, meu bebê quer ir também|1|1
+quero uma moto|meu bebê quer ir também|centro|hospital|1|1
+quero uma moto|centro|meu bebê quer ir também|hospital|1|1
+quero uma moto|centro|hospital, meu bebê quer ir também|1|1
+quero uma moto|centro|hospital|meu bebê quer ir também|1|1
+quero uma moto|centro|rua b 7|batuque|sim, meu bebê quer ir também|1|1
+quero uma moto, somos 2|centro|hospital|1|1
+quero uma moto do centro pro hospital, somos 2|1|1
+quero uma moto|somos 2|centro|hospital|1|1
+quero uma moto|centro|somos 2|hospital|1|1
+quero uma moto|centro|hospital, somos 2|1|1
+quero uma moto|centro|hospital|somos 2|1|1
+quero uma moto|centro|rua b 7|batuque|sim, somos 2|1|1
+quero uma moto, somos duas|centro|hospital|1|1
+quero uma moto do centro pro hospital, somos duas|1|1
+quero uma moto|somos duas|centro|hospital|1|1
+quero uma moto|centro|somos duas|hospital|1|1
+quero uma moto|centro|hospital, somos duas|1|1
+quero uma moto|centro|hospital|somos duas|1|1
+quero uma moto|centro|rua b 7|batuque|sim, somos duas|1|1
+quero uma moto, vamos em 3|centro|hospital|1|1
+quero uma moto do centro pro hospital, vamos em 3|1|1
+quero uma moto|vamos em 3|centro|hospital|1|1
+quero uma moto|centro|vamos em 3|hospital|1|1
+quero uma moto|centro|hospital, vamos em 3|1|1
+quero uma moto|centro|hospital|vamos em 3|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vamos em 3|1|1
+quero uma moto, são 2 pessoas|centro|hospital|1|1
+quero uma moto do centro pro hospital, são 2 pessoas|1|1
+quero uma moto|são 2 pessoas|centro|hospital|1|1
+quero uma moto|centro|são 2 pessoas|hospital|1|1
+quero uma moto|centro|hospital, são 2 pessoas|1|1
+quero uma moto|centro|hospital|são 2 pessoas|1|1
+quero uma moto|centro|rua b 7|batuque|sim, são 2 pessoas|1|1
+quero uma moto, 2 pessoas|centro|hospital|1|1
+quero uma moto do centro pro hospital, 2 pessoas|1|1
+quero uma moto|2 pessoas|centro|hospital|1|1
+quero uma moto|centro|2 pessoas|hospital|1|1
+quero uma moto|centro|hospital, 2 pessoas|1|1
+quero uma moto|centro|hospital|2 pessoas|1|1
+quero uma moto|centro|rua b 7|batuque|sim, 2 pessoas|1|1
+quero uma moto, 3 pessoas|centro|hospital|1|1
+quero uma moto do centro pro hospital, 3 pessoas|1|1
+quero uma moto|3 pessoas|centro|hospital|1|1
+quero uma moto|centro|3 pessoas|hospital|1|1
+quero uma moto|centro|hospital, 3 pessoas|1|1
+quero uma moto|centro|hospital|3 pessoas|1|1
+quero uma moto|centro|rua b 7|batuque|sim, 3 pessoas|1|1
+quero uma moto, é pra 2 pessoas|centro|hospital|1|1
+quero uma moto do centro pro hospital, é pra 2 pessoas|1|1
+quero uma moto|é pra 2 pessoas|centro|hospital|1|1
+quero uma moto|centro|é pra 2 pessoas|hospital|1|1
+quero uma moto|centro|hospital, é pra 2 pessoas|1|1
+quero uma moto|centro|hospital|é pra 2 pessoas|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é pra 2 pessoas|1|1
+quero uma moto, nós dois|centro|hospital|1|1
+quero uma moto do centro pro hospital, nós dois|1|1
+quero uma moto|nós dois|centro|hospital|1|1
+quero uma moto|centro|nós dois|hospital|1|1
+quero uma moto|centro|hospital, nós dois|1|1
+quero uma moto|centro|hospital|nós dois|1|1
+quero uma moto|centro|rua b 7|batuque|sim, nós dois|1|1
+quero uma moto, nós duas|centro|hospital|1|1
+quero uma moto do centro pro hospital, nós duas|1|1
+quero uma moto|nós duas|centro|hospital|1|1
+quero uma moto|centro|nós duas|hospital|1|1
+quero uma moto|centro|hospital, nós duas|1|1
+quero uma moto|centro|hospital|nós duas|1|1
+quero uma moto|centro|rua b 7|batuque|sim, nós duas|1|1
+quero uma moto, eu e mais um|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e mais um|1|1
+quero uma moto|eu e mais um|centro|hospital|1|1
+quero uma moto|centro|eu e mais um|hospital|1|1
+quero uma moto|centro|hospital, eu e mais um|1|1
+quero uma moto|centro|hospital|eu e mais um|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e mais um|1|1
+quero uma moto, eu e mais uma pessoa|centro|hospital|1|1
+quero uma moto do centro pro hospital, eu e mais uma pessoa|1|1
+quero uma moto|eu e mais uma pessoa|centro|hospital|1|1
+quero uma moto|centro|eu e mais uma pessoa|hospital|1|1
+quero uma moto|centro|hospital, eu e mais uma pessoa|1|1
+quero uma moto|centro|hospital|eu e mais uma pessoa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, eu e mais uma pessoa|1|1
+quero uma moto, tem mais gente|centro|hospital|1|1
+quero uma moto do centro pro hospital, tem mais gente|1|1
+quero uma moto|tem mais gente|centro|hospital|1|1
+quero uma moto|centro|tem mais gente|hospital|1|1
+quero uma moto|centro|hospital, tem mais gente|1|1
+quero uma moto|centro|hospital|tem mais gente|1|1
+quero uma moto|centro|rua b 7|batuque|sim, tem mais gente|1|1
+quero uma moto, tem mais uma pessoa|centro|hospital|1|1
+quero uma moto do centro pro hospital, tem mais uma pessoa|1|1
+quero uma moto|tem mais uma pessoa|centro|hospital|1|1
+quero uma moto|centro|tem mais uma pessoa|hospital|1|1
+quero uma moto|centro|hospital, tem mais uma pessoa|1|1
+quero uma moto|centro|hospital|tem mais uma pessoa|1|1
+quero uma moto|centro|rua b 7|batuque|sim, tem mais uma pessoa|1|1
+quero uma moto, vai mais um comigo|centro|hospital|1|1
+quero uma moto do centro pro hospital, vai mais um comigo|1|1
+quero uma moto|vai mais um comigo|centro|hospital|1|1
+quero uma moto|centro|vai mais um comigo|hospital|1|1
+quero uma moto|centro|hospital, vai mais um comigo|1|1
+quero uma moto|centro|hospital|vai mais um comigo|1|1
+quero uma moto|centro|rua b 7|batuque|sim, vai mais um comigo|1|1
+quero uma moto, é um casal|centro|hospital|1|1
+quero uma moto do centro pro hospital, é um casal|1|1
+quero uma moto|é um casal|centro|hospital|1|1
+quero uma moto|centro|é um casal|hospital|1|1
+quero uma moto|centro|hospital, é um casal|1|1
+quero uma moto|centro|hospital|é um casal|1|1
+quero uma moto|centro|rua b 7|batuque|sim, é um casal|1|1
+quero uma moto, estamos em 2|centro|hospital|1|1
+quero uma moto do centro pro hospital, estamos em 2|1|1
+quero uma moto|estamos em 2|centro|hospital|1|1
+quero uma moto|centro|estamos em 2|hospital|1|1
+quero uma moto|centro|hospital, estamos em 2|1|1
+quero uma moto|centro|hospital|estamos em 2|1|1
+quero uma moto|centro|rua b 7|batuque|sim, estamos em 2|1|1
+quero uma moto, não é só eu|centro|hospital|1|1
+quero uma moto do centro pro hospital, não é só eu|1|1
+quero uma moto|não é só eu|centro|hospital|1|1
+quero uma moto|centro|não é só eu|hospital|1|1
+quero uma moto|centro|hospital, não é só eu|1|1
+quero uma moto|centro|hospital|não é só eu|1|1
+quero uma moto|centro|rua b 7|batuque|sim, não é só eu|1|1
+quero uma moto, não vou sozinha|centro|hospital|1|1
+quero uma moto do centro pro hospital, não vou sozinha|1|1
+quero uma moto|não vou sozinha|centro|hospital|1|1
+quero uma moto|centro|não vou sozinha|hospital|1|1
+quero uma moto|centro|hospital, não vou sozinha|1|1
+quero uma moto|centro|hospital|não vou sozinha|1|1
+quero uma moto|centro|rua b 7|batuque|sim, não vou sozinha|1|1
+quero uma moto, to acompanhada|centro|hospital|1|1
+quero uma moto do centro pro hospital, to acompanhada|1|1
+quero uma moto|to acompanhada|centro|hospital|1|1
+quero uma moto|centro|to acompanhada|hospital|1|1
+quero uma moto|centro|hospital, to acompanhada|1|1
+quero uma moto|centro|hospital|to acompanhada|1|1
+quero uma moto|centro|rua b 7|batuque|sim, to acompanhada|1|1
+quero uma moto, cabe 2?|centro|hospital|1|1
+quero uma moto do centro pro hospital, cabe 2?|1|1
+quero uma moto|cabe 2?|centro|hospital|1|1
+quero uma moto|centro|cabe 2?|hospital|1|1
+quero uma moto|centro|hospital, cabe 2?|1|1
+quero uma moto|centro|hospital|cabe 2?|1|1
+quero uma moto|centro|rua b 7|batuque|sim, cabe 2?|1|1
+quero uma moto, cabem duas pessoas?|centro|hospital|1|1
+quero uma moto do centro pro hospital, cabem duas pessoas?|1|1
+quero uma moto|cabem duas pessoas?|centro|hospital|1|1
+quero uma moto|centro|cabem duas pessoas?|hospital|1|1
+quero uma moto|centro|hospital, cabem duas pessoas?|1|1
+quero uma moto|centro|hospital|cabem duas pessoas?|1|1
+quero uma moto|centro|rua b 7|batuque|sim, cabem duas pessoas?|1|1
+quero uma moto, pode ir 2?|centro|hospital|1|1
+quero uma moto do centro pro hospital, pode ir 2?|1|1
+quero uma moto|pode ir 2?|centro|hospital|1|1
+quero uma moto|centro|pode ir 2?|hospital|1|1
+quero uma moto|centro|hospital, pode ir 2?|1|1
+quero uma moto|centro|hospital|pode ir 2?|1|1
+quero uma moto|centro|rua b 7|batuque|sim, pode ir 2?|1|1
+quero uma moto, leva 2?|centro|hospital|1|1
+quero uma moto do centro pro hospital, leva 2?|1|1
+quero uma moto|leva 2?|centro|hospital|1|1
+quero uma moto|centro|leva 2?|hospital|1|1
+quero uma moto|centro|hospital, leva 2?|1|1
+quero uma moto|centro|hospital|leva 2?|1|1
+quero uma moto|centro|rua b 7|batuque|sim, leva 2?|1|1
+quero uma moto, pode levar 2 na moto?|centro|hospital|1|1
+quero uma moto do centro pro hospital, pode levar 2 na moto?|1|1
+quero uma moto|pode levar 2 na moto?|centro|hospital|1|1
+quero uma moto|centro|pode levar 2 na moto?|hospital|1|1
+quero uma moto|centro|hospital, pode levar 2 na moto?|1|1
+quero uma moto|centro|hospital|pode levar 2 na moto?|1|1
+quero uma moto|centro|rua b 7|batuque|sim, pode levar 2 na moto?|1|1

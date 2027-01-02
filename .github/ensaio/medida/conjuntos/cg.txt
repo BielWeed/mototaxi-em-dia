@@ -1,0 +1,100 @@
+quero uma moto|centro|hospital|to levando um bolo comigo|1|1
+quero uma moto|centro|hospital|to com uma mala junto|1|1
+quero uma moto|centro|hospital|vou levar uma mochila comigo|1|1
+quero uma moto|centro|hospital|vou levar uma sacola junto|1|1
+quero uma moto|centro|hospital|tenho uma caixa pequena junto|1|1
+quero uma moto|centro|hospital|leva troco junto|1|1
+quero uma moto|centro|hospital|traz a maquininha junto|1|1
+quero uma moto|centro|hospital|traz capacete junto|1|1
+quero uma moto|centro|hospital|mais uma coisa|1|1
+quero uma moto|centro|hospital|mais uma coisa, sou alérgica a cachorro|1|1
+quero uma moto|centro|hospital|mais um detalhe, portão azul|1|1
+quero uma moto|centro|hospital|demora mais 2 minutos|1|1
+quero uma moto|centro|hospital|espera mais 1 minuto|1|1
+quero uma moto|centro|hospital|mais uma pergunta, aceita pix?|1|1
+quero uma moto|centro|hospital|moço, não vou com mala|1|1
+quero uma moto|centro|hospital|vou com pressa|1|1
+quero uma moto|centro|hospital|to com pressa|1|1
+quero uma moto|centro|hospital|vou com uma bolsa|1|1
+quero uma moto|centro|hospital|to com uma criança de colo|1|1
+quero uma moto|centro|hospital|vou com minha cachorrinha|1|1
+quero uma moto|centro|hospital|levo meu cachorrinho comigo|1|1
+quero uma moto|centro|hospital|to com dor|1|1
+quero uma moto|centro|hospital|to com muleta comigo|1|1
+quero uma moto|centro|hospital|levando documento junto comigo|1|1
+quero uma moto|centro|hospital|vou com o dinheiro certo|1|1
+quero uma moto|centro|hospital|vai com cuidado por favor|1|1
+quero uma moto|centro|hospital|minha mãe vai pagar|1|1
+quero uma moto|centro|hospital|minha mãe ta me esperando|1|1
+quero uma moto|centro|hospital|meu pai vai receber|1|1
+quero uma moto|centro|hospital|minha filha ta na escola|1|1
+quero uma moto|centro|hospital|meu marido paga lá|1|1
+quero uma moto|centro|hospital|pode mandar o João que vem sempre comigo|1|1
+quero uma moto|centro|hospital|quero ir com ele|1|1
+quero uma moto|centro|hospital|manda o mesmo motoqueiro que vai comigo sempre|1|1
+quero uma moto|centro|hospital|meu amigo indicou vocês|1|1
+quero uma moto|centro|hospital|um amigo falou de vcs|1|1
+quero uma moto|centro|hospital|familia toda usa|1|1
+quero uma moto|centro|hospital|o casal da casa 2 abre o portão|1|1
+quero uma moto|centro|hospital|eu e meu joelho ruim|1|1
+quero uma moto|centro|hospital|vou com o pé quebrado|1|1
+quero uma moto|centro|hospital|to com fome|1|1
+quero uma moto|centro|hospital|só eu mesmo|1|1
+quero uma moto|centro|hospital|vou sozinha|1|1
+quero uma moto|centro|hospital|só uma pessoa|1|1
+quero uma moto|centro|hospital|é só pra mim|1|1
+quero uma moto|centro|hospital|uma moto só|1|1
+quero uma moto|centro|hospital|to de blusa azul|1|1
+quero uma moto|centro|hospital|to na porta|1|1
+quero uma moto|centro|hospital|portão verde|1|1
+quero uma moto|centro|hospital|troco pra 50|1|1
+quero uma moto|centro|to levando um bolo comigo|hospital|1|1
+quero uma moto|centro|to com uma mala junto|hospital|1|1
+quero uma moto|centro|vou levar uma mochila comigo|hospital|1|1
+quero uma moto|centro|vou levar uma sacola junto|hospital|1|1
+quero uma moto|centro|tenho uma caixa pequena junto|hospital|1|1
+quero uma moto|centro|leva troco junto|hospital|1|1
+quero uma moto|centro|traz a maquininha junto|hospital|1|1
+quero uma moto|centro|traz capacete junto|hospital|1|1
+quero uma moto|centro|mais uma coisa|hospital|1|1
+quero uma moto|centro|mais uma coisa, sou alérgica a cachorro|hospital|1|1
+quero uma moto|centro|mais um detalhe, portão azul|hospital|1|1
+quero uma moto|centro|demora mais 2 minutos|hospital|1|1
+quero uma moto|centro|espera mais 1 minuto|hospital|1|1
+quero uma moto|centro|mais uma pergunta, aceita pix?|hospital|1|1
+quero uma moto|centro|moço, não vou com mala|hospital|1|1
+quero uma moto|centro|vou com pressa|hospital|1|1
+quero uma moto|centro|to com pressa|hospital|1|1
+quero uma moto|centro|vou com uma bolsa|hospital|1|1
+quero uma moto|centro|to com uma criança de colo|hospital|1|1
+quero uma moto|centro|vou com minha cachorrinha|hospital|1|1
+quero uma moto|centro|levo meu cachorrinho comigo|hospital|1|1
+quero uma moto|centro|to com dor|hospital|1|1
+quero uma moto|centro|to com muleta comigo|hospital|1|1
+quero uma moto|centro|levando documento junto comigo|hospital|1|1
+quero uma moto|centro|vou com o dinheiro certo|hospital|1|1
+quero uma moto|centro|vai com cuidado por favor|hospital|1|1
+quero uma moto|centro|minha mãe vai pagar|hospital|1|1
+quero uma moto|centro|minha mãe ta me esperando|hospital|1|1
+quero uma moto|centro|meu pai vai receber|hospital|1|1
+quero uma moto|centro|minha filha ta na escola|hospital|1|1
+quero uma moto|centro|meu marido paga lá|hospital|1|1
+quero uma moto|centro|pode mandar o João que vem sempre comigo|hospital|1|1
+quero uma moto|centro|quero ir com ele|hospital|1|1
+quero uma moto|centro|manda o mesmo motoqueiro que vai comigo sempre|hospital|1|1
+quero uma moto|centro|meu amigo indicou vocês|hospital|1|1
+quero uma moto|centro|um amigo falou de vcs|hospital|1|1
+quero uma moto|centro|familia toda usa|hospital|1|1
+quero uma moto|centro|o casal da casa 2 abre o portão|hospital|1|1
+quero uma moto|centro|eu e meu joelho ruim|hospital|1|1
+quero uma moto|centro|vou com o pé quebrado|hospital|1|1
+quero uma moto|centro|to com fome|hospital|1|1
+quero uma moto|centro|só eu mesmo|hospital|1|1
+quero uma moto|centro|vou sozinha|hospital|1|1
+quero uma moto|centro|só uma pessoa|hospital|1|1
+quero uma moto|centro|é só pra mim|hospital|1|1
+quero uma moto|centro|uma moto só|hospital|1|1
+quero uma moto|centro|to de blusa azul|hospital|1|1
+quero uma moto|centro|to na porta|hospital|1|1
+quero uma moto|centro|portão verde|hospital|1|1
+quero uma moto|centro|troco pra 50|hospital|1|1

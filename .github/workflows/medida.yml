@@ -1,0 +1,55 @@
+name: Medida
+
+# Testa o nucleo e roda as conversas inventadas na versao de antes e na nova, para comparar. Nao monta aplicativo.
+# So roda no ramo envio-medida. O commit de antes vem de .github/ensaio/medida/antes.txt.
+on:
+  push:
+    branches: [envio-medida]
+
+permissions:
+  contents: read
+
+jobs:
+  medida:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: true
+      - name: Conversas nas duas versoes
+        run: |
+          set -euo pipefail
+          K="$PWD/.github/ensaio/medida"; S="$RUNNER_TEMP/saida"; mkdir -p "$S"
+          git worktree add --detach "$RUNNER_TEMP/antes" "$(tr -d '[:space:]' < "$K/antes.txt")"
+          git worktree add --detach "$RUNNER_TEMP/nova" "$GITHUB_SHA"
+          for v in antes nova; do
+            D="$RUNNER_TEMP/$v"; cp "$K"/*.kt "$D/mototaxi-core/src/test/kotlin/com/mototaxiemdia/core/"
+            (cd "$D"; chmod +x gradlew; ./gradlew --no-daemon --console=plain :mototaxi-core:testClasses)
+            STD=$(find ~/.gradle -name 'kotlin-stdlib-2.0.21.jar' | head -1)
+            CP="$D/mototaxi-core/build/classes/kotlin/main:$D/mototaxi-core/build/classes/kotlin/test:$STD"
+            for f in "$K"/conjuntos/*.txt; do java -cp "$CP" com.mototaxiemdia.core.V "$f" > "$S/$(basename "$f" .txt).$v"; done
+            for f in "$K"/lotes/*.txt; do for m in 0 1; do java -cp "$CP" com.mototaxiemdia.core.Cont "$f" $m > "$S/$(basename "$f" .txt)$m.$v"; done; done
+          done
+          wc -l "$S"/*
+      - if: always()
+        name: Testes do nucleo
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :mototaxi-core:test
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: medida
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/saida/**
+            mototaxi-core/build/test-results/**

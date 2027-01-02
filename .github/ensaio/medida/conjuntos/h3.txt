@@ -1,0 +1,764 @@
+quero uma moto|centro|18 e 30 av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, 18 e 30|1
+quero uma moto|centro|às 18 e 30 av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, às 18 e 30|1
+quero uma moto|centro|17 e 15 av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, 17 e 15|1
+quero uma moto|centro|às 17 e 15 av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, às 17 e 15|1
+quero uma moto|centro|8 e 30 av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, 8 e 30|1
+quero uma moto|centro|às 8 e 30 av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, às 8 e 30|1
+quero uma moto|centro|dezoito e trinta av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, dezoito e trinta|1
+quero uma moto|centro|às dezoito e trinta av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, às dezoito e trinta|1
+quero uma moto|centro|sete e meia av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, sete e meia|1
+quero uma moto|centro|às sete e meia av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, às sete e meia|1
+quero uma moto|centro|21 e 45 av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, 21 e 45|1
+quero uma moto|centro|às 21 e 45 av brasil 20, santa rita|1
+quero uma moto|centro|av brasil 20, santa rita, às 21 e 45|1
+quero uma moto|centro|18 e 30 rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, 18 e 30|1
+quero uma moto|centro|às 18 e 30 rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, às 18 e 30|1
+quero uma moto|centro|17 e 15 rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, 17 e 15|1
+quero uma moto|centro|às 17 e 15 rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, às 17 e 15|1
+quero uma moto|centro|8 e 30 rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, 8 e 30|1
+quero uma moto|centro|às 8 e 30 rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, às 8 e 30|1
+quero uma moto|centro|dezoito e trinta rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, dezoito e trinta|1
+quero uma moto|centro|às dezoito e trinta rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, às dezoito e trinta|1
+quero uma moto|centro|sete e meia rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, sete e meia|1
+quero uma moto|centro|às sete e meia rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, às sete e meia|1
+quero uma moto|centro|21 e 45 rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, 21 e 45|1
+quero uma moto|centro|às 21 e 45 rua b 20, santa rita|1
+quero uma moto|centro|rua b 20, santa rita, às 21 e 45|1
+quero uma moto|centro|18 e 30 rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, 18 e 30|1
+quero uma moto|centro|às 18 e 30 rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, às 18 e 30|1
+quero uma moto|centro|17 e 15 rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, 17 e 15|1
+quero uma moto|centro|às 17 e 15 rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, às 17 e 15|1
+quero uma moto|centro|8 e 30 rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, 8 e 30|1
+quero uma moto|centro|às 8 e 30 rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, às 8 e 30|1
+quero uma moto|centro|dezoito e trinta rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, dezoito e trinta|1
+quero uma moto|centro|às dezoito e trinta rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, às dezoito e trinta|1
+quero uma moto|centro|sete e meia rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, sete e meia|1
+quero uma moto|centro|às sete e meia rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, às sete e meia|1
+quero uma moto|centro|21 e 45 rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, 21 e 45|1
+quero uma moto|centro|às 21 e 45 rua das flores 80, santa rita|1
+quero uma moto|centro|rua das flores 80, santa rita, às 21 e 45|1
+quero uma moto|centro|18 e 30 rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, 18 e 30|1
+quero uma moto|centro|às 18 e 30 rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, às 18 e 30|1
+quero uma moto|centro|17 e 15 rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, 17 e 15|1
+quero uma moto|centro|às 17 e 15 rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, às 17 e 15|1
+quero uma moto|centro|8 e 30 rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, 8 e 30|1
+quero uma moto|centro|às 8 e 30 rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, às 8 e 30|1
+quero uma moto|centro|dezoito e trinta rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, dezoito e trinta|1
+quero uma moto|centro|às dezoito e trinta rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, às dezoito e trinta|1
+quero uma moto|centro|sete e meia rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, sete e meia|1
+quero uma moto|centro|às sete e meia rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, às sete e meia|1
+quero uma moto|centro|21 e 45 rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, 21 e 45|1
+quero uma moto|centro|às 21 e 45 rua 7, santa rita|1
+quero uma moto|centro|rua 7, santa rita, às 21 e 45|1
+quero uma moto|centro|18 e 30 rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, 18 e 30|1
+quero uma moto|centro|às 18 e 30 rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, às 18 e 30|1
+quero uma moto|centro|17 e 15 rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, 17 e 15|1
+quero uma moto|centro|às 17 e 15 rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, às 17 e 15|1
+quero uma moto|centro|8 e 30 rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, 8 e 30|1
+quero uma moto|centro|às 8 e 30 rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, às 8 e 30|1
+quero uma moto|centro|dezoito e trinta rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, dezoito e trinta|1
+quero uma moto|centro|às dezoito e trinta rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, às dezoito e trinta|1
+quero uma moto|centro|sete e meia rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, sete e meia|1
+quero uma moto|centro|às sete e meia rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, às sete e meia|1
+quero uma moto|centro|21 e 45 rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, 21 e 45|1
+quero uma moto|centro|às 21 e 45 rua 15 de novembro, santa rita|1
+quero uma moto|centro|rua 15 de novembro, santa rita, às 21 e 45|1
+quero uma moto|centro|18 e 30 travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, 18 e 30|1
+quero uma moto|centro|às 18 e 30 travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, às 18 e 30|1
+quero uma moto|centro|17 e 15 travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, 17 e 15|1
+quero uma moto|centro|às 17 e 15 travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, às 17 e 15|1
+quero uma moto|centro|8 e 30 travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, 8 e 30|1
+quero uma moto|centro|às 8 e 30 travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, às 8 e 30|1
+quero uma moto|centro|dezoito e trinta travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, dezoito e trinta|1
+quero uma moto|centro|às dezoito e trinta travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, às dezoito e trinta|1
+quero uma moto|centro|sete e meia travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, sete e meia|1
+quero uma moto|centro|às sete e meia travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, às sete e meia|1
+quero uma moto|centro|21 e 45 travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, 21 e 45|1
+quero uma moto|centro|às 21 e 45 travessa do sol 4, santa rita|1
+quero uma moto|centro|travessa do sol 4, santa rita, às 21 e 45|1
+quero uma moto|centro|18 e 30 rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, 18 e 30|1
+quero uma moto|centro|às 18 e 30 rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, às 18 e 30|1
+quero uma moto|centro|17 e 15 rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, 17 e 15|1
+quero uma moto|centro|às 17 e 15 rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, às 17 e 15|1
+quero uma moto|centro|8 e 30 rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, 8 e 30|1
+quero uma moto|centro|às 8 e 30 rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, às 8 e 30|1
+quero uma moto|centro|dezoito e trinta rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, dezoito e trinta|1
+quero uma moto|centro|às dezoito e trinta rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, às dezoito e trinta|1
+quero uma moto|centro|sete e meia rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, sete e meia|1
+quero uma moto|centro|às sete e meia rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, às sete e meia|1
+quero uma moto|centro|21 e 45 rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, 21 e 45|1
+quero uma moto|centro|às 21 e 45 rua b, santa rita|1
+quero uma moto|centro|rua b, santa rita, às 21 e 45|1
+quero uma moto|centro|pizzaria das seis da tarde, santa rita|1
+quero uma moto|centro|pizzaria das 6 da tarde, santa rita|1
+quero uma moto|centro|pizzaria das 18h, santa rita|1
+quero uma moto|centro|pizzaria dezoito horas, santa rita|1
+quero uma moto|centro|pizzaria 18h, santa rita|1
+quero uma moto|centro|pizzaria às 18h, santa rita|1
+quero uma moto|centro|pizzaria às seis da tarde, santa rita|1
+quero uma moto|centro|pizzaria 18 horas, santa rita|1
+quero uma moto|centro|pizzaria da noite, santa rita|1
+quero uma moto|centro|pizzaria das seis, santa rita|1
+quero uma moto|centro|pizzaria 24 horas, santa rita|1
+quero uma moto|centro|pizzaria das duas irmãs, santa rita|1
+quero uma moto|centro|pizzaria do zé às 18h, santa rita|1
+quero uma moto|centro|pizzaria sete da noite, santa rita|1
+quero uma moto|centro|padaria das seis da tarde, santa rita|1
+quero uma moto|centro|padaria das 6 da tarde, santa rita|1
+quero uma moto|centro|padaria das 18h, santa rita|1
+quero uma moto|centro|padaria dezoito horas, santa rita|1
+quero uma moto|centro|padaria 18h, santa rita|1
+quero uma moto|centro|padaria às 18h, santa rita|1
+quero uma moto|centro|padaria às seis da tarde, santa rita|1
+quero uma moto|centro|padaria 18 horas, santa rita|1
+quero uma moto|centro|padaria da noite, santa rita|1
+quero uma moto|centro|padaria das seis, santa rita|1
+quero uma moto|centro|padaria 24 horas, santa rita|1
+quero uma moto|centro|padaria das duas irmãs, santa rita|1
+quero uma moto|centro|padaria do zé às 18h, santa rita|1
+quero uma moto|centro|padaria sete da noite, santa rita|1
+quero uma moto|centro|mercadinho das seis da tarde, santa rita|1
+quero uma moto|centro|mercadinho das 6 da tarde, santa rita|1
+quero uma moto|centro|mercadinho das 18h, santa rita|1
+quero uma moto|centro|mercadinho dezoito horas, santa rita|1
+quero uma moto|centro|mercadinho 18h, santa rita|1
+quero uma moto|centro|mercadinho às 18h, santa rita|1
+quero uma moto|centro|mercadinho às seis da tarde, santa rita|1
+quero uma moto|centro|mercadinho 18 horas, santa rita|1
+quero uma moto|centro|mercadinho da noite, santa rita|1
+quero uma moto|centro|mercadinho das seis, santa rita|1
+quero uma moto|centro|mercadinho 24 horas, santa rita|1
+quero uma moto|centro|mercadinho das duas irmãs, santa rita|1
+quero uma moto|centro|mercadinho do zé às 18h, santa rita|1
+quero uma moto|centro|mercadinho sete da noite, santa rita|1
+quero uma moto|centro|bar das seis da tarde, santa rita|1
+quero uma moto|centro|bar das 6 da tarde, santa rita|1
+quero uma moto|centro|bar das 18h, santa rita|1
+quero uma moto|centro|bar dezoito horas, santa rita|1
+quero uma moto|centro|bar 18h, santa rita|1
+quero uma moto|centro|bar às 18h, santa rita|1
+quero uma moto|centro|bar às seis da tarde, santa rita|1
+quero uma moto|centro|bar 18 horas, santa rita|1
+quero uma moto|centro|bar da noite, santa rita|1
+quero uma moto|centro|bar das seis, santa rita|1
+quero uma moto|centro|bar 24 horas, santa rita|1
+quero uma moto|centro|bar das duas irmãs, santa rita|1
+quero uma moto|centro|bar do zé às 18h, santa rita|1
+quero uma moto|centro|bar sete da noite, santa rita|1
+quero uma moto|centro|farmácia das seis da tarde, santa rita|1
+quero uma moto|centro|farmácia das 6 da tarde, santa rita|1
+quero uma moto|centro|farmácia das 18h, santa rita|1
+quero uma moto|centro|farmácia dezoito horas, santa rita|1
+quero uma moto|centro|farmácia 18h, santa rita|1
+quero uma moto|centro|farmácia às 18h, santa rita|1
+quero uma moto|centro|farmácia às seis da tarde, santa rita|1
+quero uma moto|centro|farmácia 18 horas, santa rita|1
+quero uma moto|centro|farmácia da noite, santa rita|1
+quero uma moto|centro|farmácia das seis, santa rita|1
+quero uma moto|centro|farmácia 24 horas, santa rita|1
+quero uma moto|centro|farmácia das duas irmãs, santa rita|1
+quero uma moto|centro|farmácia do zé às 18h, santa rita|1
+quero uma moto|centro|farmácia sete da noite, santa rita|1
+quero uma moto|centro|escola das seis da tarde, santa rita|1
+quero uma moto|centro|escola das 6 da tarde, santa rita|1
+quero uma moto|centro|escola das 18h, santa rita|1
+quero uma moto|centro|escola dezoito horas, santa rita|1
+quero uma moto|centro|escola 18h, santa rita|1
+quero uma moto|centro|escola às 18h, santa rita|1
+quero uma moto|centro|escola às seis da tarde, santa rita|1
+quero uma moto|centro|escola 18 horas, santa rita|1
+quero uma moto|centro|escola da noite, santa rita|1
+quero uma moto|centro|escola das seis, santa rita|1
+quero uma moto|centro|escola 24 horas, santa rita|1
+quero uma moto|centro|escola das duas irmãs, santa rita|1
+quero uma moto|centro|escola do zé às 18h, santa rita|1
+quero uma moto|centro|escola sete da noite, santa rita|1
+quero uma moto|centro|feira das seis da tarde, santa rita|1
+quero uma moto|centro|feira das 6 da tarde, santa rita|1
+quero uma moto|centro|feira das 18h, santa rita|1
+quero uma moto|centro|feira dezoito horas, santa rita|1
+quero uma moto|centro|feira 18h, santa rita|1
+quero uma moto|centro|feira às 18h, santa rita|1
+quero uma moto|centro|feira às seis da tarde, santa rita|1
+quero uma moto|centro|feira 18 horas, santa rita|1
+quero uma moto|centro|feira da noite, santa rita|1
+quero uma moto|centro|feira das seis, santa rita|1
+quero uma moto|centro|feira 24 horas, santa rita|1
+quero uma moto|centro|feira das duas irmãs, santa rita|1
+quero uma moto|centro|feira do zé às 18h, santa rita|1
+quero uma moto|centro|feira sete da noite, santa rita|1
+quero uma moto|centro|posto das seis da tarde, santa rita|1
+quero uma moto|centro|posto das 6 da tarde, santa rita|1
+quero uma moto|centro|posto das 18h, santa rita|1
+quero uma moto|centro|posto dezoito horas, santa rita|1
+quero uma moto|centro|posto 18h, santa rita|1
+quero uma moto|centro|posto às 18h, santa rita|1
+quero uma moto|centro|posto às seis da tarde, santa rita|1
+quero uma moto|centro|posto 18 horas, santa rita|1
+quero uma moto|centro|posto da noite, santa rita|1
+quero uma moto|centro|posto das seis, santa rita|1
+quero uma moto|centro|posto 24 horas, santa rita|1
+quero uma moto|centro|posto das duas irmãs, santa rita|1
+quero uma moto|centro|posto do zé às 18h, santa rita|1
+quero uma moto|centro|posto sete da noite, santa rita|1
+quero uma moto|centro|loja das seis da tarde, santa rita|1
+quero uma moto|centro|loja das 6 da tarde, santa rita|1
+quero uma moto|centro|loja das 18h, santa rita|1
+quero uma moto|centro|loja dezoito horas, santa rita|1
+quero uma moto|centro|loja 18h, santa rita|1
+quero uma moto|centro|loja às 18h, santa rita|1
+quero uma moto|centro|loja às seis da tarde, santa rita|1
+quero uma moto|centro|loja 18 horas, santa rita|1
+quero uma moto|centro|loja da noite, santa rita|1
+quero uma moto|centro|loja das seis, santa rita|1
+quero uma moto|centro|loja 24 horas, santa rita|1
+quero uma moto|centro|loja das duas irmãs, santa rita|1
+quero uma moto|centro|loja do zé às 18h, santa rita|1
+quero uma moto|centro|loja sete da noite, santa rita|1
+quero uma moto|centro|igreja das seis da tarde, santa rita|1
+quero uma moto|centro|igreja das 6 da tarde, santa rita|1
+quero uma moto|centro|igreja das 18h, santa rita|1
+quero uma moto|centro|igreja dezoito horas, santa rita|1
+quero uma moto|centro|igreja 18h, santa rita|1
+quero uma moto|centro|igreja às 18h, santa rita|1
+quero uma moto|centro|igreja às seis da tarde, santa rita|1
+quero uma moto|centro|igreja 18 horas, santa rita|1
+quero uma moto|centro|igreja da noite, santa rita|1
+quero uma moto|centro|igreja das seis, santa rita|1
+quero uma moto|centro|igreja 24 horas, santa rita|1
+quero uma moto|centro|igreja das duas irmãs, santa rita|1
+quero uma moto|centro|igreja do zé às 18h, santa rita|1
+quero uma moto|centro|igreja sete da noite, santa rita|1
+quero uma moto|centro|hospital das seis da tarde, santa rita|1
+quero uma moto|centro|hospital das 6 da tarde, santa rita|1
+quero uma moto|centro|hospital das 18h, santa rita|1
+quero uma moto|centro|hospital dezoito horas, santa rita|1
+quero uma moto|centro|hospital 18h, santa rita|1
+quero uma moto|centro|hospital às 18h, santa rita|1
+quero uma moto|centro|hospital às seis da tarde, santa rita|1
+quero uma moto|centro|hospital 18 horas, santa rita|1
+quero uma moto|centro|hospital da noite, santa rita|1
+quero uma moto|centro|hospital das seis, santa rita|1
+quero uma moto|centro|hospital 24 horas, santa rita|1
+quero uma moto|centro|hospital das duas irmãs, santa rita|1
+quero uma moto|centro|hospital do zé às 18h, santa rita|1
+quero uma moto|centro|hospital sete da noite, santa rita|1
+quero uma moto|centro|oficina das seis da tarde, santa rita|1
+quero uma moto|centro|oficina das 6 da tarde, santa rita|1
+quero uma moto|centro|oficina das 18h, santa rita|1
+quero uma moto|centro|oficina dezoito horas, santa rita|1
+quero uma moto|centro|oficina 18h, santa rita|1
+quero uma moto|centro|oficina às 18h, santa rita|1
+quero uma moto|centro|oficina às seis da tarde, santa rita|1
+quero uma moto|centro|oficina 18 horas, santa rita|1
+quero uma moto|centro|oficina da noite, santa rita|1
+quero uma moto|centro|oficina das seis, santa rita|1
+quero uma moto|centro|oficina 24 horas, santa rita|1
+quero uma moto|centro|oficina das duas irmãs, santa rita|1
+quero uma moto|centro|oficina do zé às 18h, santa rita|1
+quero uma moto|centro|oficina sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|18 e 30 av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, 18 e 30|1
+quero uma moto amanhã às 8h|centro|às 18 e 30 av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, às 18 e 30|1
+quero uma moto amanhã às 8h|centro|17 e 15 av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, 17 e 15|1
+quero uma moto amanhã às 8h|centro|às 17 e 15 av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, às 17 e 15|1
+quero uma moto amanhã às 8h|centro|8 e 30 av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, 8 e 30|1
+quero uma moto amanhã às 8h|centro|às 8 e 30 av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, às 8 e 30|1
+quero uma moto amanhã às 8h|centro|dezoito e trinta av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|às dezoito e trinta av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, às dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|sete e meia av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, sete e meia|1
+quero uma moto amanhã às 8h|centro|às sete e meia av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, às sete e meia|1
+quero uma moto amanhã às 8h|centro|21 e 45 av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, 21 e 45|1
+quero uma moto amanhã às 8h|centro|às 21 e 45 av brasil 20, santa rita|1
+quero uma moto amanhã às 8h|centro|av brasil 20, santa rita, às 21 e 45|1
+quero uma moto amanhã às 8h|centro|18 e 30 rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, 18 e 30|1
+quero uma moto amanhã às 8h|centro|às 18 e 30 rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, às 18 e 30|1
+quero uma moto amanhã às 8h|centro|17 e 15 rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, 17 e 15|1
+quero uma moto amanhã às 8h|centro|às 17 e 15 rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, às 17 e 15|1
+quero uma moto amanhã às 8h|centro|8 e 30 rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, 8 e 30|1
+quero uma moto amanhã às 8h|centro|às 8 e 30 rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, às 8 e 30|1
+quero uma moto amanhã às 8h|centro|dezoito e trinta rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|às dezoito e trinta rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, às dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|sete e meia rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, sete e meia|1
+quero uma moto amanhã às 8h|centro|às sete e meia rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, às sete e meia|1
+quero uma moto amanhã às 8h|centro|21 e 45 rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, 21 e 45|1
+quero uma moto amanhã às 8h|centro|às 21 e 45 rua b 20, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b 20, santa rita, às 21 e 45|1
+quero uma moto amanhã às 8h|centro|18 e 30 rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, 18 e 30|1
+quero uma moto amanhã às 8h|centro|às 18 e 30 rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, às 18 e 30|1
+quero uma moto amanhã às 8h|centro|17 e 15 rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, 17 e 15|1
+quero uma moto amanhã às 8h|centro|às 17 e 15 rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, às 17 e 15|1
+quero uma moto amanhã às 8h|centro|8 e 30 rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, 8 e 30|1
+quero uma moto amanhã às 8h|centro|às 8 e 30 rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, às 8 e 30|1
+quero uma moto amanhã às 8h|centro|dezoito e trinta rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|às dezoito e trinta rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, às dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|sete e meia rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, sete e meia|1
+quero uma moto amanhã às 8h|centro|às sete e meia rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, às sete e meia|1
+quero uma moto amanhã às 8h|centro|21 e 45 rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, 21 e 45|1
+quero uma moto amanhã às 8h|centro|às 21 e 45 rua das flores 80, santa rita|1
+quero uma moto amanhã às 8h|centro|rua das flores 80, santa rita, às 21 e 45|1
+quero uma moto amanhã às 8h|centro|18 e 30 rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, 18 e 30|1
+quero uma moto amanhã às 8h|centro|às 18 e 30 rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, às 18 e 30|1
+quero uma moto amanhã às 8h|centro|17 e 15 rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, 17 e 15|1
+quero uma moto amanhã às 8h|centro|às 17 e 15 rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, às 17 e 15|1
+quero uma moto amanhã às 8h|centro|8 e 30 rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, 8 e 30|1
+quero uma moto amanhã às 8h|centro|às 8 e 30 rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, às 8 e 30|1
+quero uma moto amanhã às 8h|centro|dezoito e trinta rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|às dezoito e trinta rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, às dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|sete e meia rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, sete e meia|1
+quero uma moto amanhã às 8h|centro|às sete e meia rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, às sete e meia|1
+quero uma moto amanhã às 8h|centro|21 e 45 rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, 21 e 45|1
+quero uma moto amanhã às 8h|centro|às 21 e 45 rua 7, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 7, santa rita, às 21 e 45|1
+quero uma moto amanhã às 8h|centro|18 e 30 rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, 18 e 30|1
+quero uma moto amanhã às 8h|centro|às 18 e 30 rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, às 18 e 30|1
+quero uma moto amanhã às 8h|centro|17 e 15 rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, 17 e 15|1
+quero uma moto amanhã às 8h|centro|às 17 e 15 rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, às 17 e 15|1
+quero uma moto amanhã às 8h|centro|8 e 30 rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, 8 e 30|1
+quero uma moto amanhã às 8h|centro|às 8 e 30 rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, às 8 e 30|1
+quero uma moto amanhã às 8h|centro|dezoito e trinta rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|às dezoito e trinta rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, às dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|sete e meia rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, sete e meia|1
+quero uma moto amanhã às 8h|centro|às sete e meia rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, às sete e meia|1
+quero uma moto amanhã às 8h|centro|21 e 45 rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, 21 e 45|1
+quero uma moto amanhã às 8h|centro|às 21 e 45 rua 15 de novembro, santa rita|1
+quero uma moto amanhã às 8h|centro|rua 15 de novembro, santa rita, às 21 e 45|1
+quero uma moto amanhã às 8h|centro|18 e 30 travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, 18 e 30|1
+quero uma moto amanhã às 8h|centro|às 18 e 30 travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, às 18 e 30|1
+quero uma moto amanhã às 8h|centro|17 e 15 travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, 17 e 15|1
+quero uma moto amanhã às 8h|centro|às 17 e 15 travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, às 17 e 15|1
+quero uma moto amanhã às 8h|centro|8 e 30 travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, 8 e 30|1
+quero uma moto amanhã às 8h|centro|às 8 e 30 travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, às 8 e 30|1
+quero uma moto amanhã às 8h|centro|dezoito e trinta travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|às dezoito e trinta travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, às dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|sete e meia travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, sete e meia|1
+quero uma moto amanhã às 8h|centro|às sete e meia travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, às sete e meia|1
+quero uma moto amanhã às 8h|centro|21 e 45 travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, 21 e 45|1
+quero uma moto amanhã às 8h|centro|às 21 e 45 travessa do sol 4, santa rita|1
+quero uma moto amanhã às 8h|centro|travessa do sol 4, santa rita, às 21 e 45|1
+quero uma moto amanhã às 8h|centro|18 e 30 rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, 18 e 30|1
+quero uma moto amanhã às 8h|centro|às 18 e 30 rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, às 18 e 30|1
+quero uma moto amanhã às 8h|centro|17 e 15 rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, 17 e 15|1
+quero uma moto amanhã às 8h|centro|às 17 e 15 rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, às 17 e 15|1
+quero uma moto amanhã às 8h|centro|8 e 30 rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, 8 e 30|1
+quero uma moto amanhã às 8h|centro|às 8 e 30 rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, às 8 e 30|1
+quero uma moto amanhã às 8h|centro|dezoito e trinta rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|às dezoito e trinta rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, às dezoito e trinta|1
+quero uma moto amanhã às 8h|centro|sete e meia rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, sete e meia|1
+quero uma moto amanhã às 8h|centro|às sete e meia rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, às sete e meia|1
+quero uma moto amanhã às 8h|centro|21 e 45 rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, 21 e 45|1
+quero uma moto amanhã às 8h|centro|às 21 e 45 rua b, santa rita|1
+quero uma moto amanhã às 8h|centro|rua b, santa rita, às 21 e 45|1
+quero uma moto amanhã às 8h|centro|pizzaria das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|pizzaria sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|padaria sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|mercadinho sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|bar das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|bar das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|bar das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|bar dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|bar 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|bar às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|bar às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|bar 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|bar da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|bar das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|bar 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|bar das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|bar do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|bar sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|farmácia sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|escola das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|escola das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|escola das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|escola dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|escola 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|escola às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|escola às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|escola 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|escola da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|escola das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|escola 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|escola das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|escola do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|escola sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|feira das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|feira das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|feira das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|feira dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|feira 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|feira às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|feira às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|feira 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|feira da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|feira das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|feira 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|feira das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|feira do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|feira sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|posto das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|posto das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|posto das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|posto dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|posto 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|posto às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|posto às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|posto 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|posto da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|posto das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|posto 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|posto das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|posto do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|posto sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|loja das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|loja das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|loja das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|loja dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|loja 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|loja às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|loja às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|loja 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|loja da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|loja das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|loja 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|loja das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|loja do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|loja sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|igreja sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina das seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina das 6 da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina das 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina dezoito horas, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina às seis da tarde, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina 18 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina das seis, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina 24 horas, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina das duas irmãs, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina do zé às 18h, santa rita|1
+quero uma moto amanhã às 8h|centro|oficina sete da noite, santa rita|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra moto às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|mais uma às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|e mais uma moto sexta às 9h|1
+quero uma moto amanhã às 8h|centro|hospital|outra corrida amanhã às 10h|1
+quero uma moto amanhã às 8h|centro|hospital|às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|muda pra 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|outra hora, às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outro horário 18h|1
+quero uma moto amanhã às 8h|centro|hospital|prefiro às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra moto|1
+quero uma moto amanhã às 8h|centro|hospital|mais uma moto|1
+quero uma moto amanhã às 8h|centro|hospital|outra rua, rua b 20 às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|outra pessoa vai, às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|pode ser outra às 18h?|1
+quero uma moto amanhã às 8h|centro|hospital|também quero às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|preciso de outra pra minha mãe às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra moto pro mesmo lugar às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|vai mais uma pessoa às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|outro dia às 18h|1
+quero uma moto amanhã às 8h|centro|hospital|quero outra amanhã|1
+quero uma moto|centro|hospital|quero outra às 18h|1
+quero uma moto|centro|hospital|quero outra moto às 18h|1
+quero uma moto|centro|hospital|mais uma às 18h|1
+quero uma moto|centro|hospital|e mais uma moto sexta às 9h|1
+quero uma moto|centro|hospital|outra corrida amanhã às 10h|1
+quero uma moto|centro|hospital|às 18h|1
+quero uma moto|centro|hospital|muda pra 18h|1
+quero uma moto|centro|hospital|quero às 18h|1
+quero uma moto|centro|hospital|outra hora, às 18h|1
+quero uma moto|centro|hospital|quero outro horário 18h|1
+quero uma moto|centro|hospital|prefiro às 18h|1
+quero uma moto|centro|hospital|quero outra|1
+quero uma moto|centro|hospital|quero outra moto|1
+quero uma moto|centro|hospital|mais uma moto|1
+quero uma moto|centro|hospital|outra rua, rua b 20 às 18h|1
+quero uma moto|centro|hospital|outra pessoa vai, às 18h|1
+quero uma moto|centro|hospital|pode ser outra às 18h?|1
+quero uma moto|centro|hospital|também quero às 18h|1
+quero uma moto|centro|hospital|preciso de outra pra minha mãe às 18h|1
+quero uma moto|centro|hospital|quero outra moto pro mesmo lugar às 18h|1
+quero uma moto|centro|hospital|vai mais uma pessoa às 18h|1
+quero uma moto|centro|hospital|outro dia às 18h|1
+quero uma moto|centro|hospital|quero outra amanhã|1
+quero uma moto amanhã às 8h|centro|quero outra às 18h|1
+quero uma moto amanhã às 8h|centro|quero outra moto às 18h|1
+quero uma moto amanhã às 8h|centro|mais uma às 18h|1
+quero uma moto amanhã às 8h|centro|e mais uma moto sexta às 9h|1
+quero uma moto amanhã às 8h|centro|outra corrida amanhã às 10h|1
+quero uma moto amanhã às 8h|centro|às 18h|1
+quero uma moto amanhã às 8h|centro|muda pra 18h|1
+quero uma moto amanhã às 8h|centro|quero às 18h|1
+quero uma moto amanhã às 8h|centro|outra hora, às 18h|1
+quero uma moto amanhã às 8h|centro|quero outro horário 18h|1
+quero uma moto amanhã às 8h|centro|prefiro às 18h|1
+quero uma moto amanhã às 8h|centro|quero outra|1
+quero uma moto amanhã às 8h|centro|quero outra moto|1
+quero uma moto amanhã às 8h|centro|mais uma moto|1
+quero uma moto amanhã às 8h|centro|outra rua, rua b 20 às 18h|1
+quero uma moto amanhã às 8h|centro|outra pessoa vai, às 18h|1
+quero uma moto amanhã às 8h|centro|pode ser outra às 18h?|1
+quero uma moto amanhã às 8h|centro|também quero às 18h|1
+quero uma moto amanhã às 8h|centro|preciso de outra pra minha mãe às 18h|1
+quero uma moto amanhã às 8h|centro|quero outra moto pro mesmo lugar às 18h|1
+quero uma moto amanhã às 8h|centro|vai mais uma pessoa às 18h|1
+quero uma moto amanhã às 8h|centro|outro dia às 18h|1
+quero uma moto amanhã às 8h|centro|quero outra amanhã|1
+quero uma moto amanhã às 8h|quero outra às 18h|1
+quero uma moto amanhã às 8h|quero outra moto às 18h|1
+quero uma moto amanhã às 8h|mais uma às 18h|1
+quero uma moto amanhã às 8h|e mais uma moto sexta às 9h|1
+quero uma moto amanhã às 8h|outra corrida amanhã às 10h|1
+quero uma moto amanhã às 8h|às 18h|1
+quero uma moto amanhã às 8h|muda pra 18h|1
+quero uma moto amanhã às 8h|quero às 18h|1
+quero uma moto amanhã às 8h|outra hora, às 18h|1
+quero uma moto amanhã às 8h|quero outro horário 18h|1
+quero uma moto amanhã às 8h|prefiro às 18h|1
+quero uma moto amanhã às 8h|quero outra|1
+quero uma moto amanhã às 8h|quero outra moto|1
+quero uma moto amanhã às 8h|mais uma moto|1
+quero uma moto amanhã às 8h|outra rua, rua b 20 às 18h|1
+quero uma moto amanhã às 8h|outra pessoa vai, às 18h|1
+quero uma moto amanhã às 8h|pode ser outra às 18h?|1
+quero uma moto amanhã às 8h|também quero às 18h|1
+quero uma moto amanhã às 8h|preciso de outra pra minha mãe às 18h|1
+quero uma moto amanhã às 8h|quero outra moto pro mesmo lugar às 18h|1
+quero uma moto amanhã às 8h|vai mais uma pessoa às 18h|1
+quero uma moto amanhã às 8h|outro dia às 18h|1
+quero uma moto amanhã às 8h|quero outra amanhã|1
